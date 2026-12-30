@@ -76,6 +76,9 @@ flare, letterbox, text, textSize, textY, textColor`
 Keyable: `zoom, rotate, exposure, bloom, glitch, vignette, textY, charRotY, charX, charY,
 charScale, charPose, maskX, maskFeather`.
 
+Captions: `CGI.loadSrt(text)` parses SRT/VTT text and turns the overlay on; `CGI.setCaptions([{t0,t1,text}])`,
+`CGI.getCaptions()`.
+
 Audio: `CGI.getBeats()` returns the detected beat times (seconds) for the loaded clip;
 `CGI.analyseAudio(file)` re-runs detection. `beatSync`: 0 off · 1 flash · 2 zoom punch · 3 glitch.
 

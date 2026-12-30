@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v7.0 · 2026-12-30</div>
+<div id="stamp">v8.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '7.0';
+const VERSION = '8.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -95,6 +95,8 @@ const tctx = tmp.getContext('2d', {willReadFrequently:true});
 let currentFile = null;
 let video = null, img = null, duration = 0, playing = false, raf = 0, lastT = 0;
 let parts = [];
+var beats = [];             // beat times in seconds
+var captions = [];          // [{t0, t1, text}]
 let F = null;                       // effective fx for the current frame
 
 const fx = {
@@ -110,7 +112,8 @@ const fx = {
   charElbow:0.25, charStride:0.0, charPhysics:1, charProps:0,
   maskOn:0, maskShape:0, maskX:0.5, maskY:0.5, maskW:0.6, maskH:0.6, maskFeather:0.25, maskInvert:0,
   lift:0, gain:0, lutOn:1, modelOn:0,
-  beatSync:0, beatStrength:0.6
+  beatSync:0, beatStrength:0.6,
+  capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
 /* ---------- keyframe animation ---------- */
@@ -242,6 +245,13 @@ const CONTROLS = [
     {k:'beatSync', label:'On beat', type:'select', options:[['0','Off'],['1','Flash'],['2','Zoom punch'],['3','Glitch']]},
     {k:'beatStrength', label:'Strength', type:'range', min:0, max:1, step:0.01},
   ]},
+  {title:'Captions', items:[
+    {k:'capOn', label:'Show captions', type:'check'},
+    {k:'capSize', label:'Size', type:'range', min:16, max:80, step:1},
+    {k:'capY', label:'Height', type:'range', min:0.45, max:0.97, step:0.01},
+    {k:'capBg', label:'Backing', type:'range', min:0, max:1, step:0.01},
+    {k:'capColor', label:'Colour', type:'color'},
+  ]},
   {title:'Overlays', items:[
     {k:'particles', label:'Particles', type:'select', options:[['0','None'],['1','Sparks'],['2','Dust'],['3','Rain'],['4','Snow']]},
     {k:'particleDensity', label:'Density', type:'range', min:10, max:220, step:1},
@@ -325,7 +335,6 @@ buildPanel();
 
 /* ---------- audio: waveform + beat detection ---------- */
 var audioPeaks = null;      // normalised amplitude envelope
-var beats = [];             // beat times in seconds
 
 async function analyseAudio(file){
   try {
@@ -423,6 +432,32 @@ function buildAudioUI(panel){
   info.style.cssText = 'color:#8b93a7;font-size:11px;padding-top:4px';
   info.textContent = 'load a clip with audio to detect beats';
   sec.appendChild(info);
+
+  const inCap = document.createElement('input');
+  inCap.type = 'file'; inCap.accept = '.srt,.vtt,.txt'; inCap.hidden = true;
+  inCap.onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      captions = parseSrt(r.result);
+      fx.capOn = 1;
+      buildPanel();
+    };
+    r.readAsText(f);
+  };
+  sec.appendChild(inCap);
+  const bCap = document.createElement('button');
+  bCap.textContent = 'Import captions (.srt / .vtt)';
+  bCap.style.marginTop = '6px';
+  bCap.onclick = () => inCap.click();
+  sec.appendChild(bCap);
+
+  const capInfo = document.createElement('div');
+  capInfo.id = 'capInfo';
+  capInfo.style.cssText = 'color:#8b93a7;font-size:11px;padding-top:4px';
+  capInfo.textContent = captions.length ? `${captions.length} caption cues loaded` : 'no captions loaded';
+  sec.appendChild(capInfo);
 
   panel.appendChild(sec);
   drawWave();
@@ -1776,7 +1811,67 @@ function applyGL(t, W, H){
   ctx.restore();
 }
 
+/* ---------- captions ---------- */
+
+function parseSrt(text){
+  const blocks = text.replace(/\r/g, '').split(/\n\s*\n/);
+  const out = [];
+  for (const block of blocks){
+    const lines = block.split('\n').filter(l => l.trim() !== '');
+    if (lines.length < 2) continue;
+    let i = /^\d+$/.test(lines[0].trim()) ? 1 : 0;
+    const m = (lines[i] || '').match(/(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)/);
+    if (!m) continue;
+    const t0 = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000;
+    const t1 = (+m[5]) * 3600 + (+m[6]) * 60 + (+m[7]) + (+m[8]) / 1000;
+    const txt = lines.slice(i + 1).join(' ').replace(/<[^>]+>/g, '').trim();
+    if (txt) out.push({t0, t1, text: txt});
+  }
+  out.sort((a, b) => a.t0 - b.t0);
+  return out;
+}
+
+function drawCaptions(c, W, H, t){
+  if (!F.capOn || !captions.length) return;
+  let cap = null;
+  for (const k of captions){ if (t >= k.t0 && t <= k.t1){ cap = k; break; } }
+  if (!cap) return;
+
+  const size = Math.max(10, F.capSize * (H / 720));
+  c.save();
+  c.font = `600 ${size}px system-ui, sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+
+  const maxW = W * 0.82;
+  const words = cap.text.split(/\s+/);
+  const lines = [];
+  let cur = '';
+  for (const w of words){
+    const test = cur ? cur + ' ' + w : w;
+    if (c.measureText(test).width > maxW && cur){ lines.push(cur); cur = w; }
+    else cur = test;
+  }
+  if (cur) lines.push(cur);
+
+  const lh = size * 1.25;
+  const y0 = H * F.capY - (lines.length - 1) * lh / 2;
+
+  if (F.capBg > 0){
+    let maxw = 0;
+    for (const l of lines) maxw = Math.max(maxw, c.measureText(l).width);
+    const pad = size * 0.4;
+    c.fillStyle = `rgba(0,0,0,${F.capBg})`;
+    c.fillRect(W / 2 - maxw / 2 - pad, y0 - lh / 2 - pad * 0.25,
+               maxw + pad * 2, lines.length * lh + pad * 0.5);
+  }
+  c.fillStyle = F.capColor;
+  lines.forEach((l, i) => c.fillText(l, W / 2, y0 + i * lh));
+  c.restore();
+}
+
 /* ---------- overlays ---------- */
+let tNow = 0;
 function drawOverlays(c, W, H){
   if (F.flare > 0){
     c.save();
@@ -1814,6 +1909,8 @@ function drawOverlays(c, W, H){
     c.fillText(F.text, W / 2, H * F.textY);
     c.restore();
   }
+
+  drawCaptions(c, W, H, tNow);
 }
 
 /* ---------- effective fx for time t ---------- */
@@ -1889,6 +1986,7 @@ function render(t){
   }
 
   // 4 — overlays
+  tNow = t;
   drawOverlays(ctx, W, H);
 }
 
@@ -2103,6 +2201,9 @@ window.CGI = {
   },
   getKeys(){ return JSON.parse(JSON.stringify(keys)); },
   getBeats(){ return beats.slice(); },
+  setCaptions(arr){ captions = (arr || []).map(k => ({t0: +k.t0, t1: +k.t1, text: String(k.text)})); drawWave(); return captions.length; },
+  getCaptions(){ return captions.map(k => Object.assign({}, k)); },
+  loadSrt(text){ captions = parseSrt(text); if (captions.length) fx.capOn = 1; return captions.length; },
   analyseAudio(file){ return analyseAudio(file); },
   clearKeys(key){ if (key) delete keys[key]; else Object.keys(keys).forEach(k => delete keys[k]); drawKfCanvas(); return true; },
   undo, redo,

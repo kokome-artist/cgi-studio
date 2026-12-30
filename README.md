@@ -23,6 +23,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | 3D | OBJ model import, ground shadow, glow blend, plus the built-in box rig |
 | Project | undo / redo, save / load `.json` project files, PNG-sequence export (zip) |
 | Audio | waveform display, onset-based beat detection, beat-synced flash / zoom punch / glitch |
+| Captions | SRT / VTT import, word-wrapped caption overlay with size, height, colour and backing controls |
 
 Transport: scrub, play/pause (Space), loop, 480p / 720p / 1080p output, 24/30/60 fps.
 Export writes a WebM (VP9) with the source audio track through `MediaRecorder`.
@@ -67,4 +68,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v7.0 — 2026-12-30
+v8.0 — 2026-12-30
