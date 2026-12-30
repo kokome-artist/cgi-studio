@@ -22,6 +22,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Grade | lift / gain, and `.cube` 3D LUT import |
 | 3D | OBJ model import, ground shadow, glow blend, plus the built-in box rig |
 | Project | undo / redo, save / load `.json` project files, PNG-sequence export (zip) |
+| Audio | waveform display, onset-based beat detection, beat-synced flash / zoom punch / glitch |
 
 Transport: scrub, play/pause (Space), loop, 480p / 720p / 1080p output, 24/30/60 fps.
 Export writes a WebM (VP9) with the source audio track through `MediaRecorder`.
@@ -66,4 +67,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v6.0 — 2026-12-30
+v7.0 — 2026-12-30

@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v6.0 · 2026-12-30</div>
+<div id="stamp">v7.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '6.0';
+const VERSION = '7.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -92,6 +92,7 @@ const bctx = base.getContext('2d', {willReadFrequently:true});
 const tmp = document.createElement('canvas');
 const tctx = tmp.getContext('2d', {willReadFrequently:true});
 
+let currentFile = null;
 let video = null, img = null, duration = 0, playing = false, raf = 0, lastT = 0;
 let parts = [];
 let F = null;                       // effective fx for the current frame
@@ -108,7 +109,8 @@ const fx = {
   charPose:0.35, charWeapon:1, charColor:'#ffb347', charAura:0, charShadow:0, charBlend:0,
   charElbow:0.25, charStride:0.0, charPhysics:1, charProps:0,
   maskOn:0, maskShape:0, maskX:0.5, maskY:0.5, maskW:0.6, maskH:0.6, maskFeather:0.25, maskInvert:0,
-  lift:0, gain:0, lutOn:1, modelOn:0
+  lift:0, gain:0, lutOn:1, modelOn:0,
+  beatSync:0, beatStrength:0.6
 };
 
 /* ---------- keyframe animation ---------- */
@@ -236,6 +238,10 @@ const CONTROLS = [
     {k:'charBlend', label:'Glow blend', type:'select', options:[['0','Normal'],['1','Screen'],['2','Add']]},
     {k:'modelOn', label:'Show OBJ model', type:'check'},
   ]},
+  {title:'Beat sync', items:[
+    {k:'beatSync', label:'On beat', type:'select', options:[['0','Off'],['1','Flash'],['2','Zoom punch'],['3','Glitch']]},
+    {k:'beatStrength', label:'Strength', type:'range', min:0, max:1, step:0.01},
+  ]},
   {title:'Overlays', items:[
     {k:'particles', label:'Particles', type:'select', options:[['0','None'],['1','Sparks'],['2','Dust'],['3','Rain'],['4','Snow']]},
     {k:'particleDensity', label:'Density', type:'range', min:10, max:220, step:1},
@@ -312,9 +318,115 @@ function buildPanel(){
   });
 
   buildKeyframeUI(panel);
+  buildAudioUI(panel);
   buildProjectUI(panel);
 }
 buildPanel();
+
+/* ---------- audio: waveform + beat detection ---------- */
+var audioPeaks = null;      // normalised amplitude envelope
+var beats = [];             // beat times in seconds
+
+async function analyseAudio(file){
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await ac.decodeAudioData(await file.arrayBuffer());
+    const data = buf.getChannelData(0);
+    const hop = Math.max(1, Math.floor(buf.sampleRate * 0.01));   // 10 ms
+    const env = [];
+    for (let i = 0; i < data.length; i += hop){
+      let sum = 0;
+      const end = Math.min(data.length, i + hop);
+      for (let j = i; j < end; j++) sum += data[j] * data[j];
+      env.push(Math.sqrt(sum / hop));
+    }
+    // normalise for drawing
+    let mx = 0;
+    for (const v of env) if (v > mx) mx = v;
+    audioPeaks = mx > 0 ? env.map(v => v / mx) : env;
+
+    // onset detection: positive energy flux, peaks above threshold, 0.22 s apart
+    const flux = new Array(env.length).fill(0);
+    for (let i = 1; i < env.length; i++) flux[i] = Math.max(0, env[i] - env[i - 1]);
+    let mean = 0;
+    for (const v of flux) mean += v;
+    mean /= flux.length || 1;
+    let sd = 0;
+    for (const v of flux) sd += (v - mean) * (v - mean);
+    sd = Math.sqrt(sd / (flux.length || 1));
+    const thr = mean + sd * 1.6;
+    const minGap = Math.round(0.22 / 0.01);
+    const found = [];
+    let last = -minGap;
+    for (let i = 1; i < flux.length - 1; i++){
+      if (flux[i] > thr && flux[i] >= flux[i - 1] && flux[i] >= flux[i + 1] && i - last >= minGap){
+        found.push(i * 0.01);
+        last = i;
+      }
+    }
+    beats = found;
+    ac.close();
+  } catch (err) {
+    audioPeaks = null;
+    beats = [];
+  }
+  drawWave();
+  const info = document.getElementById('beatInfo');
+  if (info) info.textContent = beats.length ? `${beats.length} beats detected` : 'no audio track detected';
+}
+
+function lastBeat(t){
+  for (let i = beats.length - 1; i >= 0; i--) if (beats[i] <= t) return beats[i];
+  return -1;
+}
+
+function drawWave(){
+  const cv = document.getElementById('wave');
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  if (!audioPeaks){ g.fillStyle = '#3a4256'; g.font = '11px system-ui'; g.fillText('no audio', 8, H / 2); return; }
+  const n = audioPeaks.length;
+  for (let x = 0; x < W; x++){
+    const i = Math.floor(x / W * n);
+    const v = audioPeaks[i] || 0;
+    const h = Math.max(1, v * (H - 4));
+    g.fillStyle = '#4f8cff';
+    g.fillRect(x, (H - h) / 2, 1, h);
+  }
+  const dur = duration || 30;
+  g.fillStyle = 'rgba(255,209,102,0.9)';
+  for (const b of beats){
+    const x = b / dur * W;
+    g.fillRect(x, 0, 1, H);
+  }
+  const ph = video ? video.currentTime : 0;
+  g.fillStyle = 'rgba(255,255,255,0.6)';
+  g.fillRect(ph / dur * W, 0, 1, H);
+}
+
+function buildAudioUI(panel){
+  const sec = document.createElement('section');
+  const h = document.createElement('h3');
+  h.textContent = 'Audio';
+  sec.appendChild(h);
+
+  const cv = document.createElement('canvas');
+  cv.id = 'wave';
+  cv.width = 300; cv.height = 56;
+  cv.style.cssText = 'width:100%;height:56px;background:#0d1017;border:1px solid #1f2430;border-radius:6px';
+  sec.appendChild(cv);
+
+  const info = document.createElement('div');
+  info.id = 'beatInfo';
+  info.style.cssText = 'color:#8b93a7;font-size:11px;padding-top:4px';
+  info.textContent = 'load a clip with audio to detect beats';
+  sec.appendChild(info);
+
+  panel.appendChild(sec);
+  drawWave();
+}
 
 /* ---------- keyframe + project UI ---------- */
 
@@ -1710,6 +1822,15 @@ function effectiveFx(t){
   for (const k in keys){
     if (keys[k] && keys[k].length) o[k] = evalKey(k, t);
   }
+  if (fx.beatSync && beats.length){
+    const b = lastBeat(t);
+    if (b >= 0){
+      const env = Math.exp(-(t - b) * 13) * fx.beatStrength;
+      if (fx.beatSync === 1) o.exposure += env * 0.9;
+      else if (fx.beatSync === 2) o.zoom *= 1 + env * 0.13;
+      else if (fx.beatSync === 3) o.glitch = Math.min(1, o.glitch + env * 1.3);
+    }
+  }
   return o;
 }
 
@@ -1809,6 +1930,8 @@ document.getElementById('file').onchange = e => {
 
 function loadFile(f){
   const url = URL.createObjectURL(f);
+  currentFile = f;
+  if (f.type.startsWith('video/') || f.type.startsWith('audio/')) analyseAudio(f);
   if (f.type.startsWith('image/')){
     const im = new Image();
     im.onload = () => { img = im; video = null; duration = 5; document.getElementById('export').disabled = false; };
@@ -1979,6 +2102,8 @@ window.CGI = {
     return ok;
   },
   getKeys(){ return JSON.parse(JSON.stringify(keys)); },
+  getBeats(){ return beats.slice(); },
+  analyseAudio(file){ return analyseAudio(file); },
   clearKeys(key){ if (key) delete keys[key]; else Object.keys(keys).forEach(k => delete keys[k]); drawKfCanvas(); return true; },
   undo, redo,
   saveProject(){ return snapshot(); },

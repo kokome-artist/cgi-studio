@@ -76,6 +76,9 @@ flare, letterbox, text, textSize, textY, textColor`
 Keyable: `zoom, rotate, exposure, bloom, glitch, vignette, textY, charRotY, charX, charY,
 charScale, charPose, maskX, maskFeather`.
 
+Audio: `CGI.getBeats()` returns the detected beat times (seconds) for the loaded clip;
+`CGI.analyseAudio(file)` re-runs detection. `beatSync`: 0 off · 1 flash · 2 zoom punch · 3 glitch.
+
 Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `CGI.redo()`,
 `CGI.saveProject()`, `CGI.loadProject(json)`, `CGI.exportFrames()` (PNG sequence zip).
 
