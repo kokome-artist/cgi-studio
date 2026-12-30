@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v12.0 · 2026-12-30</div>
+<div id="stamp">v13.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '12.0';
+const VERSION = '13.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -93,6 +93,10 @@ const tmp = document.createElement('canvas');
 const tctx = tmp.getContext('2d', {willReadFrequently:true});
 
 let currentFile = null;
+var clips = [];            // [{el, isVideo, name, dur, start}]
+var pendingMedia = [];     // keep loading elements alive until metadata arrives
+var activeIdx = 0;
+var playhead = 0;
 let video = null, img = null, duration = 0, playing = false, raf = 0, lastT = 0;
 let parts = [];
 var beats = [];             // beat times in seconds
@@ -120,7 +124,7 @@ const fx = {
   l3In:0, l3Out:30, l3Diss:1, l3MaskOn:0, l3Shape:0, l3MX:0.5, l3MY:0.5, l3MW:0.6, l3MH:0.6, l3Feather:0.2, l3Invert:0,
   l4In:0, l4Out:30, l4Diss:1, l4MaskOn:0, l4Shape:0, l4MX:0.5, l4MY:0.5, l4MW:0.6, l4MH:0.6, l4Feather:0.2, l4Invert:0,
   layerOrder:0,
-  speed:1, ca:0,
+  speed:1, ca:0, distort:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -221,6 +225,7 @@ const CONTROLS = [
     {k:'grain', label:'Film grain', type:'range', min:0, max:1, step:0.01},
     {k:'vignette', label:'Vignette', type:'range', min:0, max:1, step:0.01},
     {k:'ca', label:'Chromatic aberration', type:'range', min:0, max:1, step:0.01},
+    {k:'distort', label:'Barrel distortion', type:'range', min:0, max:1, step:0.01},
   ]},
   {title:'Mask', items:[
     {k:'maskOn', label:'Mask effects', type:'check'},
@@ -620,6 +625,11 @@ function buildScopeUI(panel){
   cv.width = 300; cv.height = 90;
   cv.style.cssText = 'width:100%;height:90px;background:#0d1017;border:1px solid #1f2430;border-radius:6px';
   sec.appendChild(cv);
+  const cv2 = document.createElement('canvas');
+  cv2.id = 'waveScope';
+  cv2.width = 300; cv2.height = 90;
+  cv2.style.cssText = 'width:100%;height:90px;margin-top:6px;background:#0d1017;border:1px solid #1f2430;border-radius:6px';
+  sec.appendChild(cv2);
   panel.appendChild(sec);
   drawScope();
 }
@@ -665,6 +675,29 @@ function drawScope(data){
     g.closePath();
     g.fillStyle = cols[c];
     g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+  drawWaveScope(data);
+}
+
+function drawWaveScope(data){
+  const cv = document.getElementById('waveScope');
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  if (!data) return;
+  const sw = scopeC.width, sh = scopeC.height;
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = 'rgba(90,255,140,0.55)';
+  for (let x = 0; x < sw; x++){
+    for (let y = 0; y < sh; y++){
+      const i = (y * sw + x) * 4;
+      const l = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      const px = x / sw * W;
+      const py = H - (l / 255) * (H - 2);
+      g.fillRect(px, py, 2, 1);
+    }
   }
   g.globalCompositeOperation = 'source-over';
 }
@@ -751,6 +784,18 @@ function buildProjectUI(panel){
       navigator.clipboard && navigator.clipboard.writeText(location.href);
     } catch (err) { alert('Could not build the link'); }
   }));
+
+  const inClip = document.createElement('input');
+  inClip.type = 'file'; inClip.accept = 'video/*,image/*'; inClip.hidden = true;
+  inClip.onchange = e => { if (e.target.files[0]) addClip(e.target.files[0], false); };
+  sec.appendChild(inClip);
+  sec.appendChild(mk('Add clip to timeline', () => inClip.click()));
+
+  const clipInfo = document.createElement('div');
+  clipInfo.id = 'clipInfo';
+  clipInfo.style.cssText = 'color:#8b93a7;font-size:11px;padding-top:4px';
+  clipInfo.textContent = 'no clips';
+  sec.appendChild(clipInfo);
 
   const bSeq = document.createElement('button');
   bSeq.textContent = 'Export PNG sequence (zip)';
@@ -978,6 +1023,27 @@ function colorPass(d, W, H){
   }
 }
 
+function distortPass(d, W, H, amt){
+  const src = new Uint8ClampedArray(d);
+  const cx = W / 2, cy = H / 2;
+  const k = amt * 0.9;
+  for (let y = 0; y < H; y++){
+    for (let x = 0; x < W; x++){
+      const dx = (x - cx) / cx, dy = (y - cy) / cy;
+      const r2 = dx * dx + dy * dy;
+      const sx = Math.round(cx + dx * (1 + r2 * k) * cx);
+      const sy = Math.round(cy + dy * (1 + r2 * k) * cy);
+      const i = (y * W + x) * 4;
+      if (sx < 0 || sy < 0 || sx >= W || sy >= H){
+        d[i] = d[i+1] = d[i+2] = 0;
+      } else {
+        const j = (sy * W + sx) * 4;
+        d[i] = src[j]; d[i+1] = src[j+1]; d[i+2] = src[j+2];
+      }
+    }
+  }
+}
+
 function chromaticPass(d, W, H, amt){
   const src = new Uint8ClampedArray(d);
   const k = amt * 0.03;
@@ -1039,6 +1105,7 @@ function applyFx(id, W, H, t){
   let before = null;
   if (F.maskOn) before = new Uint8ClampedArray(d);
 
+  if (F.distort > 0.001) distortPass(d, W, H, F.distort);
   if (F.ca > 0.001) chromaticPass(d, W, H, F.ca);
   if (F.glitch) glitchPass(d, W, H, F.glitch, t);
   if (F.pixelate > 1) pixelatePass(d, W, H, Math.round(F.pixelate));
@@ -1617,7 +1684,7 @@ uniform float uGlitch, uPixelate, uEdge, uBlurAmt;
 uniform float uChromaOn, uChromaTol, uChromaSoft;
 uniform vec3 uChromaCol;
 uniform float uExposure, uContrast, uSat, uTemp, uTint, uGamma, uLift, uGain, uPoster, uInvert;
-uniform float uGrain, uScan, uVig, uCA;
+uniform float uGrain, uScan, uVig, uCA, uDistort;
 uniform float uMaskOn, uMaskShape, uMaskFeather, uMaskInvert;
 uniform vec4 uMask;
 uniform float uLutOn, uLutSize, uBloom;
@@ -1628,7 +1695,11 @@ float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 void main(){
   vec2 uv = vUv;
 
-  if (uStage < 0.5){                       // stage 0 — glitch + pixelate
+  if (uStage < 0.5){                       // stage 0 — barrel + glitch + pixelate
+    if (uDistort > 0.001){
+      vec2 cc = uv - 0.5;
+      uv = uv + cc * dot(cc, cc) * uDistort * 0.9;
+    }
     if (uGlitch > 0.001){
       float row = floor(uv.y * uRes.y);
       float s = (sin(row * 0.11 + uT * 9.0) * 0.6 + (hash(vec2(row, floor(uT * 24.0))) - 0.5) * 0.4) * uGlitch * 0.07;
@@ -1845,7 +1916,9 @@ function applyGL(t, W, H){
   // upload the current 2D stage (base frame + tilt) as the source texture
   g.activeTexture(g.TEXTURE0);
   g.bindTexture(g.TEXTURE_2D, GL.src);
+  g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true);
   g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, out);
+  g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
 
   const U = n => g.getUniformLocation(P, n);
   const set = (n, v) => {
@@ -1881,6 +1954,7 @@ function applyGL(t, W, H){
   set('uScan', F.scanlines);
   set('uVig', F.vignette);
   set('uCA', F.ca);
+  set('uDistort', F.distort);
   set('uMaskOn', F.maskOn ? 1 : 0);
   set('uMaskShape', F.maskShape);
   set('uMaskFeather', F.maskFeather);
@@ -2181,10 +2255,19 @@ function render(t){
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
 
-  const src = video || img;
+  let src = video || img;
+  let srcIsVideo = !!video;
+  if (clips.length > 1){
+    const hit = clipAt(t);
+    if (hit){
+      src = hit.clip.el;
+      srcIsVideo = hit.clip.isVideo;
+      if (srcIsVideo && Math.abs(src.currentTime - hit.local) > 0.05) src.currentTime = hit.local;
+    }
+  }
   if (!src) return;
-  const sw = video ? video.videoWidth : img.naturalWidth;
-  const sh = video ? video.videoHeight : img.naturalHeight;
+  const sw = srcIsVideo ? src.videoWidth : src.naturalWidth;
+  const sh = srcIsVideo ? src.videoHeight : src.naturalHeight;
   if (!sw || !sh) return;
 
   // 1 — base frame with zoom / rotate / flip
@@ -2237,20 +2320,25 @@ function loop(now){
   lastT = now;
   const W = out.width, H = out.height;
 
-  if (video && playing){
-    const t = video.currentTime;
-    if (t >= duration){
-      if (document.getElementById('loop').checked){
-        video.currentTime = 0;
+  if (playing && clips.length){
+    const cur = clips[activeIdx];
+    if (cur && cur.isVideo && cur.el.currentTime >= cur.dur - 0.04){
+      if (activeIdx + 1 < clips.length){
+        setActive(activeIdx + 1);
+        if (video){ video.currentTime = 0; video.play(); }
+      } else if (document.getElementById('loop').checked){
+        setActive(0);
+        if (video){ video.currentTime = 0; video.play(); }
       } else {
-        video.pause();
+        if (video) video.pause();
         playing = false;
         document.getElementById('play').textContent = '▶';
       }
     }
-    document.getElementById('scrub').value = Math.min(1, video.currentTime / (duration || 1));
-    document.getElementById('time').textContent =
-      `${video.currentTime.toFixed(2)} / ${duration.toFixed(2)}`;
+    const c2 = clips[activeIdx];
+    playhead = c2 ? c2.start + (c2.isVideo ? c2.el.currentTime : 0) : 0;
+    document.getElementById('scrub').value = Math.min(1, playhead / (duration || 1));
+    document.getElementById('time').textContent = `${playhead.toFixed(2)} / ${duration.toFixed(2)}`;
   }
   F = effectiveFx(video ? video.currentTime : 0);
   updateParts(dt, W, H);
@@ -2267,41 +2355,95 @@ document.getElementById('file').onchange = e => {
   loadFile(f);
 };
 
-function loadFile(f){
+function rebuildTimeline(){
+  let t = 0;
+  for (const c of clips){ c.start = t; t += c.dur; }
+  duration = Math.min(MAX_SECONDS, t);
+  document.getElementById('scrub').max = duration;
+  document.getElementById('export').disabled = clips.length === 0;
+  document.getElementById('play').disabled = clips.length === 0;
+  const info = document.getElementById('clipInfo');
+  if (info) info.textContent = clips.length
+    ? clips.map((c, i) => (i + 1) + '. ' + c.name + ' (' + c.dur.toFixed(1) + 's)').join('  ·  ') +
+      '  —  total ' + t.toFixed(1) + 's'
+    : 'no clips';
+}
+
+function clipAt(t){
+  if (!clips.length) return null;
+  for (let i = clips.length - 1; i >= 0; i--){
+    if (t >= clips[i].start) return {i: i, clip: clips[i], local: Math.max(0, t - clips[i].start)};
+  }
+  return {i: 0, clip: clips[0], local: 0};
+}
+
+function setActive(i){
+  activeIdx = Math.max(0, Math.min(clips.length - 1, i));
+  const c = clips[activeIdx];
+  if (!c) return;
+  if (c.isVideo){ video = c.el; img = null; }
+  else { img = c.el; video = null; }
+}
+
+function addClip(f, replace){
   const url = URL.createObjectURL(f);
   currentFile = f;
   if (f.type.startsWith('video/') || f.type.startsWith('audio/')) analyseAudio(f);
   if (f.type.startsWith('image/')){
     const im = new Image();
-    im.onload = () => { img = im; video = null; duration = 5; document.getElementById('export').disabled = false; };
+    pendingMedia.push(im);
+    im.onload = () => {
+      const clip = {el: im, isVideo: false, name: f.name || 'image', dur: 5, start: 0};
+      if (replace) clips = [clip]; else clips.push(clip);
+      if (replace) activeIdx = 0;
+      setActive(activeIdx);
+      rebuildTimeline();
+      buildPanel();
+    };
     im.src = url;
   } else {
     const v = document.createElement('video');
+    pendingMedia.push(v);
     v.src = url;
     v.playsInline = true;
     v.onloadedmetadata = () => {
-      video = v; img = null;
-      duration = Math.min(v.duration || 0, MAX_SECONDS);
-      document.getElementById('export').disabled = false;
-      document.getElementById('play').disabled = false;
-      document.getElementById('scrub').max = duration;
+      const clip = {el: v, isVideo: true, name: f.name || 'clip', dur: v.duration || 0, start: 0};
+      if (replace) clips = [clip]; else clips.push(clip);
+      if (replace) activeIdx = 0;
+      setActive(activeIdx);
+      rebuildTimeline();
+      buildPanel();
     };
     v.onerror = () => alert('This file cannot be decoded by the browser.');
   }
 }
 
+function loadFile(f){ addClip(f, true); }
+
 /* ---------- transport ---------- */
 document.getElementById('play').onclick = () => {
-  if (!video) return;
-  if (video.paused){ video.play(); playing = true; document.getElementById('play').textContent = '⏸'; }
-  else { video.pause(); playing = false; document.getElementById('play').textContent = '▶'; }
+  if (!clips.length) return;
+  if (!playing){
+    if (!video) setActive(activeIdx);
+    if (video){ video.play(); }
+    playing = true;
+    document.getElementById('play').textContent = '⏸';
+  } else {
+    if (video) video.pause();
+    playing = false;
+    document.getElementById('play').textContent = '▶';
+  }
 };
 
 document.getElementById('scrub').oninput = e => {
-  if (!video) return;
-  video.currentTime = parseFloat(e.target.value);
-  document.getElementById('time').textContent =
-    `${video.currentTime.toFixed(2)} / ${duration.toFixed(2)}`;
+  const t = parseFloat(e.target.value);
+  const hit = clipAt(t);
+  if (hit){
+    if (hit.i !== activeIdx) setActive(hit.i);
+    if (video) video.currentTime = hit.local;
+    playhead = t;
+  }
+  document.getElementById('time').textContent = `${t.toFixed(2)} / ${duration.toFixed(2)}`;
 };
 
 document.getElementById('engine').onchange = e => { USE_GL = e.target.value === 'gl'; };
@@ -2446,6 +2588,9 @@ window.CGI = {
   getBeats(){ return beats.slice(); },
   setCaptions(arr){ captions = (arr || []).map(k => ({t0: +k.t0, t1: +k.t1, text: String(k.text)})); drawWave(); return captions.length; },
   getCaptions(){ return captions.map(k => Object.assign({}, k)); },
+  addClip(file){ addClip(file, false); return clips.length; },
+  clearTimeline(){ clips = []; video = null; img = null; duration = 0; rebuildTimeline(); return true; },
+  getClips(){ return clips.map(c => ({name: c.name, dur: c.dur, start: c.start})); },
   loadLayer(n, fileOrUrl){
     n = Number(n);
     if (!layers[n]) return false;
@@ -2475,9 +2620,14 @@ window.CGI = {
   renderAt(t){ render(t); },
   seek(t){
     return new Promise(res => {
-      if (!video){ res(false); return; }
-      video.currentTime = Math.max(0, Math.min(duration, t));
-      video.onseeked = () => res(true);
+      const hit = clips.length ? clipAt(t) : null;
+      const isVid = hit ? hit.clip.isVideo : !!video;
+      const el = hit ? hit.clip.el : video;
+      if (!el || !isVid){ res(false); return; }
+      const local = hit ? hit.local : Math.max(0, Math.min(duration, t));
+      if (Math.abs(el.currentTime - local) < 0.001){ res(true); return; }
+      el.currentTime = local;
+      el.onseeked = () => res(true);
     });
   },
   snapshot(){ return out.toDataURL('image/png'); },
