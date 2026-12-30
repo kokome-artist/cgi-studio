@@ -79,14 +79,14 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v26.0 · 2026-12-30</div>
+<div id="stamp">v27.0 · 2026-12-30</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 (() => {
 "use strict";
 
-const VERSION = '26.0';
+const VERSION = '27.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -136,6 +136,7 @@ const fx = {
   t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5,
   t3dColor:'#c8402f', t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
   physOn:1, physGravity:9.82, physRestitution:0.35, physChar:1,
+  paintOn:0, paintOpacity:1, paintBrush:22, paintColor:'#ffffff', paintErase:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -388,6 +389,7 @@ function buildPanel(){
   buildAudioUI(panel);
   buildScopeUI(panel);
   buildClipUI(panel);
+  buildPaintUI(panel);
   buildPhysicsUI(panel);
   buildLooksUI(panel);
   buildMakerUI(panel);
@@ -834,6 +836,24 @@ function buildMakerUI(panel){
   info.textContent = makerParts.length + ' parts in the model';
   sec.appendChild(info);
 
+  panel.appendChild(sec);
+}
+
+function buildPaintUI(panel){
+  const sec = document.createElement('section');
+  const h = document.createElement('h3');
+  h.textContent = 'Paint tools';
+  sec.appendChild(h);
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+  const mk = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; return b; };
+  row.appendChild(mk('Undo stroke', () => paintRestore()));
+  row.appendChild(mk('Clear paint', () => paintClear()));
+  sec.appendChild(row);
+  const info = document.createElement('div');
+  info.style.cssText = 'color:#8b93a7;font-size:11px;padding-top:4px';
+  info.textContent = 'Turn on “Show paint layer”, then draw on the preview';
+  sec.appendChild(info);
   panel.appendChild(sec);
 }
 
@@ -2958,6 +2978,111 @@ function loadGltfFile(file){
   reader.readAsArrayBuffer(file);
 }
 
+/* ---------- paint layer: draw on the frame (mouse or agent API) ---------- */
+const paintC = document.createElement('canvas');
+const paintCtx = paintC.getContext('2d');
+var paintUndo = [];
+
+function paintSync(W, H){
+  if (paintC.width !== W || paintC.height !== H){
+    paintC.width = W; paintC.height = H;
+  }
+}
+
+function paintSnapshot(){
+  try { paintUndo.push(paintCtx.getImageData(0, 0, paintC.width, paintC.height)); if (paintUndo.length > 12) paintUndo.shift(); } catch (e) {}
+}
+
+function paintRestore(){
+  const d = paintUndo.pop();
+  if (d) paintCtx.putImageData(d, 0, 0);
+}
+
+function paintClear(){
+  paintCtx.clearRect(0, 0, paintC.width, paintC.height);
+  paintUndo.length = 0;
+}
+
+function paintStyle(o){
+  paintSync(out.width, out.height);
+  o = o || {};
+  paintCtx.lineCap = 'round';
+  paintCtx.lineJoin = 'round';
+  paintCtx.globalCompositeOperation = o.erase ? 'destination-out' : 'source-over';
+  paintCtx.lineWidth = o.width || fx.paintBrush;
+  paintCtx.strokeStyle = o.color || fx.paintColor;
+  paintCtx.fillStyle = o.color || fx.paintColor;
+  paintCtx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
+}
+
+function paintStroke(points, o){
+  if (!points || points.length < 2) return;
+  paintStyle(o);
+  const W = paintC.width, H = paintC.height;
+  paintCtx.beginPath();
+  points.forEach((pt, i) => {
+    const x = pt[0] <= 1 ? pt[0] * W : pt[0];
+    const y = pt[1] <= 1 ? pt[1] * H : pt[1];
+    if (i === 0) paintCtx.moveTo(x, y); else paintCtx.lineTo(x, y);
+  });
+  paintCtx.stroke();
+  paintCtx.globalAlpha = 1;
+  paintCtx.globalCompositeOperation = 'source-over';
+}
+
+function paintRect(x, y, w, h, o){
+  paintStyle(o);
+  const W = paintC.width, H = paintC.height;
+  paintCtx.fillRect(x * W, y * H, w * W, h * H);
+  paintCtx.globalAlpha = 1;
+  paintCtx.globalCompositeOperation = 'source-over';
+}
+
+function paintCircle(cx, cy, r, o){
+  paintStyle(o);
+  const W = paintC.width, H = paintC.height;
+  paintCtx.beginPath();
+  paintCtx.arc(cx * W, cy * H, r * W, 0, Math.PI * 2);
+  paintCtx.fill();
+  paintCtx.globalAlpha = 1;
+  paintCtx.globalCompositeOperation = 'source-over';
+}
+
+function paintText(text, x, y, o){
+  o = o || {};
+  paintStyle(o);
+  const W = paintC.width, H = paintC.height;
+  paintCtx.font = (o.weight || 700) + ' ' + (o.size || 64) + 'px ' + (o.font || 'system-ui, sans-serif');
+  paintCtx.textAlign = o.align || 'center';
+  paintCtx.textBaseline = 'middle';
+  paintCtx.fillText(text, x * W, y * H);
+  paintCtx.globalAlpha = 1;
+  paintCtx.globalCompositeOperation = 'source-over';
+}
+
+// mouse drawing on the preview canvas
+(function wirePaint(){
+  let drawing = false, last = null;
+  const pos = e => {
+    const r = out.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * paintC.width, (e.clientY - r.top) / r.height * paintC.height];
+  };
+  out.addEventListener('pointerdown', e => {
+    if (!fx.paintOn) return;
+    paintSync(out.width, out.height);
+    paintSnapshot();
+    drawing = true; last = pos(e);
+    out.setPointerCapture(e.pointerId);
+  });
+  out.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const p = pos(e);
+    paintStroke([last, p], { width: fx.paintBrush, color: fx.paintColor, erase: !!fx.paintErase });
+    last = p;
+  });
+  out.addEventListener('pointerup', () => { drawing = false; last = null; });
+})();
+
 /* ---------- overlays ---------- */
 let tNow = 0;
 function drawOverlays(c, W, H){
@@ -3122,6 +3247,15 @@ function render(t){
 
   // 2b — extra layers composited over the frame (bottom to top)
   for (const n of LAYER_ORDERS[fx.layerOrder] || LAYER_ORDERS[0]) drawLayer(ctx, W, H, t, n);
+
+  // 2b2 — paint layer
+  if (fx.paintOn){
+    paintSync(W, H);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, fx.paintOpacity));
+    ctx.drawImage(paintC, 0, 0);
+    ctx.restore();
+  }
 
   // 2c — three.js 3D scene over the frame
   if (T && fx.t3dOn){
@@ -3465,6 +3599,13 @@ window.CGI = {
   },
   getKeys(){ return JSON.parse(JSON.stringify(keys)); },
   physicsInfo(){ return T && T.bodies ? {n: T.bodies.length, y: T.bodies.map(b => +b.body.position.y.toFixed(2)), char: T.charBody ? +T.charBody.position.y.toFixed(2) : null} : null; },
+  paintOn(v){ fx.paintOn = v === undefined ? 1 : (v ? 1 : 0); buildPanel(); return true; },
+  paintClear(){ paintClear(); return true; },
+  paintStroke(points, opts){ paintStroke(points, opts); return true; },
+  paintLine(x1, y1, x2, y2, opts){ paintStroke([[x1, y1], [x2, y2]], opts); return true; },
+  paintRect(x, y, w, h, opts){ paintRect(x, y, w, h, opts); return true; },
+  paintCircle(cx, cy, r, opts){ paintCircle(cx, cy, r, opts); return true; },
+  paintText(text, x, y, opts){ paintText(text, x, y, opts); return true; },
   physicsDrop(){ return physSpawn(false); },
   physicsReset(){ physReset(); return true; },
   makerAdd(shape, x, y, z, size, color){ return makerAdd(shape||0, x||0, y===undefined?0.5:y, z||0, size||0.6, color||'#c8402f'); },

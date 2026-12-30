@@ -23,6 +23,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Physics | cannon-es rigid-body world — gravity, bounciness, a kinematic character collider that follows the hero, drop-crate and reset controls, crates that fall and settle in the arena |
 | 3D | OBJ model import, ground shadow, glow blend, the built-in box rig, and a **three.js scene** — a detailed PBR-lit armoured humanoid (jointed arms/legs, shoulder pads, faceplate, arc reactor) with idle / walk / run / fly cycles and a height control, plus .glb/.gltf model import with clip playback (AnimationMixer, clip picker, clip speed) — `models/RobotExpressive.glb` ships with the repo, ground, grid, shadows and an orbit camera — plus an arena: dais, eight pillared columns with banners, four lit braziers, crates, rocks and a stone arch |
 | Project | undo / redo, save / load `.json` project files, PNG-sequence export (zip) |
+| Paint layer | draw on the frame with the mouse (brush size, colour, eraser, opacity, undo, clear) — or from an agent: stroke, line, rect, circle, text |
 | Model maker | build a model from primitives (box, sphere, cylinder, cone, capsule, torus — position, size, colour), use it in the scene, and export it as a `.glb` |
 | Audio | waveform display, onset-based beat detection, beat-synced flash / zoom punch / glitch |
 | Scopes | live RGB histogram (97th-percentile clipped) and a luma waveform |
@@ -78,7 +79,7 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v26.0 — 2026-12-30
+v27.0 — 2026-12-30
 
 
 ## Bundled model
