@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v8.0 · 2026-12-30</div>
+<div id="stamp">v9.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '8.0';
+const VERSION = '9.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -113,6 +113,7 @@ const fx = {
   maskOn:0, maskShape:0, maskX:0.5, maskY:0.5, maskW:0.6, maskH:0.6, maskFeather:0.25, maskInvert:0,
   lift:0, gain:0, lutOn:1, modelOn:0,
   beatSync:0, beatStrength:0.6,
+  l2On:0, l2Blend:0, l2Opacity:1, l2Scale:1, l2X:0, l2Y:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -244,6 +245,14 @@ const CONTROLS = [
   {title:'Beat sync', items:[
     {k:'beatSync', label:'On beat', type:'select', options:[['0','Off'],['1','Flash'],['2','Zoom punch'],['3','Glitch']]},
     {k:'beatStrength', label:'Strength', type:'range', min:0, max:1, step:0.01},
+  ]},
+  {title:'Layer 2', items:[
+    {k:'l2On', label:'Show layer 2', type:'check'},
+    {k:'l2Blend', label:'Blend', type:'select', options:[['0','Normal'],['1','Screen'],['2','Add'],['3','Multiply'],['4','Overlay'],['5','Difference']]},
+    {k:'l2Opacity', label:'Opacity', type:'range', min:0, max:1, step:0.01},
+    {k:'l2Scale', label:'Scale', type:'range', min:0.2, max:2.5, step:0.01},
+    {k:'l2X', label:'Offset X', type:'range', min:-0.5, max:0.5, step:0.01},
+    {k:'l2Y', label:'Offset Y', type:'range', min:-0.5, max:0.5, step:0.01},
   ]},
   {title:'Captions', items:[
     {k:'capOn', label:'Show captions', type:'check'},
@@ -640,6 +649,12 @@ function buildProjectUI(panel){
   sec.appendChild(inObj);
   sec.appendChild(mk('Load OBJ model', () => inObj.click()));
 
+  const inL2 = document.createElement('input');
+  inL2.type = 'file'; inL2.accept = 'video/*,image/*'; inL2.hidden = true;
+  inL2.onchange = e => { if (e.target.files[0]) loadLayer2File(e.target.files[0]); };
+  sec.appendChild(inL2);
+  sec.appendChild(mk('Load layer 2', () => inL2.click()));
+
   const bSeq = document.createElement('button');
   bSeq.textContent = 'Export PNG sequence (zip)';
   bSeq.style.marginTop = '6px';
@@ -669,6 +684,7 @@ function applyPreset(name){
     if (k === 'particleDensity') return;
     if (k === 'zoom' || k === 'rotate' || k === 'tiltX' || k === 'tiltY' || k === 'flipH' || k === 'flipV') return;
     if (k.indexOf('char') === 0) return;
+    if (k.indexOf('l2') === 0) return;
     if (k === 'gamma') { fx.gamma = 1; return; }
     if (typeof fx[k] === 'number') fx[k] = 0;
   });
@@ -1811,6 +1827,39 @@ function applyGL(t, W, H){
   ctx.restore();
 }
 
+/* ---------- layer 2 (second clip / image with blend modes) ---------- */
+var layer2 = null;                       // {el, isVideo, name}
+const BLEND_MODES = ['source-over', 'screen', 'lighter', 'multiply', 'overlay', 'difference'];
+
+function loadLayer2File(f){
+  const url = URL.createObjectURL(f);
+  if (f.type.startsWith('image/')){
+    const im = new Image();
+    im.onload = () => { layer2 = {el: im, isVideo: false, name: f.name}; fx.l2On = 1; buildPanel(); };
+    im.src = url;
+  } else {
+    const v = document.createElement('video');
+    v.src = url; v.playsInline = true; v.loop = true; v.muted = true;
+    v.onloadedmetadata = () => { layer2 = {el: v, isVideo: true, name: f.name}; fx.l2On = 1; buildPanel(); };
+  }
+}
+
+function drawLayer2(c, W, H, t){
+  if (!fx.l2On || !layer2) return;
+  const el = layer2.el;
+  if (layer2.isVideo && Math.abs(el.currentTime - t) > 0.06) el.currentTime = t;
+  const sw = layer2.isVideo ? el.videoWidth : el.naturalWidth;
+  const sh = layer2.isVideo ? el.videoHeight : el.naturalHeight;
+  if (!sw || !sh) return;
+  const sc = Math.max(W / sw, H / sh) * fx.l2Scale;
+  const dw = sw * sc, dh = sh * sc;
+  c.save();
+  c.globalAlpha = Math.max(0, Math.min(1, fx.l2Opacity));
+  c.globalCompositeOperation = BLEND_MODES[fx.l2Blend] || 'source-over';
+  c.drawImage(el, W / 2 - dw / 2 + fx.l2X * W, H / 2 - dh / 2 + fx.l2Y * H, dw, dh);
+  c.restore();
+}
+
 /* ---------- captions ---------- */
 
 function parseSrt(text){
@@ -1975,6 +2024,9 @@ function render(t){
   } else {
     ctx.drawImage(base, 0, 0);
   }
+
+  // 2b — second layer composited over the frame
+  drawLayer2(ctx, W, H, t);
 
   // 3 — per-pixel effects (GPU shader path, CPU fallback)
   if (GL && USE_GL){
@@ -2203,6 +2255,8 @@ window.CGI = {
   getBeats(){ return beats.slice(); },
   setCaptions(arr){ captions = (arr || []).map(k => ({t0: +k.t0, t1: +k.t1, text: String(k.text)})); drawWave(); return captions.length; },
   getCaptions(){ return captions.map(k => Object.assign({}, k)); },
+  loadLayer2(fileOrUrl){ if (typeof fileOrUrl === 'string') fetch(fileOrUrl).then(r => r.blob()).then(b => loadLayer2File(new File([b], 'layer2', {type: b.type}))); else loadLayer2File(fileOrUrl); },
+  clearLayer2(){ layer2 = null; fx.l2On = 0; buildPanel(); },
   loadSrt(text){ captions = parseSrt(text); if (captions.length) fx.capOn = 1; return captions.length; },
   analyseAudio(file){ return analyseAudio(file); },
   clearKeys(key){ if (key) delete keys[key]; else Object.keys(keys).forEach(k => delete keys[k]); drawKfCanvas(); return true; },
