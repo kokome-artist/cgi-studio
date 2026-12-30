@@ -79,14 +79,14 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v20.0 · 2026-12-30</div>
+<div id="stamp">v21.0 · 2026-12-30</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 (() => {
 "use strict";
 
-const VERSION = '20.0';
+const VERSION = '21.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -2510,7 +2510,7 @@ async function initThree(){
     scene.add(char);
     const limbs = [cArmL, cLegL, cArmR, cLegR];
 
-    T = {THREE: THREE, GLTFLoader: GLTFLoader, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
+    T = {THREE: THREE, loader: GLTFLoader ? new GLTFLoader() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
          char: char, key: key, ground: ground, grid: grid, pillars: pillars, braziers: braziers,
          suit: suit, glow: glow, coreLight: coreLight, limbs: limbs, w: 1280, h: 720};
     threeReady = true;
@@ -2598,26 +2598,34 @@ function renderThree(t, W, H){
 
 /* ---------- glTF / GLB character import ---------- */
 function loadGltfFile(file){
-  if (!T || !T.GLTFLoader) { alert('glTF loader unavailable'); return; }
+  if (!T || !T.loader) { console.warn('glTF loader unavailable'); return; }
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      T.GLTFLoader.parse(reader.result, '', (gltf) => {
+      T.loader.parse(reader.result, '', (gltf) => {
         const root = gltf.scene;
+        root.updateMatrixWorld(true);
         const box = new T.THREE.Box3().setFromObject(root);
         const size = new T.THREE.Vector3(); box.getSize(size);
         const h = size.y || 1;
         const k = 2.2 / h;
-        root.scale.setScalar(k);
         const c = new T.THREE.Vector3(); box.getCenter(c);
+        root.scale.setScalar(k);
         root.position.set(-c.x * k, -box.min.y * k, -c.z * k);
-        root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+        root.updateMatrixWorld(true);
+        root.traverse(o => {
+          if (o.isMesh){
+            o.castShadow = true; o.receiveShadow = true;
+            o.frustumCulled = false;
+            if (o.material) o.material.needsUpdate = true;
+          }
+        });
         if (T.modelRoot) T.scene.remove(T.modelRoot);
         T.modelRoot = root;
         T.scene.add(root);
         T.modelOn = true;
-      }, (err) => alert('Could not parse that model'));
-    } catch (err) { alert('Could not read that file'); }
+      }, (err) => console.warn('gltf parse error', err));
+    } catch (err) { console.warn('gltf read error', err); }
   };
   reader.readAsArrayBuffer(file);
 }
@@ -3159,7 +3167,8 @@ window.CGI = {
   },
   snapshot(){ return out.toDataURL('image/png'); },
   exportVideo(){ return exportVideo(); },
-  state(){ return {three: threeReady, duration, hasVideo: !!video, hasImage: !!img, exporting, playing, gl: !!GL, rate: video ? video.playbackRate : 0,
+  modelInfo(){ if (!T || !T.modelRoot) return null; const b = new T.THREE.Box3().setFromObject(T.modelRoot); const sz = new T.THREE.Vector3(); b.getSize(sz); const c = new T.THREE.Vector3(); b.getCenter(c); return {size:[sz.x,sz.y,sz.z].map(v=>+v.toFixed(2)), center:[c.x,c.y,c.z].map(v=>+v.toFixed(2)), scale:+T.modelRoot.scale.x.toFixed(3), visible:T.modelRoot.visible}; },
+  state(){ return {three: threeReady, model: !!(T && T.modelRoot), duration, hasVideo: !!video, hasImage: !!img, exporting, playing, gl: !!GL, rate: video ? video.playbackRate : 0,
                    width: out.width, height: out.height}; }
 };
 
