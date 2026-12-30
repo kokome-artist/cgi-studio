@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CGI Studio — browser VFX editor</title>
+<style>
+  :root{--bg:#0b0d12;--panel:#12151c;--line:#1f2430;--text:#e6e9ef;--muted:#8b93a7;--accent:#4f8cff;}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+    font:13px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  #app{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+  header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+  header h1{font-size:14px;margin:0;font-weight:600;letter-spacing:.3px}
+  header .sp{flex:1}
+  button,select,input[type=text]{background:#1b2130;color:var(--text);border:1px solid var(--line);
+    border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+  button:hover{border-color:#33405a}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  main{display:grid;grid-template-columns:1fr 340px;min-height:0}
+  #stage{display:flex;align-items:center;justify-content:center;background:#000;min-height:0;padding:10px}
+  #out{max-width:100%;max-height:100%;box-shadow:0 0 0 1px #1a1f2b}
+  #panel{overflow:auto;border-left:1px solid var(--line);padding:10px 12px 40px;background:var(--panel)}
+  #panel h3{margin:14px 0 6px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+  #panel section:first-child h3{margin-top:0}
+  .row{display:flex;align-items:center;gap:8px;padding:3px 0}
+  .row span{flex:0 0 96px;color:#c3cadb;font-size:12px}
+  .row input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+  .row output{flex:0 0 44px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px}
+  .row input[type=color]{width:34px;height:24px;padding:0;border:1px solid var(--line);background:none;border-radius:4px}
+  .row input[type=text]{flex:1;min-width:0}
+  .row input[type=checkbox]{accent-color:var(--accent)}
+  footer{border-top:1px solid var(--line);background:var(--panel);padding:8px 12px;display:flex;align-items:center;gap:10px}
+  footer input[type=range]{flex:1;accent-color:var(--accent)}
+  #time{font-variant-numeric:tabular-nums;color:var(--muted);min-width:110px}
+  #stamp{position:fixed;right:8px;bottom:6px;font-size:10px;color:#4b5468;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>CGI STUDIO</h1>
+    <input id="file" type="file" accept="video/*,image/*" hidden>
+    <button id="import">Import media</button>
+    <select id="preset"></select>
+    <select id="res">
+      <option value="854x480">480p</option>
+      <option value="1280x720" selected>720p</option>
+      <option value="1920x1080">1080p</option>
+    </select>
+    <select id="fps">
+      <option value="24">24 fps</option>
+      <option value="30" selected>30 fps</option>
+      <option value="60">60 fps</option>
+    </select>
+    <label style="color:var(--muted)"><input id="loop" type="checkbox" checked> loop</label>
+    <span class="sp"></span>
+    <button id="export" class="primary" disabled>Export video</button>
+  </header>
+  <main>
+    <div id="stage">
+      <canvas id="out" width="1280" height="720"></canvas>
+    </div>
+    <aside id="panel"></aside>
+  </main>
+  <footer>
+    <button id="play" disabled>▶</button>
+    <input id="scrub" type="range" min="0" max="1" step="0.001" value="0">
+    <span id="time">0.00 / 0.00</span>
+  </footer>
+</div>
+<div id="stamp">v2.0 · 2026-12-30</div>
+
+<script>
+(() => {
+"use strict";
+
+const VERSION = '2.0';
+const MAX_SECONDS = 30;
+
+const out = document.getElementById('out');
+const ctx = out.getContext('2d', {willReadFrequently:true});
+
+// offscreen buffers for the 3D tilt warp
+const base = document.createElement('canvas');
+const bctx = base.getContext('2d', {willReadFrequently:true});
+const tmp = document.createElement('canvas');
+const tctx = tmp.getContext('2d', {willReadFrequently:true});
+
+let video = null, img = null, duration = 0, playing = false, raf = 0, lastT = 0;
+let parts = [];
+let F = null;                       // effective fx for the current frame
+
+const fx = {
+  zoom:1, rotate:0, flipH:0, flipV:0, tiltX:0, tiltY:0,
+  exposure:0, contrast:0, saturation:0, temperature:0, tint:0, gamma:1,
+  posterize:0, invert:0,
+  chromaOn:0, chromaColor:'#00b140', chromaTol:70, chromaSmooth:40,
+  blur:0, bloom:0, edge:0, pixelate:0, glitch:0, scanlines:0, grain:0, vignette:0,
+  particles:0, particleDensity:60, flare:0, letterbox:0,
+  text:'', textSize:64, textY:0.86, textColor:'#ffffff'
+};
+
+/* ---------- animation ramps (start value -> end value over the clip) ---------- */
+const RAMP_ITEMS = [
+  {k:'zoom', label:'Zoom', min:0.5, max:2.5, step:0.01},
+  {k:'rotate', label:'Rotate °', min:-360, max:360, step:1},
+  {k:'exposure', label:'Exposure', min:-1, max:1, step:0.01},
+  {k:'bloom', label:'Bloom', min:0, max:1.5, step:0.01},
+  {k:'glitch', label:'Glitch', min:0, max:1, step:0.01},
+  {k:'vignette', label:'Vignette', min:0, max:1, step:0.01},
+  {k:'textY', label:'Text height', min:0.1, max:0.95, step:0.01},
+];
+const ramps = {};
+RAMP_ITEMS.forEach(r => { ramps[r.k] = {on:false, to:fx[r.k]}; });
+
+/* ---------- presets ---------- */
+const PRESETS = {
+  'None': {},
+  'Cinematic': {contrast:0.25, saturation:0.15, temperature:0.15, vignette:0.35, bloom:0.35, letterbox:1, grain:0.12},
+  'Inferno': {temperature:0.85, contrast:0.4, bloom:0.7, vignette:0.5, saturation:0.3},
+  'Cyberpunk': {bloom:0.9, saturation:0.8, temperature:-0.35, glitch:0.12, vignette:0.4, tint:-0.2},
+  'Matrix': {tint:0.55, saturation:-0.35, contrast:0.35, scanlines:0.3, bloom:0.3},
+  'Hologram': {bloom:1, scanlines:0.6, edge:0.8, tint:0.4, glitch:0.1},
+  'VHS': {scanlines:0.45, grain:0.45, glitch:0.15, saturation:0.4, contrast:0.2, vignette:0.3},
+  'Noir': {saturation:-1, contrast:0.6, grain:0.4, vignette:0.5},
+};
+
+const CONTROLS = [
+  {title:'Transform', items:[
+    {k:'zoom', label:'Zoom', type:'range', min:0.5, max:2.5, step:0.01},
+    {k:'rotate', label:'Rotate °', type:'range', min:-180, max:180, step:1},
+    {k:'tiltX', label:'Tilt X °', type:'range', min:-60, max:60, step:1},
+    {k:'tiltY', label:'Tilt Y °', type:'range', min:-60, max:60, step:1},
+    {k:'flipH', label:'Flip horizontal', type:'check'},
+    {k:'flipV', label:'Flip vertical', type:'check'},
+  ]},
+  {title:'Colour', items:[
+    {k:'exposure', label:'Exposure', type:'range', min:-1, max:1, step:0.01},
+    {k:'contrast', label:'Contrast', type:'range', min:-0.8, max:1.5, step:0.01},
+    {k:'saturation', label:'Saturation', type:'range', min:-1, max:2, step:0.01},
+    {k:'temperature', label:'Temperature', type:'range', min:-1, max:1, step:0.01},
+    {k:'tint', label:'Tint', type:'range', min:-1, max:1, step:0.01},
+    {k:'gamma', label:'Gamma', type:'range', min:0.4, max:2.5, step:0.01},
+    {k:'posterize', label:'Posterize', type:'range', min:0, max:12, step:1},
+    {k:'invert', label:'Invert', type:'check'},
+  ]},
+  {title:'VFX', items:[
+    {k:'chromaOn', label:'Chroma key', type:'check'},
+    {k:'chromaColor', label:'Key colour', type:'color'},
+    {k:'chromaTol', label:'Key tolerance', type:'range', min:0, max:220, step:1},
+    {k:'chromaSmooth', label:'Key softness', type:'range', min:1, max:140, step:1},
+    {k:'blur', label:'Blur', type:'range', min:0, max:16, step:1},
+    {k:'bloom', label:'Bloom', type:'range', min:0, max:1.5, step:0.01},
+    {k:'edge', label:'Outline', type:'range', min:0, max:2, step:0.01},
+    {k:'pixelate', label:'Pixelate', type:'range', min:0, max:40, step:1},
+    {k:'glitch', label:'Glitch', type:'range', min:0, max:1, step:0.01},
+    {k:'scanlines', label:'Scanlines', type:'range', min:0, max:1, step:0.01},
+    {k:'grain', label:'Film grain', type:'range', min:0, max:1, step:0.01},
+    {k:'vignette', label:'Vignette', type:'range', min:0, max:1, step:0.01},
+  ]},
+  {title:'Overlays', items:[
+    {k:'particles', label:'Particles', type:'select', options:[['0','None'],['1','Sparks'],['2','Dust'],['3','Rain'],['4','Snow']]},
+    {k:'particleDensity', label:'Density', type:'range', min:10, max:220, step:1},
+    {k:'flare', label:'Lens flare', type:'range', min:0, max:1, step:0.01},
+    {k:'letterbox', label:'Cinematic bars', type:'check'},
+    {k:'text', label:'Title text', type:'text'},
+    {k:'textSize', label:'Text size', type:'range', min:16, max:140, step:1},
+    {k:'textY', label:'Text height', type:'range', min:0.1, max:0.95, step:0.01},
+    {k:'textColor', label:'Text colour', type:'color'},
+  ]},
+];
+
+/* ---------- panel ---------- */
+function makeRow(labelText, controlEls, outEl){
+  const row = document.createElement('label');
+  row.className = 'row';
+  const nm = document.createElement('span');
+  nm.textContent = labelText;
+  row.appendChild(nm);
+  controlEls.forEach(el => row.appendChild(el));
+  if (outEl) row.appendChild(outEl);
+  return row;
+}
+
+function buildPanel(){
+  const panel = document.getElementById('panel');
+  panel.innerHTML = '';
+
+  CONTROLS.forEach(g => {
+    const sec = document.createElement('section');
+    const h = document.createElement('h3');
+    h.textContent = g.title;
+    sec.appendChild(h);
+
+    g.items.forEach(it => {
+      let el, o = null;
+      if (it.type === 'check'){
+        el = document.createElement('input');
+        el.type = 'checkbox';
+        el.checked = !!fx[it.k];
+        el.oninput = () => { fx[it.k] = el.checked ? 1 : 0; };
+      } else if (it.type === 'range'){
+        el = document.createElement('input');
+        el.type = 'range';
+        el.min = it.min; el.max = it.max; el.step = it.step; el.value = fx[it.k];
+        o = document.createElement('output');
+        o.textContent = fx[it.k];
+        el.oninput = () => { fx[it.k] = parseFloat(el.value); o.textContent = el.value; };
+      } else if (it.type === 'color'){
+        el = document.createElement('input');
+        el.type = 'color';
+        el.value = fx[it.k];
+        el.oninput = () => { fx[it.k] = el.value; };
+      } else if (it.type === 'text'){
+        el = document.createElement('input');
+        el.type = 'text';
+        el.value = fx[it.k];
+        el.placeholder = 'title…';
+        el.oninput = () => { fx[it.k] = el.value; };
+      } else if (it.type === 'select'){
+        el = document.createElement('select');
+        it.options.forEach(([v,l]) => {
+          const op = document.createElement('option');
+          op.value = v; op.textContent = l;
+          el.appendChild(op);
+        });
+        el.value = String(fx[it.k]);
+        el.oninput = () => { fx[it.k] = parseInt(el.value, 10); };
+      }
+      el.dataset.fxKey = it.k;
+      sec.appendChild(makeRow(it.label, [el], o));
+    });
+    panel.appendChild(sec);
+  });
+
+  // animation ramps
+  const sec = document.createElement('section');
+  const h = document.createElement('h3');
+  h.textContent = 'Animate (start → end)';
+  sec.appendChild(h);
+
+  RAMP_ITEMS.forEach(r => {
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = ramps[r.k].on;
+    cb.dataset.rampOn = r.k;
+    cb.oninput = () => { ramps[r.k].on = cb.checked; };
+
+    const sl = document.createElement('input');
+    sl.type = 'range';
+    sl.min = r.min; sl.max = r.max; sl.step = r.step;
+    sl.value = ramps[r.k].to;
+    sl.dataset.rampTo = r.k;
+    const o = document.createElement('output');
+    o.textContent = ramps[r.k].to;
+    sl.oninput = () => { ramps[r.k].to = parseFloat(sl.value); o.textContent = sl.value; };
+
+    const row = document.createElement('div');
+    row.className = 'row';
+    const nm = document.createElement('span');
+    nm.textContent = r.label;
+    nm.style.flex = '0 0 72px';
+    row.appendChild(nm);
+    row.appendChild(cb);
+    row.appendChild(sl);
+    row.appendChild(o);
+    sec.appendChild(row);
+  });
+  panel.appendChild(sec);
+}
+buildPanel();
+
+/* ---------- preset selector ---------- */
+const presetSel = document.getElementById('preset');
+Object.keys(PRESETS).forEach(name => {
+  const o = document.createElement('option');
+  o.value = name; o.textContent = name;
+  presetSel.appendChild(o);
+});
+function applyPreset(name){
+  const p = PRESETS[name];
+  if (!p) return false;
+  Object.keys(fx).forEach(k => {
+    if (k === 'text' || k === 'chromaColor' || k === 'textColor') return;
+    if (k === 'particleDensity') return;
+    if (k === 'zoom' || k === 'rotate' || k === 'tiltX' || k === 'tiltY' || k === 'flipH' || k === 'flipV') return;
+    if (k === 'gamma') { fx.gamma = 1; return; }
+    if (typeof fx[k] === 'number') fx[k] = 0;
+  });
+  Object.assign(fx, p);
+  presetSel.value = name;
+  buildPanel();
+  return true;
+}
+presetSel.onchange = () => applyPreset(presetSel.value);
+
+/* ---------- helpers ---------- */
+const clamp255 = v => v < 0 ? 0 : v > 255 ? 255 : v;
+
+function hex2rgb(h){
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function boxBlur(d, W, H, r){
+  if (r < 1) return;
+  const t = new Float32Array(W * H * 3);
+  const n = 2 * r + 1;
+  for (let y = 0; y < H; y++){
+    let sr = 0, sg = 0, sb = 0;
+    for (let x = -r; x <= r; x++){
+      const xx = x < 0 ? 0 : x >= W ? W - 1 : x;
+      const i = (y * W + xx) * 4;
+      sr += d[i]; sg += d[i+1]; sb += d[i+2];
+    }
+    for (let x = 0; x < W; x++){
+      const o = (y * W + x) * 3;
+      t[o] = sr / n; t[o+1] = sg / n; t[o+2] = sb / n;
+      const xa = x - r < 0 ? 0 : x - r;
+      const xb = x + r + 1 >= W ? W - 1 : x + r + 1;
+      const ia = (y * W + xa) * 4, ib = (y * W + xb) * 4;
+      sr += d[ib] - d[ia]; sg += d[ib+1] - d[ia+1]; sb += d[ib+2] - d[ia+2];
+    }
+  }
+  for (let x = 0; x < W; x++){
+    let sr = 0, sg = 0, sb = 0;
+    for (let y = -r; y <= r; y++){
+      const yy = y < 0 ? 0 : y >= H ? H - 1 : y;
+      const o = (yy * W + x) * 3;
+      sr += t[o]; sg += t[o+1]; sb += t[o+2];
+    }
+    for (let y = 0; y < H; y++){
+      const i = (y * W + x) * 4;
+      d[i] = sr / n; d[i+1] = sg / n; d[i+2] = sb / n;
+      const ya = y - r < 0 ? 0 : y - r;
+      const yb = y + r + 1 >= H ? H - 1 : y + r + 1;
+      const oa = (ya * W + x) * 3, ob = (yb * W + x) * 3;
+      sr += t[ob] - t[oa]; sg += t[ob+1] - t[oa+1]; sb += t[ob+2] - t[oa+2];
+    }
+  }
+}
+
+function glitchPass(d, W, H, amt, t){
+  const src = new Uint8ClampedArray(d);
+  const maxShift = Math.round(amt * 60);
+  for (let y = 0; y < H; y++){
+    const shift = Math.round(Math.sin(y * 0.11 + t * 9) * maxShift * 0.6 +
+                             (Math.random() - 0.5) * maxShift * 0.4);
+    const split = Math.round(amt * 6 * Math.sin(y * 0.7 + t * 13));
+    for (let x = 0; x < W; x++){
+      const i = (y * W + x) * 4;
+      const sx = ((x + shift) % W + W) % W;
+      const j = (y * W + sx) * 4;
+      d[i]   = src[j];
+      d[i+1] = src[(((x + shift + split) % W + W) % W + y * W) * 4 + 1];
+      d[i+2] = src[(((x + shift - split) % W + W) % W + y * W) * 4 + 2];
+    }
+  }
+}
+
+function pixelatePass(d, W, H, b){
+  for (let by = 0; by < H; by += b){
+    for (let bx = 0; bx < W; bx += b){
+      let r = 0, g = 0, bl = 0, a = 0, n = 0;
+      const ey = Math.min(by + b, H), ex = Math.min(bx + b, W);
+      for (let y = by; y < ey; y++){
+        for (let x = bx; x < ex; x++){
+          const i = (y * W + x) * 4;
+          r += d[i]; g += d[i+1]; bl += d[i+2]; a += d[i+3]; n++;
+        }
+      }
+      r /= n; g /= n; bl /= n; a /= n;
+      for (let y = by; y < ey; y++){
+        for (let x = bx; x < ex; x++){
+          const i = (y * W + x) * 4;
+          d[i] = r; d[i+1] = g; d[i+2] = bl; d[i+3] = a;
+        }
+      }
+    }
+  }
+}
+
+function bloomPass(d, W, H, amt){
+  const b = new Uint8ClampedArray(d);
+  for (let i = 0; i < b.length; i += 4){
+    const l = b[i] * 0.3 + b[i+1] * 0.6 + b[i+2] * 0.1;
+    if (l < 130){ b[i] = b[i+1] = b[i+2] = 0; }
+    else {
+      b[i]   = Math.min(255, (b[i]   - 130) * 2.2);
+      b[i+1] = Math.min(255, (b[i+1] - 130) * 2.2);
+      b[i+2] = Math.min(255, (b[i+2] - 130) * 2.2);
+    }
+  }
+  boxBlur(b, W, H, Math.round(6 + amt * 18));
+  for (let i = 0; i < d.length; i += 4){
+    d[i]   = clamp255(d[i]   + b[i]   * amt);
+    d[i+1] = clamp255(d[i+1] + b[i+1] * amt);
+    d[i+2] = clamp255(d[i+2] + b[i+2] * amt);
+  }
+}
+
+function edgePass(d, W, H, amt){
+  const g = new Uint8ClampedArray(W * H);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++){
+    g[j] = d[i] * 0.299 + d[i+1] * 0.587 + d[i+2] * 0.114;
+  }
+  const e = new Uint8ClampedArray(W * H);
+  for (let y = 1; y < H - 1; y++){
+    for (let x = 1; x < W - 1; x++){
+      const i = y * W + x;
+      const gx = -g[i-W-1] - 2*g[i-1] - g[i+W-1] + g[i-W+1] + 2*g[i+1] + g[i+W+1];
+      const gy = -g[i-W-1] - 2*g[i-W] - g[i-W+1] + g[i+W-1] + 2*g[i+W] + g[i+W+1];
+      const v = Math.sqrt(gx * gx + gy * gy);
+      e[i] = v > 255 ? 255 : v;
+    }
+  }
+  for (let i = 0, j = 0; i < d.length; i += 4, j++){
+    const v = e[j] * amt;
+    d[i]   = clamp255(d[i]   + v);
+    d[i+1] = clamp255(d[i+1] + v);
+    d[i+2] = clamp255(d[i+2] + v);
+  }
+}
+
+function chromaPass(d, W, H){
+  const [kr, kg, kb] = hex2rgb(F.chromaColor);
+  const tol = F.chromaTol, soft = Math.max(1, F.chromaSmooth);
+  for (let i = 0; i < d.length; i += 4){
+    const dr = d[i] - kr, dg = d[i+1] - kg, db = d[i+2] - kb;
+    const dist = Math.sqrt(dr*dr + dg*dg + db*db);
+    if (dist < tol){
+      d[i+3] = 0;
+    } else if (dist < tol + soft){
+      d[i+3] = Math.round(d[i+3] * ((dist - tol) / soft));
+    }
+  }
+}
+
+function colorPass(d, W, H){
+  const ex = Math.pow(2, F.exposure * 2);
+  const con = 1 + F.contrast;
+  const sat = 1 + F.saturation;
+  const temp = F.temperature, tint = F.tint;
+  const gam = F.gamma;
+  const post = F.posterize > 0 ? Math.max(2, F.posterize) : 0;
+  const inv = F.invert;
+  const wr = 1 + temp * 0.3, wb = 1 - temp * 0.3, wg = 1 + tint * 0.2;
+
+  for (let i = 0; i < d.length; i += 4){
+    let r = d[i] * ex * wr;
+    let g = d[i+1] * ex * wg;
+    let b = d[i+2] * ex * wb;
+
+    if (con !== 1){
+      r = (r - 128) * con + 128;
+      g = (g - 128) * con + 128;
+      b = (b - 128) * con + 128;
+    }
+    if (sat !== 1){
+      const l = r * 0.299 + g * 0.587 + b * 0.114;
+      r = l + (r - l) * sat;
+      g = l + (g - l) * sat;
+      b = l + (b - l) * sat;
+    }
+    if (gam !== 1){
+      r = 255 * Math.pow(Math.max(0, r) / 255, 1 / gam);
+      g = 255 * Math.pow(Math.max(0, g) / 255, 1 / gam);
+      b = 255 * Math.pow(Math.max(0, b) / 255, 1 / gam);
+    }
+    if (post){
+      const s = 255 / (post - 1);
+      r = Math.round(r / s) * s;
+      g = Math.round(g / s) * s;
+      b = Math.round(b / s) * s;
+    }
+    if (inv){ r = 255 - r; g = 255 - g; b = 255 - b; }
+
+    d[i] = clamp255(r); d[i+1] = clamp255(g); d[i+2] = clamp255(b);
+  }
+}
+
+function grainPass(d, W, H, amt){
+  const n = amt * 70;
+  for (let i = 0; i < d.length; i += 4){
+    const v = (Math.random() - 0.5) * n;
+    d[i] = clamp255(d[i] + v);
+    d[i+1] = clamp255(d[i+1] + v);
+    d[i+2] = clamp255(d[i+2] + v);
+  }
+}
+
+function scanlinePass(d, W, H, amt){
+  for (let y = 0; y < H; y++){
+    const f = y % 3 === 0 ? 1 - amt * 0.75 : 1;
+    for (let x = 0; x < W; x++){
+      const i = (y * W + x) * 4;
+      d[i] *= f; d[i+1] *= f; d[i+2] *= f;
+    }
+  }
+}
+
+function vignettePass(d, W, H, amt){
+  const cx = W / 2, cy = H / 2, maxR = Math.hypot(cx, cy);
+  for (let y = 0; y < H; y++){
+    for (let x = 0; x < W; x++){
+      const i = (y * W + x) * 4;
+      const r = Math.hypot(x - cx, y - cy) / maxR;
+      const f = 1 - amt * Math.pow(Math.max(0, r - 0.35) / 0.65, 1.8);
+      d[i] *= f; d[i+1] *= f; d[i+2] *= f;
+    }
+  }
+}
+
+function applyFx(id, W, H, t){
+  const d = id.data;
+  const anyPixel = F.blur || F.bloom || F.edge || F.pixelate || F.glitch ||
+                   F.chromaOn || F.scanlines || F.grain || F.vignette ||
+                   F.exposure || F.contrast || F.saturation || F.temperature ||
+                   F.tint || F.gamma !== 1 || F.posterize || F.invert;
+  if (!anyPixel) return;
+
+  if (F.glitch) glitchPass(d, W, H, F.glitch, t);
+  if (F.pixelate > 1) pixelatePass(d, W, H, Math.round(F.pixelate));
+  if (F.blur > 0) boxBlur(d, W, H, Math.round(F.blur));
+  if (F.bloom > 0) bloomPass(d, W, H, F.bloom);
+  if (F.edge > 0) edgePass(d, W, H, F.edge);
+  if (F.chromaOn) chromaPass(d, W, H);
+  colorPass(d, W, H);
+  if (F.grain) grainPass(d, W, H, F.grain);
+  if (F.scanlines) scanlinePass(d, W, H, F.scanlines);
+  if (F.vignette) vignettePass(d, W, H, F.vignette);
+}
+
+/* ---------- 3D tilt (strip perspective warp) ---------- */
+function warp(srcCanvas, dctx, W, H, ang, axis){
+  const D = 2.2;
+  const sa = Math.sin(ang), ca = Math.cos(ang);
+  dctx.setTransform(1, 0, 0, 1, 0, 0);
+  dctx.fillStyle = '#000';
+  dctx.fillRect(0, 0, W, H);
+  const step = 2;
+  if (axis === 'y'){
+    for (let x = 0; x < W; x += step){
+      const X = (x + step / 2 - W / 2) / (W / 2);
+      const u = X * D / (D * ca + X * sa);
+      if (u < -1 || u > 1) continue;
+      const su = Math.max(0, Math.min(W - step, (u + 1) / 2 * W - step / 2));
+      const hh = (H / 2) * D / (D - u * sa);
+      dctx.drawImage(srcCanvas, su, 0, step, H, x, H / 2 - hh, step, 2 * hh);
+    }
+  } else {
+    for (let y = 0; y < H; y += step){
+      const Y = (y + step / 2 - H / 2) / (H / 2);
+      const v = Y * D / (D * ca + Y * sa);
+      if (v < -1 || v > 1) continue;
+      const sv = Math.max(0, Math.min(H - step, (v + 1) / 2 * H - step / 2));
+      const ww = (W / 2) * D / (D - v * sa);
+      dctx.drawImage(srcCanvas, 0, sv, W, step, W / 2 - ww, y, 2 * ww, step);
+    }
+  }
+}
+
+/* ---------- particles ---------- */
+function makePart(W, H){
+  const kind = F.particles;
+  if (kind === 3) return {x:Math.random()*W, y:Math.random()*H, vx:-60, vy:900+Math.random()*500, s:1+Math.random()*1.5, life:1, hue:200};
+  if (kind === 4) return {x:Math.random()*W, y:Math.random()*H, vx:(Math.random()-0.5)*40, vy:40+Math.random()*60, s:1+Math.random()*2.5, life:1, hue:0};
+  if (kind === 1) return {x:W*0.5 + (Math.random()-0.5)*W*0.8, y:H*0.8 + Math.random()*H*0.2,
+                          vx:(Math.random()-0.5)*140, vy:-80-Math.random()*260, s:1+Math.random()*2.4, life:1, hue:30};
+  return {x:Math.random()*W, y:Math.random()*H, vx:(Math.random()-0.5)*25, vy:(Math.random()-0.5)*25, s:0.6+Math.random()*1.8, life:1, hue:45};
+}
+
+function updateParts(dt, W, H){
+  if (!F.particles){ parts.length = 0; return; }
+  while (parts.length < F.particleDensity) parts.push(makePart(W, H));
+  while (parts.length > F.particleDensity) parts.pop();
+  for (const p of parts){
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (F.particles === 1){ p.vy += 260 * dt; p.life -= dt * 0.55; }
+    if ((F.particles === 3 || F.particles === 4) && p.y > H + 10){ p.y = -10; p.x = Math.random() * W; }
+    if (p.x < -20) p.x = W + 20;
+    if (p.x > W + 20) p.x = -20;
+    if (p.y < -30 || p.life <= 0) Object.assign(p, makePart(W, H));
+  }
+}
+
+function drawParts(c, W, H){
+  if (!F.particles) return;
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (const p of parts){
+    const alpha = Math.max(0, Math.min(1, p.life)) * (F.particles === 1 ? 0.9 : 0.65);
+    const grd = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.s * 6);
+    const col = F.particles === 3 || F.particles === 4
+      ? `rgba(200,225,255,${alpha})`
+      : `hsla(${p.hue},100%,65%,${alpha})`;
+    grd.addColorStop(0, col);
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = grd;
+    c.beginPath();
+    c.arc(p.x, p.y, p.s * 6, 0, 6.283);
+    c.fill();
+  }
+  c.restore();
+}
+
+/* ---------- overlays ---------- */
+function drawOverlays(c, W, H){
+  if (F.flare > 0){
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const fx0 = W * 0.72, fy0 = H * 0.22;
+    const g = c.createRadialGradient(fx0, fy0, 0, fx0, fy0, H * 0.55);
+    g.addColorStop(0, `rgba(255,245,220,${0.85 * F.flare})`);
+    g.addColorStop(0.25, `rgba(255,190,120,${0.35 * F.flare})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    c.restore();
+  }
+
+  drawParts(c, W, H);
+
+  if (F.letterbox){
+    const bar = Math.round(H * 0.125);
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, bar);
+    c.fillRect(0, H - bar, W, bar);
+  }
+
+  if (F.text){
+    c.save();
+    c.font = `700 ${F.textSize}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(0,0,0,0.85)';
+    c.shadowBlur = 18;
+    c.fillStyle = F.textColor;
+    c.fillText(F.text, W / 2, H * F.textY);
+    c.restore();
+  }
+}
+
+/* ---------- effective fx for time t ---------- */
+function effectiveFx(t){
+  const o = Object.assign({}, fx);
+  const p = duration ? Math.max(0, Math.min(1, t / duration)) : 0;
+  for (const k in ramps){
+    if (ramps[k].on) o[k] = fx[k] + (ramps[k].to - fx[k]) * p;
+  }
+  return o;
+}
+
+/* ---------- render ---------- */
+function render(t){
+  const W = out.width, H = out.height;
+  F = effectiveFx(t);
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  const src = video || img;
+  if (!src) return;
+  const sw = video ? video.videoWidth : img.naturalWidth;
+  const sh = video ? video.videoHeight : img.naturalHeight;
+  if (!sw || !sh) return;
+
+  // 1 — base frame with zoom / rotate / flip
+  bctx.setTransform(1, 0, 0, 1, 0, 0);
+  bctx.fillStyle = '#000';
+  bctx.fillRect(0, 0, W, H);
+  bctx.save();
+  bctx.translate(W / 2, H / 2);
+  bctx.rotate(F.rotate * Math.PI / 180);
+  bctx.scale((F.flipH ? -1 : 1) * F.zoom, (F.flipV ? -1 : 1) * F.zoom);
+  const sc = Math.max(W / sw, H / sh);
+  bctx.drawImage(src, -sw * sc / 2, -sh * sc / 2, sw * sc, sh * sc);
+  bctx.restore();
+
+  // 2 — optional 3D tilt
+  if (F.tiltY || F.tiltX){
+    if (F.tiltY && F.tiltX){
+      warp(base, tctx, W, H, F.tiltY * Math.PI / 180, 'y');
+      warp(tmp, ctx, W, H, F.tiltX * Math.PI / 180, 'x');
+    } else if (F.tiltY){
+      warp(base, ctx, W, H, F.tiltY * Math.PI / 180, 'y');
+    } else {
+      warp(base, ctx, W, H, F.tiltX * Math.PI / 180, 'x');
+    }
+  } else {
+    ctx.drawImage(base, 0, 0);
+  }
+
+  // 3 — per-pixel effects
+  const id = ctx.getImageData(0, 0, W, H);
+  applyFx(id, W, H, t);
+  ctx.putImageData(id, 0, 0);
+
+  // 4 — overlays
+  drawOverlays(ctx, W, H);
+}
+
+/* ---------- loop ---------- */
+function loop(now){
+  raf = requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (now - lastT) / 1000 || 0.016);
+  lastT = now;
+  const W = out.width, H = out.height;
+
+  if (video && playing){
+    const t = video.currentTime;
+    if (t >= duration){
+      if (document.getElementById('loop').checked){
+        video.currentTime = 0;
+      } else {
+        video.pause();
+        playing = false;
+        document.getElementById('play').textContent = '▶';
+      }
+    }
+    document.getElementById('scrub').value = Math.min(1, video.currentTime / (duration || 1));
+    document.getElementById('time').textContent =
+      `${video.currentTime.toFixed(2)} / ${duration.toFixed(2)}`;
+  }
+  F = effectiveFx(video ? video.currentTime : 0);
+  updateParts(dt, W, H);
+  render(video ? video.currentTime : performance.now() / 1000);
+}
+
+/* ---------- source ---------- */
+document.getElementById('import').onclick = () => document.getElementById('file').click();
+
+document.getElementById('file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  loadFile(f);
+};
+
+function loadFile(f){
+  const url = URL.createObjectURL(f);
+  if (f.type.startsWith('image/')){
+    const im = new Image();
+    im.onload = () => { img = im; video = null; duration = 5; document.getElementById('export').disabled = false; };
+    im.src = url;
+  } else {
+    const v = document.createElement('video');
+    v.src = url;
+    v.playsInline = true;
+    v.onloadedmetadata = () => {
+      video = v; img = null;
+      duration = Math.min(v.duration || 0, MAX_SECONDS);
+      document.getElementById('export').disabled = false;
+      document.getElementById('play').disabled = false;
+      document.getElementById('scrub').max = duration;
+    };
+    v.onerror = () => alert('This file cannot be decoded by the browser.');
+  }
+}
+
+/* ---------- transport ---------- */
+document.getElementById('play').onclick = () => {
+  if (!video) return;
+  if (video.paused){ video.play(); playing = true; document.getElementById('play').textContent = '⏸'; }
+  else { video.pause(); playing = false; document.getElementById('play').textContent = '▶'; }
+};
+
+document.getElementById('scrub').oninput = e => {
+  if (!video) return;
+  video.currentTime = parseFloat(e.target.value);
+  document.getElementById('time').textContent =
+    `${video.currentTime.toFixed(2)} / ${duration.toFixed(2)}`;
+};
+
+document.getElementById('res').onchange = e => {
+  const [w, h] = e.target.value.split('x').map(Number);
+  out.width = w; out.height = h;
+  base.width = w; base.height = h;
+  tmp.width = w; tmp.height = h;
+};
+out.width = 1280; out.height = 720;
+base.width = 1280; base.height = 720;
+tmp.width = 1280; tmp.height = 720;
+
+/* ---------- export ---------- */
+let exporting = false;
+function exportVideo(){
+  return new Promise(resolve => {
+    if (exporting) return resolve(null);
+    exporting = true;
+    const btn = document.getElementById('export');
+    btn.textContent = 'Rendering…';
+    btn.disabled = true;
+
+    const fps = parseInt(document.getElementById('fps').value, 10) || 30;
+    const stream = out.captureStream(fps);
+    if (video && video.captureStream){
+      try { video.captureStream().getAudioTracks().forEach(t => stream.addTrack(t)); }
+      catch (err) { /* audio optional */ }
+    }
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+      ? 'video/webm;codecs=vp9' : 'video/webm';
+    const rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 8_000_000});
+    const chunks = [];
+    rec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+
+    rec.onstop = () => {
+      const blob = new Blob(chunks, {type: 'video/webm'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cgi-studio-${Date.now()}.webm`;
+      a.click();
+      btn.textContent = 'Export video';
+      btn.disabled = false;
+      exporting = false;
+      if (video){ video.pause(); playing = false; }
+      resolve(blob);
+    };
+
+    rec.start();
+
+    if (video){
+      video.currentTime = 0;
+      setTimeout(() => {
+        video.play();
+        playing = true;
+        const tick = () => {
+          if (exporting && video.currentTime >= duration - 0.03){ rec.stop(); return; }
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }, 120);
+    } else {
+      setTimeout(() => rec.stop(), duration * 1000);
+    }
+  });
+}
+document.getElementById('export').onclick = exportVideo;
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT'){
+    e.preventDefault();
+    document.getElementById('play').click();
+  }
+});
+
+/* ---------- agent API ---------- */
+window.CGI = {
+  version: VERSION,
+  setFx(key, value){
+    if (!(key in fx)) return false;
+    fx[key] = value;
+    buildPanel();
+    return true;
+  },
+  getFx(){ return Object.assign({}, fx); },
+  setRamp(key, on, to){
+    if (!ramps[key]) return false;
+    ramps[key].on = !!on;
+    if (to !== undefined) ramps[key].to = to;
+    buildPanel();
+    return true;
+  },
+  getRamps(){ return JSON.parse(JSON.stringify(ramps)); },
+  applyPreset(name){ return applyPreset(name); },
+  presets(){ return Object.keys(PRESETS); },
+  loadMedia(fileOrUrl){
+    if (typeof fileOrUrl === 'string') {
+      fetch(fileOrUrl).then(r => r.blob()).then(b => loadFile(new File([b], 'media', {type: b.type})));
+    } else loadFile(fileOrUrl);
+  },
+  renderAt(t){ render(t); },
+  snapshot(){ return out.toDataURL('image/png'); },
+  exportVideo(){ return exportVideo(); },
+  state(){ return {duration, hasVideo: !!video, hasImage: !!img, exporting, playing,
+                   width: out.width, height: out.height}; }
+};
+
+/* ---------- go ---------- */
+lastT = performance.now();
+raf = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+# AGENTS.md — driving CGI Studio from an AI agent
+
+CGI Studio is a plain page with a scripting surface on `window.CGI`. Any browser agent
+(Playwright, Puppeteer, an MCP browser tool, a human in devtools) can operate it.
+
+## Load it
+
+```js
+await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///…/index.html
+```
+
+## Typical recipe
+
+```js
+// 1. bring in media (URL or File)
+await page.evaluate(() => CGI.loadMedia('/assets/hero.mp4'));
+await page.waitForFunction(() => CGI.state().hasVideo);
+
+// 2. build the look
+await page.evaluate(() => {
+  CGI.applyPreset('Cinematic');
+  CGI.setFx('bloom', 0.45);
+  CGI.setFx('tiltY', 18);
+  CGI.setFx('text', 'HANUMAN vs WUKONG');
+  CGI.setFx('textSize', 72);
+  CGI.setFx('particles', 1);
+});
+
+// 3. animate something across the clip
+await page.evaluate(() => CGI.setRamp('zoom', true, 1.6));
+
+// 4. check a frame without exporting
+const png = await page.evaluate(() => { CGI.renderAt(1.5); return CGI.snapshot(); });
+
+// 5. render the file
+const blob = await page.evaluate(async () => {
+  const b = await CGI.exportVideo();
+  return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+});
+```
+
+`exportVideo()` triggers a browser download as well as resolving the Blob, so in a
+headless run allow downloads (`Page.setDownloadBehavior`) and pick the file up from
+the download folder.
+
+## Keys accepted by `CGI.setFx`
+
+`zoom, rotate, flipH, flipV, tiltX, tiltY, exposure, contrast, saturation, temperature,
+tint, gamma, posterize, invert, chromaOn, chromaColor, chromaTol, chromaSmooth, blur,
+bloom, edge, pixelate, glitch, scanlines, grain, vignette, particles, particleDensity,
+flare, letterbox, text, textSize, textY, textColor`
+
+- `particles`: 0 none · 1 sparks · 2 dust · 3 rain · 4 snow
+- booleans are 0 / 1
+- `chromaColor` / `textColor`: `#rrggbb`
+
+## Ramps
+
+`CGI.setRamp(key, on, toValue)` animates `key` from its current value to `toValue`
+across the clip. Keys: `zoom, rotate, exposure, bloom, glitch, vignette, textY`.
+
+## Limits worth knowing
+
+- Source video is trimmed to 30 s.
+- Export is real-time `MediaRecorder` capture of the canvas → WebM (VP9) + source audio.
+- Per-pixel effects are CPU loops; 720p is the safe default, 1080p is slow with heavy stacks.
+- No WebGL: works in any browser including software-rendered headless Chromium.
