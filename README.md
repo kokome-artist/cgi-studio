@@ -23,6 +23,8 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | 3D | OBJ model import, ground shadow, glow blend, plus the built-in box rig |
 | Project | undo / redo, save / load `.json` project files, PNG-sequence export (zip) |
 | Audio | waveform display, onset-based beat detection, beat-synced flash / zoom punch / glitch |
+| Scopes | live RGB histogram of the frame (97th-percentile clipped) |
+| Extras | speed 0.25×–4×, chromatic aberration, autosave to localStorage, share-by-link (project encoded in the URL hash) |
 | Captions | SRT / VTT import, word-wrapped caption overlay with size, height, colour and backing controls |
 | Layers 2–4 | three extra video/image layers composited bottom-to-top — normal, screen, add, multiply, overlay, difference, each with opacity, scale, offset, a feathered ellipse/rect mask and a fade-in / fade-out cross-dissolve; plus a layer order selector |
 
@@ -69,4 +71,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v11.0 — 2026-12-30
+v12.0 — 2026-12-30

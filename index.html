@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v11.0 · 2026-12-30</div>
+<div id="stamp">v12.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '11.0';
+const VERSION = '12.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -120,6 +120,7 @@ const fx = {
   l3In:0, l3Out:30, l3Diss:1, l3MaskOn:0, l3Shape:0, l3MX:0.5, l3MY:0.5, l3MW:0.6, l3MH:0.6, l3Feather:0.2, l3Invert:0,
   l4In:0, l4Out:30, l4Diss:1, l4MaskOn:0, l4Shape:0, l4MX:0.5, l4MY:0.5, l4MW:0.6, l4MH:0.6, l4Feather:0.2, l4Invert:0,
   layerOrder:0,
+  speed:1, ca:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -189,6 +190,7 @@ const CONTROLS = [
     {k:'rotate', label:'Rotate °', type:'range', min:-180, max:180, step:1},
     {k:'tiltX', label:'Tilt X °', type:'range', min:-60, max:60, step:1},
     {k:'tiltY', label:'Tilt Y °', type:'range', min:-60, max:60, step:1},
+    {k:'speed', label:'Speed', type:'select', options:[['0.25','0.25×'],['0.5','0.5×'],['1','1×'],['1.5','1.5×'],['2','2×'],['3','3×'],['4','4×']]},
     {k:'flipH', label:'Flip horizontal', type:'check'},
     {k:'flipV', label:'Flip vertical', type:'check'},
   ]},
@@ -218,6 +220,7 @@ const CONTROLS = [
     {k:'scanlines', label:'Scanlines', type:'range', min:0, max:1, step:0.01},
     {k:'grain', label:'Film grain', type:'range', min:0, max:1, step:0.01},
     {k:'vignette', label:'Vignette', type:'range', min:0, max:1, step:0.01},
+    {k:'ca', label:'Chromatic aberration', type:'range', min:0, max:1, step:0.01},
   ]},
   {title:'Mask', items:[
     {k:'maskOn', label:'Mask effects', type:'check'},
@@ -363,6 +366,7 @@ function buildPanel(){
 
   buildKeyframeUI(panel);
   buildAudioUI(panel);
+  buildScopeUI(panel);
   buildProjectUI(panel);
 }
 buildPanel();
@@ -606,6 +610,65 @@ function drawKfCanvas(){
     : 'click the graph to add a keyframe';
 }
 
+function buildScopeUI(panel){
+  const sec = document.createElement('section');
+  const h = document.createElement('h3');
+  h.textContent = 'Scope';
+  sec.appendChild(h);
+  const cv = document.createElement('canvas');
+  cv.id = 'scope';
+  cv.width = 300; cv.height = 90;
+  cv.style.cssText = 'width:100%;height:90px;background:#0d1017;border:1px solid #1f2430;border-radius:6px';
+  sec.appendChild(cv);
+  panel.appendChild(sec);
+  drawScope();
+}
+
+const scopeC = document.createElement('canvas');
+const sctx = scopeC.getContext('2d', {willReadFrequently: true});
+scopeC.width = 160; scopeC.height = 90;
+let scopeTick = 0;
+
+function updateScope(){
+  if (++scopeTick % 20) return;
+  sctx.drawImage(out, 0, 0, scopeC.width, scopeC.height);
+  drawScope(sctx.getImageData(0, 0, scopeC.width, scopeC.height).data);
+}
+
+function drawScope(data){
+  const cv = document.getElementById('scope');
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  if (!data) return;
+  const hist = [new Float32Array(256), new Float32Array(256), new Float32Array(256)];
+  for (let i = 0; i < data.length; i += 4){
+    hist[0][data[i]]++; hist[1][data[i + 1]]++; hist[2][data[i + 2]]++;
+  }
+  const all = [];
+  for (let c = 0; c < 3; c++) for (let i = 0; i < 256; i++) if (hist[c][i] > 0) all.push(hist[c][i]);
+  all.sort((a, b) => a - b);
+  let mx = all.length ? all[Math.floor(all.length * 0.97)] : 1;
+  if (!mx) mx = 1;
+  g.globalCompositeOperation = 'lighter';
+  const cols = ['rgba(255,60,60,0.65)', 'rgba(60,255,120,0.55)', 'rgba(80,140,255,0.65)'];
+  for (let c = 0; c < 3; c++){
+    g.beginPath();
+    g.moveTo(0, H);
+    for (let i = 0; i < 256; i++){
+      const x = i / 255 * W;
+      const y = H - Math.min(1, hist[c][i] / mx) * (H - 4);
+      g.lineTo(x, y);
+    }
+    g.lineTo(W, H);
+    g.closePath();
+    g.fillStyle = cols[c];
+    g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
 function buildProjectUI(panel){
   const sec = document.createElement('section');
   const h = document.createElement('h3');
@@ -681,6 +744,13 @@ function buildProjectUI(panel){
     sec.appendChild(inL);
     sec.appendChild(mk('Load layer ' + n, () => inL.click()));
   });
+
+  sec.appendChild(mk('Copy share link', () => {
+    try {
+      location.hash = 'p=' + btoa(encodeURIComponent(snapshot()));
+      navigator.clipboard && navigator.clipboard.writeText(location.href);
+    } catch (err) { alert('Could not build the link'); }
+  }));
 
   const bSeq = document.createElement('button');
   bSeq.textContent = 'Export PNG sequence (zip)';
@@ -908,6 +978,24 @@ function colorPass(d, W, H){
   }
 }
 
+function chromaticPass(d, W, H, amt){
+  const src = new Uint8ClampedArray(d);
+  const k = amt * 0.03;
+  const cx = W / 2, cy = H / 2;
+  for (let y = 0; y < H; y++){
+    for (let x = 0; x < W; x++){
+      const i = (y * W + x) * 4;
+      const dx = (x - cx) * k, dy = (y - cy) * k;
+      const xr = Math.max(0, Math.min(W - 1, Math.round(x + dx)));
+      const yr = Math.max(0, Math.min(H - 1, Math.round(y + dy)));
+      const xb = Math.max(0, Math.min(W - 1, Math.round(x - dx)));
+      const yb = Math.max(0, Math.min(H - 1, Math.round(y - dy)));
+      d[i]     = src[(yr * W + xr) * 4];
+      d[i + 2] = src[(yb * W + xb) * 4 + 2];
+    }
+  }
+}
+
 function grainPass(d, W, H, amt){
   const n = amt * 70;
   for (let i = 0; i < d.length; i += 4){
@@ -951,6 +1039,7 @@ function applyFx(id, W, H, t){
   let before = null;
   if (F.maskOn) before = new Uint8ClampedArray(d);
 
+  if (F.ca > 0.001) chromaticPass(d, W, H, F.ca);
   if (F.glitch) glitchPass(d, W, H, F.glitch, t);
   if (F.pixelate > 1) pixelatePass(d, W, H, Math.round(F.pixelate));
   if (F.blur > 0) boxBlur(d, W, H, Math.round(F.blur));
@@ -1528,7 +1617,7 @@ uniform float uGlitch, uPixelate, uEdge, uBlurAmt;
 uniform float uChromaOn, uChromaTol, uChromaSoft;
 uniform vec3 uChromaCol;
 uniform float uExposure, uContrast, uSat, uTemp, uTint, uGamma, uLift, uGain, uPoster, uInvert;
-uniform float uGrain, uScan, uVig;
+uniform float uGrain, uScan, uVig, uCA;
 uniform float uMaskOn, uMaskShape, uMaskFeather, uMaskInvert;
 uniform vec4 uMask;
 uniform float uLutOn, uLutSize, uBloom;
@@ -1576,6 +1665,12 @@ void main(){
   // stage 3 — everything else
   vec4 orig = texture(uTex, uv);
   vec3 col = orig.rgb;
+  if (uCA > 0.001){
+    vec2 dd = uv - 0.5;
+    float amt = uCA * 0.03;
+    col.r = texture(uTex, uv + dd * amt).r;
+    col.b = texture(uTex, uv - dd * amt).b;
+  }
 
   if (uBloom > 0.001) col += texture(uTex2, uv).rgb * uBloom;
 
@@ -1785,6 +1880,7 @@ function applyGL(t, W, H){
   set('uGrain', F.grain);
   set('uScan', F.scanlines);
   set('uVig', F.vignette);
+  set('uCA', F.ca);
   set('uMaskOn', F.maskOn ? 1 : 0);
   set('uMaskShape', F.maskShape);
   set('uMaskFeather', F.maskFeather);
@@ -2159,6 +2255,7 @@ function loop(now){
   F = effectiveFx(video ? video.currentTime : 0);
   updateParts(dt, W, H);
   render(video ? video.currentTime : performance.now() / 1000);
+  updateScope();
 }
 
 /* ---------- source ---------- */
@@ -2208,6 +2305,8 @@ document.getElementById('scrub').oninput = e => {
 };
 
 document.getElementById('engine').onchange = e => { USE_GL = e.target.value === 'gl'; };
+
+setInterval(() => { if (video && Math.abs(video.playbackRate - fx.speed) > 0.001) video.playbackRate = fx.speed; }, 400);
 
 document.getElementById('res').onchange = e => {
   const [w, h] = e.target.value.split('x').map(Number);
@@ -2383,12 +2482,22 @@ window.CGI = {
   },
   snapshot(){ return out.toDataURL('image/png'); },
   exportVideo(){ return exportVideo(); },
-  state(){ return {duration, hasVideo: !!video, hasImage: !!img, exporting, playing, gl: !!GL,
+  state(){ return {duration, hasVideo: !!video, hasImage: !!img, exporting, playing, gl: !!GL, rate: video ? video.playbackRate : 0,
                    width: out.width, height: out.height}; }
 };
 
 /* ---------- go ---------- */
 GL = initGL();
+try {
+  const saved = localStorage.getItem('cgi-studio-state');
+  if (saved) restoreState(saved);
+} catch (err) { /* storage unavailable */ }
+try {
+  if (location.hash.indexOf('p=') === 1) restoreState(decodeURIComponent(atob(location.hash.slice(3))));
+} catch (err) { /* bad link */ }
+setInterval(() => {
+  try { localStorage.setItem('cgi-studio-state', snapshot()); } catch (err) { /* ignore */ }
+}, 4000);
 pushHistory();
 lastT = performance.now();
 raf = requestAnimationFrame(loop);
