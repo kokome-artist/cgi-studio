@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v13.0 · 2026-12-30</div>
+<div id="stamp">v14.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '13.0';
+const VERSION = '14.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -124,7 +124,7 @@ const fx = {
   l3In:0, l3Out:30, l3Diss:1, l3MaskOn:0, l3Shape:0, l3MX:0.5, l3MY:0.5, l3MW:0.6, l3MH:0.6, l3Feather:0.2, l3Invert:0,
   l4In:0, l4Out:30, l4Diss:1, l4MaskOn:0, l4Shape:0, l4MX:0.5, l4MY:0.5, l4MW:0.6, l4MH:0.6, l4Feather:0.2, l4Invert:0,
   layerOrder:0,
-  speed:1, ca:0, distort:0,
+  speed:1, ca:0, distort:0, xDissolve:0.6,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -372,6 +372,7 @@ function buildPanel(){
   buildKeyframeUI(panel);
   buildAudioUI(panel);
   buildScopeUI(panel);
+  buildTimelineUI(panel);
   buildProjectUI(panel);
 }
 buildPanel();
@@ -700,6 +701,49 @@ function drawWaveScope(data){
     }
   }
   g.globalCompositeOperation = 'source-over';
+}
+
+let tlClipIdx = 0;
+
+function buildTimelineUI(panel){
+  if (!clips.length) return;
+  tlClipIdx = Math.max(0, Math.min(clips.length - 1, tlClipIdx));
+  const c = clips[tlClipIdx];
+
+  const sec = document.createElement('section');
+  const h = document.createElement('h3');
+  h.textContent = 'Timeline';
+  sec.appendChild(h);
+
+  const sel = document.createElement('select');
+  clips.forEach((cl, i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = (i + 1) + '. ' + cl.name;
+    sel.appendChild(o);
+  });
+  sel.value = tlClipIdx;
+  sel.onchange = () => { tlClipIdx = parseInt(sel.value, 10); buildPanel(); };
+  sec.appendChild(sel);
+
+  const mkRow = (label, value, min, max, step, onInput) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const nm = document.createElement('span');
+    nm.textContent = label;
+    const r = document.createElement('input');
+    r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = value;
+    const o = document.createElement('output');
+    o.textContent = (+value).toFixed(2);
+    r.oninput = () => { o.textContent = (+r.value).toFixed(2); onInput(parseFloat(r.value)); };
+    row.appendChild(nm); row.appendChild(r); row.appendChild(o);
+    sec.appendChild(row);
+  };
+
+  mkRow('Trim in', c.in, 0, c.dur, 0.05, v => { c.in = v; rebuildTimeline(); drawKfCanvas(); });
+  mkRow('Trim out', c.out, 0, c.dur, 0.05, v => { c.out = v; rebuildTimeline(); drawKfCanvas(); });
+  mkRow('Cross-dissolve', fx.xDissolve, 0, 3, 0.05, v => { fx.xDissolve = v; });
+
+  panel.appendChild(sec);
 }
 
 function buildProjectUI(panel){
@@ -2282,6 +2326,32 @@ function render(t){
   bctx.drawImage(src, -sw * sc / 2, -sh * sc / 2, sw * sc, sh * sc);
   bctx.restore();
 
+  // cross-dissolve into the next clip near a boundary
+  if (clips.length > 1 && F.xDissolve > 0.02){
+    const hit = clipAt(t);
+    const nxt = clips[hit.i + 1];
+    if (nxt){
+      const B = nxt.start, D = F.xDissolve;
+      if (t > B - D / 2){
+        const a = Math.min(1, (t - (B - D / 2)) / D);
+        const el2 = nxt.el;
+        const w2 = nxt.isVideo ? el2.videoWidth : el2.naturalWidth;
+        const h2 = nxt.isVideo ? el2.videoHeight : el2.naturalHeight;
+        if (w2 && h2){
+          if (nxt.isVideo && Math.abs(el2.currentTime - nxt.in) > 0.05) el2.currentTime = nxt.in;
+          const sc2 = Math.max(W / w2, H / h2);
+          bctx.save();
+          bctx.globalAlpha = a;
+          bctx.translate(W / 2, H / 2);
+          bctx.rotate(F.rotate * Math.PI / 180);
+          bctx.scale((F.flipH ? -1 : 1) * F.zoom, (F.flipV ? -1 : 1) * F.zoom);
+          bctx.drawImage(el2, -w2 * sc2 / 2, -h2 * sc2 / 2, w2 * sc2, h2 * sc2);
+          bctx.restore();
+        }
+      }
+    }
+  }
+
   // 2 — optional 3D tilt
   if (F.tiltY || F.tiltX){
     if (F.tiltY && F.tiltX){
@@ -2322,13 +2392,13 @@ function loop(now){
 
   if (playing && clips.length){
     const cur = clips[activeIdx];
-    if (cur && cur.isVideo && cur.el.currentTime >= cur.dur - 0.04){
+    if (cur && cur.isVideo && cur.el.currentTime >= cur.out - 0.04){
       if (activeIdx + 1 < clips.length){
         setActive(activeIdx + 1);
-        if (video){ video.currentTime = 0; video.play(); }
+        if (video){ video.currentTime = clips[activeIdx].in; video.play(); }
       } else if (document.getElementById('loop').checked){
         setActive(0);
-        if (video){ video.currentTime = 0; video.play(); }
+        if (video){ video.currentTime = clips[0].in; video.play(); }
       } else {
         if (video) video.pause();
         playing = false;
@@ -2336,7 +2406,7 @@ function loop(now){
       }
     }
     const c2 = clips[activeIdx];
-    playhead = c2 ? c2.start + (c2.isVideo ? c2.el.currentTime : 0) : 0;
+    playhead = c2 ? c2.start + (c2.isVideo ? c2.el.currentTime - c2.in : 0) : 0;
     document.getElementById('scrub').value = Math.min(1, playhead / (duration || 1));
     document.getElementById('time').textContent = `${playhead.toFixed(2)} / ${duration.toFixed(2)}`;
   }
@@ -2357,14 +2427,19 @@ document.getElementById('file').onchange = e => {
 
 function rebuildTimeline(){
   let t = 0;
-  for (const c of clips){ c.start = t; t += c.dur; }
+  for (const c of clips){
+    c.in = Math.max(0, Math.min(c.in, c.dur - 0.05));
+    c.out = Math.max(c.in + 0.05, Math.min(c.out, c.dur));
+    c.eff = c.out - c.in;
+    c.start = t; t += c.eff;
+  }
   duration = Math.min(MAX_SECONDS, t);
   document.getElementById('scrub').max = duration;
   document.getElementById('export').disabled = clips.length === 0;
   document.getElementById('play').disabled = clips.length === 0;
   const info = document.getElementById('clipInfo');
   if (info) info.textContent = clips.length
-    ? clips.map((c, i) => (i + 1) + '. ' + c.name + ' (' + c.dur.toFixed(1) + 's)').join('  ·  ') +
+    ? clips.map((c, i) => (i + 1) + '. ' + c.name + ' (' + c.eff.toFixed(1) + 's)').join('  ·  ') +
       '  —  total ' + t.toFixed(1) + 's'
     : 'no clips';
 }
@@ -2372,9 +2447,13 @@ function rebuildTimeline(){
 function clipAt(t){
   if (!clips.length) return null;
   for (let i = clips.length - 1; i >= 0; i--){
-    if (t >= clips[i].start) return {i: i, clip: clips[i], local: Math.max(0, t - clips[i].start)};
+    if (t >= clips[i].start){
+      const c = clips[i];
+      return {i: i, clip: c, local: Math.max(c.in, Math.min(c.out, c.in + (t - c.start)))};
+    }
   }
-  return {i: 0, clip: clips[0], local: 0};
+  const c0 = clips[0];
+  return {i: 0, clip: c0, local: c0.in};
 }
 
 function setActive(i){
@@ -2393,7 +2472,7 @@ function addClip(f, replace){
     const im = new Image();
     pendingMedia.push(im);
     im.onload = () => {
-      const clip = {el: im, isVideo: false, name: f.name || 'image', dur: 5, start: 0};
+      const clip = {el: im, isVideo: false, name: f.name || 'image', dur: 5, in: 0, out: 5, start: 0, eff: 5};
       if (replace) clips = [clip]; else clips.push(clip);
       if (replace) activeIdx = 0;
       setActive(activeIdx);
@@ -2407,7 +2486,7 @@ function addClip(f, replace){
     v.src = url;
     v.playsInline = true;
     v.onloadedmetadata = () => {
-      const clip = {el: v, isVideo: true, name: f.name || 'clip', dur: v.duration || 0, start: 0};
+      const clip = {el: v, isVideo: true, name: f.name || 'clip', dur: v.duration || 0, in: 0, out: v.duration || 0, start: 0, eff: v.duration || 0};
       if (replace) clips = [clip]; else clips.push(clip);
       if (replace) activeIdx = 0;
       setActive(activeIdx);
@@ -2425,6 +2504,7 @@ document.getElementById('play').onclick = () => {
   if (!clips.length) return;
   if (!playing){
     if (!video) setActive(activeIdx);
+    if (video && video.currentTime < clips[activeIdx].in) video.currentTime = clips[activeIdx].in;
     if (video){ video.play(); }
     playing = true;
     document.getElementById('play').textContent = '⏸';
@@ -2626,8 +2706,11 @@ window.CGI = {
       if (!el || !isVid){ res(false); return; }
       const local = hit ? hit.local : Math.max(0, Math.min(duration, t));
       if (Math.abs(el.currentTime - local) < 0.001){ res(true); return; }
+      let done = false;
+      const fin = v => { if (!done){ done = true; res(v); } };
+      el.onseeked = () => fin(true);
       el.currentTime = local;
-      el.onseeked = () => res(true);
+      setTimeout(() => fin(false), 600);
     });
   },
   snapshot(){ return out.toDataURL('image/png'); },
