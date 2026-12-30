@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v10.0 · 2026-12-30</div>
+<div id="stamp">v11.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '10.0';
+const VERSION = '11.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -116,6 +116,10 @@ const fx = {
   l2On:0, l2Blend:0, l2Opacity:1, l2Scale:1, l2X:0, l2Y:0,
   l3On:0, l3Blend:1, l3Opacity:1, l3Scale:1, l3X:0, l3Y:0,
   l4On:0, l4Blend:2, l4Opacity:1, l4Scale:1, l4X:0, l4Y:0,
+  l2In:0, l2Out:30, l2Diss:1, l2MaskOn:0, l2Shape:0, l2MX:0.5, l2MY:0.5, l2MW:0.6, l2MH:0.6, l2Feather:0.2, l2Invert:0,
+  l3In:0, l3Out:30, l3Diss:1, l3MaskOn:0, l3Shape:0, l3MX:0.5, l3MY:0.5, l3MW:0.6, l3MH:0.6, l3Feather:0.2, l3Invert:0,
+  l4In:0, l4Out:30, l4Diss:1, l4MaskOn:0, l4Shape:0, l4MX:0.5, l4MY:0.5, l4MW:0.6, l4MH:0.6, l4Feather:0.2, l4Invert:0,
+  layerOrder:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -275,8 +279,24 @@ const CONTROLS = [
     {k: 'l' + n + 'Scale', label: 'Scale', type: 'range', min: 0.2, max: 2.5, step: 0.01},
     {k: 'l' + n + 'X', label: 'Offset X', type: 'range', min: -0.5, max: 0.5, step: 0.01},
     {k: 'l' + n + 'Y', label: 'Offset Y', type: 'range', min: -0.5, max: 0.5, step: 0.01},
+    {k: 'l' + n + 'In', label: 'Fade in at', type: 'range', min: 0, max: 30, step: 0.1},
+    {k: 'l' + n + 'Out', label: 'Fade out at', type: 'range', min: 0, max: 30, step: 0.1},
+    {k: 'l' + n + 'Diss', label: 'Dissolve', type: 'range', min: 0, max: 5, step: 0.05},
+    {k: 'l' + n + 'MaskOn', label: 'Mask layer', type: 'check'},
+    {k: 'l' + n + 'Shape', label: 'Mask shape', type: 'select', options: [['0','Ellipse'],['1','Rectangle']]},
+    {k: 'l' + n + 'MX', label: 'Mask X', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'l' + n + 'MY', label: 'Mask Y', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'l' + n + 'MW', label: 'Mask width', type: 'range', min: 0.05, max: 1.5, step: 0.01},
+    {k: 'l' + n + 'MH', label: 'Mask height', type: 'range', min: 0.05, max: 1.5, step: 0.01},
+    {k: 'l' + n + 'Feather', label: 'Mask feather', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'l' + n + 'Invert', label: 'Mask invert', type: 'check'},
   ]});
 });
+
+CONTROLS.push({title: 'Layer order', items: [
+  {k: 'layerOrder', label: 'Bottom → top', type: 'select', options: [
+    ['0','2 › 3 › 4'], ['1','2 › 4 › 3'], ['2','3 › 2 › 4'], ['3','3 › 4 › 2'], ['4','4 › 2 › 3'], ['5','4 › 3 › 2']]},
+]});
 
 /* ---------- panel ---------- */
 function makeRow(labelText, controlEls, outEl){
@@ -1851,6 +1871,36 @@ function loadLayerFile(n, f){
   }
 }
 
+const LAYER_ORDERS = [[2, 3, 4], [2, 4, 3], [3, 2, 4], [3, 4, 2], [4, 2, 3], [4, 3, 2]];
+const layerTmp = document.createElement('canvas');
+const lctx = layerTmp.getContext('2d');
+const maskC = document.createElement('canvas');
+const mctx = maskC.getContext('2d');
+
+function buildLayerMask(n, W, H){
+  const cx = fx['l' + n + 'MX'] * W, cy = fx['l' + n + 'MY'] * H;
+  const rx = Math.max(1, fx['l' + n + 'MW'] * W / 2), ry = Math.max(1, fx['l' + n + 'MH'] * H / 2);
+  const feather = fx['l' + n + 'Feather'];
+  const shape = fx['l' + n + 'Shape'];
+
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
+  mctx.clearRect(0, 0, W, H);
+  mctx.globalCompositeOperation = 'source-over';
+  if (fx['l' + n + 'Invert']){
+    mctx.fillStyle = '#fff';
+    mctx.fillRect(0, 0, W, H);
+    mctx.globalCompositeOperation = 'destination-out';
+  }
+  if (feather > 0.005 && mctx.filter !== undefined) mctx.filter = 'blur(' + (feather * 40) + 'px)';
+  mctx.fillStyle = '#fff';
+  mctx.beginPath();
+  if (shape === 1) mctx.rect(cx - rx, cy - ry, rx * 2, ry * 2);
+  else mctx.ellipse(cx, cy, rx, ry, 0, 0, 6.283);
+  mctx.fill();
+  mctx.filter = 'none';
+  mctx.globalCompositeOperation = 'source-over';
+}
+
 function drawLayer(c, W, H, t, n){
   const L = layers[n];
   if (!L || !fx['l' + n + 'On']) return;
@@ -1859,13 +1909,47 @@ function drawLayer(c, W, H, t, n){
   const sw = L.isVideo ? el.videoWidth : el.naturalWidth;
   const sh = L.isVideo ? el.videoHeight : el.naturalHeight;
   if (!sw || !sh) return;
+
+  // cross-dissolve envelope
+  const t0 = fx['l' + n + 'In'], t1 = fx['l' + n + 'Out'], dis = Math.max(0.001, fx['l' + n + 'Diss']);
+  let a = 1;
+  if (t < t0) a = 0; else if (t < t0 + dis) a = (t - t0) / dis;
+  if (t > t1) a = 0; else if (t > t1 - dis) a = Math.min(a, (t1 - t) / dis);
+  if (a <= 0) return;
+
   const sc = Math.max(W / sw, H / sh) * fx['l' + n + 'Scale'];
   const dw = sw * sc, dh = sh * sc;
-  c.save();
-  c.globalAlpha = Math.max(0, Math.min(1, fx['l' + n + 'Opacity']));
-  c.globalCompositeOperation = BLEND_MODES[fx['l' + n + 'Blend']] || 'source-over';
-  c.drawImage(el, W / 2 - dw / 2 + fx['l' + n + 'X'] * W, H / 2 - dh / 2 + fx['l' + n + 'Y'] * H, dw, dh);
-  c.restore();
+  const dx = W / 2 - dw / 2 + fx['l' + n + 'X'] * W;
+  const dy = H / 2 - dh / 2 + fx['l' + n + 'Y'] * H;
+  const alpha = Math.max(0, Math.min(1, fx['l' + n + 'Opacity'] * a));
+
+  if (fx['l' + n + 'MaskOn']){
+    if (layerTmp.width !== W || layerTmp.height !== H){
+      layerTmp.width = maskC.width = W;
+      layerTmp.height = maskC.height = H;
+    }
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
+    lctx.clearRect(0, 0, W, H);
+    lctx.globalCompositeOperation = 'source-over';
+    lctx.globalAlpha = 1;
+    lctx.drawImage(el, dx, dy, dw, dh);
+    buildLayerMask(n, W, H);
+    lctx.globalCompositeOperation = 'destination-in';
+    lctx.drawImage(maskC, 0, 0);
+    lctx.globalCompositeOperation = 'source-over';
+
+    c.save();
+    c.globalAlpha = alpha;
+    c.globalCompositeOperation = BLEND_MODES[fx['l' + n + 'Blend']] || 'source-over';
+    c.drawImage(layerTmp, 0, 0);
+    c.restore();
+  } else {
+    c.save();
+    c.globalAlpha = alpha;
+    c.globalCompositeOperation = BLEND_MODES[fx['l' + n + 'Blend']] || 'source-over';
+    c.drawImage(el, dx, dy, dw, dh);
+    c.restore();
+  }
 }
 
 /* ---------- captions ---------- */
@@ -2034,7 +2118,7 @@ function render(t){
   }
 
   // 2b — extra layers composited over the frame (bottom to top)
-  for (const n of [2, 3, 4]) drawLayer(ctx, W, H, t, n);
+  for (const n of LAYER_ORDERS[fx.layerOrder] || LAYER_ORDERS[0]) drawLayer(ctx, W, H, t, n);
 
   // 3 — per-pixel effects (GPU shader path, CPU fallback)
   if (GL && USE_GL){

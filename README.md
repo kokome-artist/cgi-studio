@@ -24,7 +24,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Project | undo / redo, save / load `.json` project files, PNG-sequence export (zip) |
 | Audio | waveform display, onset-based beat detection, beat-synced flash / zoom punch / glitch |
 | Captions | SRT / VTT import, word-wrapped caption overlay with size, height, colour and backing controls |
-| Layers 2–4 | three extra video/image layers composited bottom-to-top — normal, screen, add, multiply, overlay, difference, each with opacity, scale and offset |
+| Layers 2–4 | three extra video/image layers composited bottom-to-top — normal, screen, add, multiply, overlay, difference, each with opacity, scale, offset, a feathered ellipse/rect mask and a fade-in / fade-out cross-dissolve; plus a layer order selector |
 
 Transport: scrub, play/pause (Space), loop, 480p / 720p / 1080p output, 24/30/60 fps.
 Export writes a WebM (VP9) with the source audio track through `MediaRecorder`.
@@ -69,4 +69,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v10.0 — 2026-12-30
+v11.0 — 2026-12-30
