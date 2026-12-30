@@ -93,6 +93,9 @@ Range: `CGI.setRange(on, from, to)` limits both export paths to that span; `CGI.
 
 glTF clips: `CGI.clips3d()` lists the loaded model's animation clips, `CGI.setClip(i)` selects one.
 
+Physics: `CGI.physicsDrop()` spawns a crate, `CGI.physicsReset()` respawns the arena crates,
+`CGI.physicsInfo()` returns body count and heights.
+
 Model maker: `CGI.makerAdd(shape, x, y, z, size, colour)` adds a part (0 box, 1 sphere, 2 cylinder,
 3 cone, 4 capsule, 5 torus), `CGI.makerCount()`, `CGI.makerUse()` puts it in the scene,
 `CGI.makerExport()` downloads a `.glb`, `CGI.makerClear()`.
