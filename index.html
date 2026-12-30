@@ -49,6 +49,11 @@
       <option value="1280x720" selected>720p</option>
       <option value="1920x1080">1080p</option>
     </select>
+    <select id="prev" title="Preview resolution">
+      <option value="1">Preview 1:1</option>
+      <option value="0.5">Preview 1/2</option>
+      <option value="0.25">Preview 1/4</option>
+    </select>
     <select id="engine">
       <option value="gl">WebGL</option>
       <option value="cpu">CPU</option>
@@ -74,13 +79,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v17.0 · 2026-12-30</div>
+<div id="stamp">v18.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '17.0';
+const VERSION = '18.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -762,6 +767,17 @@ function buildProjectUI(panel){
     return b;
   };
 
+  sec.appendChild(mk('Reset effects', () => {
+    pushHistory();
+    Object.keys(fx).forEach(k => {
+      if (typeof fx[k] === 'number' && !/^l[234]/.test(k) && !/^t3d/.test(k) && k.indexOf('char') !== 0) fx[k] = 0;
+    });
+    fx.gamma = 1; fx.zoom = 1; fx.t3dOpacity = 1; fx.t3dDist = 7.5; fx.t3dLight = 1.2; fx.xDissolve = 0.6;
+    fx.l2Opacity = fx.l3Opacity = fx.l4Opacity = 1; fx.l2Scale = fx.l3Scale = fx.l4Scale = 1;
+    fx.charScale = 1; fx.charOpacity = 1; fx.maskW = fx.maskH = 0.6; fx.maskFeather = 0.2;
+    Object.keys(keys).forEach(k => delete keys[k]);
+    buildPanel();
+  }));
   sec.appendChild(mk('Undo', () => undo()));
   sec.appendChild(mk('Redo', () => redo()));
   sec.appendChild(mk('Save project', () => {
@@ -843,8 +859,18 @@ function buildProjectUI(panel){
   clipInfo.textContent = 'no clips';
   sec.appendChild(clipInfo);
 
+  const seqFmt = document.createElement('select');
+  seqFmt.id = 'seqFmt';
+  seqFmt.style.marginRight = '6px';
+  [['jpg', 'JPEG frames'], ['png', 'PNG frames']].forEach(([v, l]) => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = l;
+    seqFmt.appendChild(o);
+  });
+  sec.appendChild(seqFmt);
+
   const bSeq = document.createElement('button');
-  bSeq.textContent = 'Export PNG sequence (zip)';
+  bSeq.textContent = 'Export frame sequence (zip)';
   bSeq.style.marginTop = '6px';
   bSeq.onclick = exportFrames;
   sec.appendChild(bSeq);
@@ -2799,15 +2825,27 @@ document.getElementById('engine').onchange = e => { USE_GL = e.target.value === 
 
 setInterval(() => { if (video && Math.abs(video.playbackRate - fx.speed) > 0.001) video.playbackRate = fx.speed; }, 400);
 
-document.getElementById('res').onchange = e => {
-  const [w, h] = e.target.value.split('x').map(Number);
+var outW = 1280, outH = 720, previewScale = 1;
+
+function setOutSize(){
+  const w = Math.max(64, Math.round(outW * previewScale));
+  const h = Math.max(64, Math.round(outH * previewScale));
   out.width = w; out.height = h;
   base.width = w; base.height = h;
   tmp.width = w; tmp.height = h;
+}
+
+document.getElementById('res').onchange = e => {
+  const [w, h] = e.target.value.split('x').map(Number);
+  outW = w; outH = h;
+  setOutSize();
 };
-out.width = 1280; out.height = 720;
-base.width = 1280; base.height = 720;
-tmp.width = 1280; tmp.height = 720;
+
+document.getElementById('prev').onchange = e => {
+  previewScale = parseFloat(e.target.value) || 1;
+  setOutSize();
+};
+setOutSize();
 
 /* ---------- export ---------- */
 let exporting = false;
@@ -2820,6 +2858,8 @@ function exportVideo(){
     btn.disabled = true;
 
     const fps = parseInt(document.getElementById('fps').value, 10) || 30;
+    const prevScale = previewScale;
+    previewScale = 1; setOutSize();          // export always renders at full size
     const stream = out.captureStream(fps);
     if (video && video.captureStream){
       try { video.captureStream().getAudioTracks().forEach(t => stream.addTrack(t)); }
@@ -2842,6 +2882,7 @@ function exportVideo(){
       btn.disabled = false;
       exporting = false;
       if (video){ video.pause(); playing = false; }
+      previewScale = prevScale; setOutSize();
       resolve(blob);
     };
 
@@ -2874,6 +2915,11 @@ async function exportFrames(){
   const total = Math.round(duration * fps);
   const status = document.getElementById('projStatus');
   const files = [];
+  const fmtEl = document.getElementById('seqFmt');
+  const fmt = fmtEl ? fmtEl.value : 'jpg';
+  const mime = fmt === 'png' ? 'image/png' : 'image/jpeg';
+  const prevScale = previewScale;
+  previewScale = 1; setOutSize();          // frame sequence always renders at full size
   for (let i = 0; i < total; i++){
     const t = i / fps;
     video.currentTime = Math.min(duration, t);
@@ -2884,11 +2930,9 @@ async function exportFrames(){
       setTimeout(fin, 400);
     });
     render(t);
-    const url = out.toDataURL('image/png');
-    const bin = atob(url.split(',')[1]);
-    const u8 = new Uint8Array(bin.length);
-    for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-    files.push({name: `frame_${String(i).padStart(5, '0')}.png`, data: u8});
+    const blob = await new Promise(res => out.toBlob(res, mime, 0.92));
+    const u8 = new Uint8Array(await blob.arrayBuffer());
+    files.push({name: `frame_${String(i).padStart(5, '0')}.${fmt}`, data: u8});
     if (status) status.textContent = `rendering ${i + 1} / ${total}`;
     if (i % 4 === 0) await new Promise(r => setTimeout(r, 0));
   }
@@ -2897,15 +2941,26 @@ async function exportFrames(){
   a.href = URL.createObjectURL(zip);
   a.download = `cgi-frames-${Date.now()}.zip`;
   a.click();
-  if (status) status.textContent = `done — ${total} PNG frames, ${(zip.size / 1048576).toFixed(1)} MB`;
+  if (status) status.textContent = `done — ${total} ${fmt.toUpperCase()} frames, ${(zip.size / 1048576).toFixed(1)} MB`;
+  previewScale = prevScale; setOutSize();
   exportingSeq = false;
 }
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', e => {
-  if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT'){
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (e.code === 'Space' && tag !== 'INPUT'){
     e.preventDefault();
     document.getElementById('play').click();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){
+    e.preventDefault();
+    if (e.shiftKey) redo(); else undo();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y'){
+    e.preventDefault(); redo();
   }
 });
 
