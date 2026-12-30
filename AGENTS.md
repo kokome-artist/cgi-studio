@@ -43,6 +43,19 @@ const blob = await page.evaluate(async () => {
 headless run allow downloads (`Page.setDownloadBehavior`) and pick the file up from
 the download folder.
 
+`exportVideo()` is a real-time `MediaRecorder` capture: heavy effect stacks slow the
+render loop and the capture frame rate drops with it. For frame-accurate output render
+offline instead:
+
+```js
+for (let i = 0; i < 24 * 30; i++) {
+  const t = i / 24;
+  await page.evaluate(async t => { await CGI.seek(t); CGI.renderAt(t); }, t);
+  const jpg = await page.evaluate(() => document.getElementById('out').toDataURL('image/jpeg', 0.95));
+  // save jpg, then ffmpeg the frame sequence with the audio
+}
+```
+
 ## Keys accepted by `CGI.setFx`
 
 `zoom, rotate, flipH, flipV, tiltX, tiltY, exposure, contrast, saturation, temperature,
@@ -51,13 +64,14 @@ bloom, edge, pixelate, glitch, scanlines, grain, vignette, particles, particleDe
 flare, letterbox, text, textSize, textY, textColor`
 
 - `particles`: 0 none · 1 sparks · 2 dust · 3 rain · 4 snow
+- `charWeapon`: 0 none · 1 mace (gada) · 2 staff
 - booleans are 0 / 1
 - `chromaColor` / `textColor`: `#rrggbb`
 
 ## Ramps
 
 `CGI.setRamp(key, on, toValue)` animates `key` from its current value to `toValue`
-across the clip. Keys: `zoom, rotate, exposure, bloom, glitch, vignette, textY`.
+across the clip. Keys: `zoom, rotate, exposure, bloom, glitch, vignette, textY, charRotY`.
 
 ## Limits worth knowing
 
