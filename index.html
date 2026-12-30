@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v16.0 · 2026-12-30</div>
+<div id="stamp">v17.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '16.0';
+const VERSION = '17.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -126,7 +126,7 @@ const fx = {
   layerOrder:0,
   speed:1, ca:0, distort:0, xDissolve:0.6,
   t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5,
-  t3dColor:'#c8402f', t3dGround:1, t3dGrid:1, t3dLight:1.2,
+  t3dColor:'#c8402f', t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -2435,10 +2435,43 @@ function renderThree(t, W, H){
   T.grid.visible = !!fx.t3dGrid;
 
   T.char.rotation.y = t * fx.t3dSpin;
-  T.char.position.y = Math.sin(t * 1.6) * 0.04;
-  for (let i = 0; i < T.limbs.length; i++){
-    T.limbs[i].rotation.x = Math.sin(t * 2.2 + i) * 0.12;
+
+  // limbs order: [armL, legL, armR, legR]
+  const L = T.limbs;
+  const mode = Math.round(fx.t3dAnim);
+  let bob = 0, lean = 0;
+
+  if (mode === 1){                       // walk cycle
+    const ph = t * 4.2;
+    L[0].rotation.x = Math.sin(ph) * 0.6;
+    L[2].rotation.x = -Math.sin(ph) * 0.6;
+    L[1].rotation.x = -Math.sin(ph) * 0.6;
+    L[3].rotation.x = Math.sin(ph) * 0.6;
+    bob = Math.abs(Math.sin(ph)) * 0.05;
+  } else if (mode === 2){                // run cycle
+    const ph = t * 8.4;
+    L[0].rotation.x = Math.sin(ph) * 1.15;
+    L[2].rotation.x = -Math.sin(ph) * 1.15;
+    L[1].rotation.x = -Math.sin(ph) * 1.05;
+    L[3].rotation.x = Math.sin(ph) * 1.05;
+    bob = Math.abs(Math.sin(ph * 2)) * 0.12;
+    lean = 0.28;
+  } else if (mode === 3){                // fly
+    const ph = t * 2.4;
+    L[0].rotation.x = 2.5 + Math.sin(ph) * 0.12;
+    L[2].rotation.x = 2.5 - Math.sin(ph) * 0.12;
+    L[1].rotation.x = -0.35 + Math.sin(ph) * 0.08;
+    L[3].rotation.x = -0.35 - Math.sin(ph) * 0.08;
+    bob = Math.sin(ph * 1.5) * 0.10;
+    lean = 0.55;
+  } else {                               // idle
+    const ph = t * 2.2;
+    for (let i = 0; i < 4; i++) L[i].rotation.x = Math.sin(ph + i) * 0.10;
+    bob = Math.sin(t * 1.6) * 0.04;
   }
+
+  T.char.rotation.x = lean;
+  T.char.position.y = fx.t3dHeight + bob;
   T.coreLight.intensity = 2.2 + Math.sin(t * 6) * 0.6;
 
   if (T.braziers){
