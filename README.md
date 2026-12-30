@@ -17,7 +17,11 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Overlays | particles (sparks, dust, rain, snow), lens flare, cinematic bars, title text |
 | **3D Character** | procedural rigged 3D figure — turn Y / tilt X, scale, position, arm raise, mace / staff / none, colour, aura |
 | Presets | Cinematic, Inferno, Cyberpunk, Matrix, Hologram, VHS, Noir |
-| Animation | start → end ramps for zoom, rotate, exposure, bloom, glitch, vignette, text height, character turn |
+| Keyframes | per-parameter keyframe curves — click the graph to add keys, linear / ease / hold easing |
+| Mask | ellipse or rectangle mask with feather and invert, gating every effect |
+| Grade | lift / gain, and `.cube` 3D LUT import |
+| 3D | OBJ model import, ground shadow, glow blend, plus the built-in box rig |
+| Project | undo / redo, save / load `.json` project files, PNG-sequence export (zip) |
 
 Transport: scrub, play/pause (Space), loop, 480p / 720p / 1080p output, 24/30/60 fps.
 Export writes a WebM (VP9) with the source audio track through `MediaRecorder`.
@@ -34,7 +38,13 @@ The page exposes `window.CGI` so an automated browser agent can drive it:
 CGI.setFx('bloom', 0.6);          // any key from CGI.getFx()
 CGI.setFx('tiltY', 25);
 CGI.applyPreset('Cinematic');     // CGI.presets() lists them
-CGI.setRamp('zoom', true, 2.0);   // animate zoom 1 -> 2 across the clip
+CGI.setKey('zoom', 0, 1);         // keyframes: value at time t
+CGI.setKey('zoom', 6, 2.2, 'ease');
+CGI.clearKeys('zoom');
+CGI.loadLut(cubeText);            // .cube 3D LUT
+CGI.loadModel(objText);           // .obj model
+CGI.undo(); CGI.redo();
+CGI.saveProject(); CGI.loadProject(json);
 CGI.loadMedia('/clip.mp4');       // URL or a File object
 CGI.seek(3.5);                    // async: jump the video to 3.5 s
 CGI.renderAt(3.5);                // draw the frame at t = 3.5 s
@@ -54,4 +64,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v3.0 — 2026-12-30
+v4.0 — 2026-12-30

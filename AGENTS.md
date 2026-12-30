@@ -70,8 +70,14 @@ flare, letterbox, text, textSize, textY, textColor`
 
 ## Ramps
 
-`CGI.setRamp(key, on, toValue)` animates `key` from its current value to `toValue`
-across the clip. Keys: `zoom, rotate, exposure, bloom, glitch, vignette, textY, charRotY`.
+`CGI.setKey(key, t, value, ease)` puts a keyframe on a parameter at time `t`; `ease` is
+`linear`, `ease` or `hold`. `CGI.clearKeys(key)` removes them, `CGI.getKeys()` reads them.
+`CGI.setRamp(key, on, toValue)` still works as a two-key shortcut.
+Keyable: `zoom, rotate, exposure, bloom, glitch, vignette, textY, charRotY, charX, charY,
+charScale, charPose, maskX, maskFeather`.
+
+Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `CGI.redo()`,
+`CGI.saveProject()`, `CGI.loadProject(json)`, `CGI.exportFrames()` (PNG sequence zip).
 
 ## Limits worth knowing
 
