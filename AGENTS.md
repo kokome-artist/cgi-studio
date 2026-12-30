@@ -91,6 +91,8 @@ Audio: `CGI.getBeats()` returns the detected beat times (seconds) for the loaded
 
 Range: `CGI.setRange(on, from, to)` limits both export paths to that span; `CGI.getRange()` reads it.
 
+glTF clips: `CGI.clips3d()` lists the loaded model's animation clips, `CGI.setClip(i)` selects one.
+
 Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `CGI.redo()`,
 `CGI.saveProject()`, `CGI.loadProject(json)`, `CGI.exportFrames()` (PNG sequence zip).
 

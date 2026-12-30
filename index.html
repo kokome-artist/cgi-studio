@@ -79,14 +79,14 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v21.0 · 2026-12-30</div>
+<div id="stamp">v22.0 · 2026-12-30</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 (() => {
 "use strict";
 
-const VERSION = '21.0';
+const VERSION = '22.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -132,7 +132,7 @@ const fx = {
   layerOrder:0,
   speed:1, ca:0, distort:0, xDissolve:0.6,
   t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5,
-  t3dColor:'#c8402f', t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0,
+  t3dColor:'#c8402f', t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -380,6 +380,7 @@ function buildPanel(){
   buildKeyframeUI(panel);
   buildAudioUI(panel);
   buildScopeUI(panel);
+  buildClipUI(panel);
   buildTimelineUI(panel);
   buildProjectUI(panel);
 }
@@ -712,6 +713,24 @@ function drawWaveScope(data){
 }
 
 let tlClipIdx = 0;
+
+function buildClipUI(panel){
+  if (!T || !T.clipNames || !T.clipNames.length) return;
+  const sec = document.createElement('section');
+  const h = document.createElement('h3');
+  h.textContent = 'Model animation';
+  sec.appendChild(h);
+  const sel = document.createElement('select');
+  T.clipNames.forEach((n, i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = n || ('clip ' + i);
+    sel.appendChild(o);
+  });
+  sel.value = Math.round(fx.t3dClip);
+  sel.onchange = () => { fx.t3dClip = parseInt(sel.value, 10); };
+  sec.appendChild(sel);
+  panel.appendChild(sec);
+}
 
 function buildTimelineUI(panel){
   if (!clips.length) return;
@@ -2543,6 +2562,15 @@ function renderThree(t, W, H){
   T.ground.visible = !!fx.t3dGround;
   T.grid.visible = !!fx.t3dGrid;
 
+  if (T.mixer && T.actions && T.actions.length){
+    const ci = Math.max(0, Math.min(T.actions.length - 1, Math.round(fx.t3dClip)));
+    if (T.currentAction !== T.actions[ci]){
+      if (T.currentAction) T.currentAction.stop();
+      T.currentAction = T.actions[ci];
+      T.currentAction.reset().play();
+    }
+    T.mixer.setTime(t * fx.t3dClipSpeed);
+  }
   if (T.modelRoot){ T.modelRoot.visible = true; T.char.visible = false; T.modelRoot.rotation.y = t * fx.t3dSpin; }
   else { T.char.visible = true; }
   T.char.rotation.y = t * fx.t3dSpin;
@@ -2624,6 +2652,15 @@ function loadGltfFile(file){
         T.modelRoot = root;
         T.scene.add(root);
         T.modelOn = true;
+        if (gltf.animations && gltf.animations.length){
+          T.mixer = new T.THREE.AnimationMixer(root);
+          T.actions = gltf.animations.map(c => T.mixer.clipAction(c));
+          T.clipNames = gltf.animations.map(c => c.name);
+          T.currentAction = null;
+          fx.t3dClip = 0;
+          console.log('gltf clips:', T.clipNames.join(', '));
+        } else { T.mixer = null; T.actions = null; T.clipNames = null; }
+        buildPanel();
       }, (err) => console.warn('gltf parse error', err));
     } catch (err) { console.warn('gltf read error', err); }
   };
@@ -3115,6 +3152,8 @@ window.CGI = {
     return ok;
   },
   getKeys(){ return JSON.parse(JSON.stringify(keys)); },
+  clips3d(){ return (T && T.clipNames) ? T.clipNames.slice() : []; },
+  setClip(i){ fx.t3dClip = i; buildPanel(); return true; },
   getBeats(){ return beats.slice(); },
   setCaptions(arr){ captions = (arr || []).map(k => ({t0: +k.t0, t1: +k.t1, text: String(k.text)})); drawWave(); return captions.length; },
   getCaptions(){ return captions.map(k => Object.assign({}, k)); },
