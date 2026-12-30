@@ -14,7 +14,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Transform | zoom, rotate, flip H/V, **3D tilt X / Y** (perspective warp) |
 | Colour | exposure, contrast, saturation, temperature, tint, gamma, posterize, invert |
 | VFX | chroma key (colour + tolerance + softness), blur, bloom, outline, pixelate, glitch, scanlines, film grain, vignette |
-| Overlays | particles (sparks, dust, rain, snow), lens flare, cinematic bars, title text |
+| Overlays | particles (sparks, dust, rain, snow), lens flare, cinematic bars, title text (4 fonts, letter spacing, outline) |
 | **3D Character** | jointed rig (neck, shoulders, elbows, hips, knees, feet) with a face, verlet-physics tail and cape, specular + rim shading, ground shadow, props (boulder, pillar), mace / staff, colour, aura |
 | Presets | Cinematic, Inferno, Cyberpunk, Matrix, Hologram, VHS, Noir |
 | Keyframes | per-parameter keyframe curves — click the graph to add keys, linear / ease / hold easing |
@@ -26,7 +26,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Audio | waveform display, onset-based beat detection, beat-synced flash / zoom punch / glitch |
 | Scopes | live RGB histogram (97th-percentile clipped) and a luma waveform |
 | Timeline | several clips end-to-end with per-clip trim in/out points, cross-dissolve at every cut, playhead across the whole timeline |
-| Extras | speed 0.25×–4×, chromatic aberration, barrel distortion, autosave to localStorage, share-by-link (project encoded in the URL hash) |
+| Extras | camera shake, speed 0.25×–4×, chromatic aberration, barrel distortion, saved looks (named grades in localStorage), autosave to localStorage, share-by-link (project encoded in the URL hash) |
 | Speed | preview at 1:1 / 1/2 / 1/4 resolution while editing, JPEG or PNG frame-sequence export via toBlob, Ctrl+Z / Ctrl+Shift+Z undo-redo, one-click Reset effects |
 | Range export | tick Range in the Project panel and set from / to (seconds) — both the frame sequence and the realtime export render only that span |
 | Captions | SRT / VTT import, word-wrapped caption overlay with size, height, colour and backing controls |
@@ -77,7 +77,7 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v23.0 — 2026-12-30
+v24.0 — 2026-12-30
 
 
 ## Bundled model

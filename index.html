@@ -79,14 +79,14 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v23.0 · 2026-12-30</div>
+<div id="stamp">v24.0 · 2026-12-30</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 (() => {
 "use strict";
 
-const VERSION = '23.0';
+const VERSION = '24.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -115,9 +115,9 @@ const fx = {
   exposure:0, contrast:0, saturation:0, temperature:0, tint:0, gamma:1,
   posterize:0, invert:0,
   chromaOn:0, chromaColor:'#00b140', chromaTol:70, chromaSmooth:40,
-  blur:0, bloom:0, edge:0, pixelate:0, glitch:0, scanlines:0, grain:0, vignette:0,
+  blur:0, bloom:0, edge:0, pixelate:0, glitch:0, scanlines:0, grain:0, vignette:0, shake:0,
   particles:0, particleDensity:60, flare:0, letterbox:0,
-  text:'', textSize:64, textY:0.86, textColor:'#ffffff',
+  text:'', textSize:64, textY:0.86, textColor:'#ffffff', textFont:0, textSpacing:0, textStroke:0,
   charOn:0, charRotY:0, charRotX:0, charScale:1, charX:0.5, charY:0.92,
   charPose:0.35, charWeapon:1, charColor:'#ffb347', charAura:0, charShadow:0, charBlend:0,
   charElbow:0.25, charStride:0.0, charPhysics:1, charProps:0,
@@ -236,6 +236,7 @@ const CONTROLS = [
     {k:'vignette', label:'Vignette', type:'range', min:0, max:1, step:0.01},
     {k:'ca', label:'Chromatic aberration', type:'range', min:0, max:1, step:0.01},
     {k:'distort', label:'Barrel distortion', type:'range', min:0, max:1, step:0.01},
+    {k:'shake', label:'Camera shake', type:'range', min:0, max:1, step:0.01},
   ]},
   {title:'Mask', items:[
     {k:'maskOn', label:'Mask effects', type:'check'},
@@ -286,6 +287,9 @@ const CONTROLS = [
     {k:'textSize', label:'Text size', type:'range', min:16, max:140, step:1},
     {k:'textY', label:'Text height', type:'range', min:0.1, max:0.95, step:0.01},
     {k:'textColor', label:'Text colour', type:'color'},
+    {k:'textFont', label:'Font', type:'select', options:[['0','Sans'],['1','Serif'],['2','Mono'],['3','Display']]},
+    {k:'textSpacing', label:'Letter spacing', type:'range', min:0, max:40, step:1},
+    {k:'textStroke', label:'Outline', type:'range', min:0, max:1, step:0.01},
   ]},
 ];
 
@@ -383,6 +387,7 @@ function buildPanel(){
   buildAudioUI(panel);
   buildScopeUI(panel);
   buildClipUI(panel);
+  buildLooksUI(panel);
   buildMakerUI(panel);
   buildTimelineUI(panel);
   buildProjectUI(panel);
@@ -716,6 +721,56 @@ function drawWaveScope(data){
 }
 
 let tlClipIdx = 0;
+
+function getLooks(){
+  try { return JSON.parse(localStorage.getItem('cgi-studio-looks') || '{}'); } catch (e) { return {}; }
+}
+function saveLooks(o){
+  try { localStorage.setItem('cgi-studio-looks', JSON.stringify(o)); } catch (e) { /* ignore */ }
+}
+
+function buildLooksUI(panel){
+  const sec = document.createElement('section');
+  const h = document.createElement('h3');
+  h.textContent = 'Saved looks';
+  sec.appendChild(h);
+
+  const looks = getLooks();
+  const sel = document.createElement('select');
+  const empty = document.createElement('option');
+  empty.value = ''; empty.textContent = '— pick a look —';
+  sel.appendChild(empty);
+  Object.keys(looks).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = k;
+    sel.appendChild(o);
+  });
+  sel.onchange = () => {
+    const l = looks[sel.value];
+    if (!l) return;
+    pushHistory();
+    Object.keys(l).forEach(k => { if (k in fx) fx[k] = l[k]; });
+    buildPanel();
+  };
+  sec.appendChild(sel);
+
+  const name = document.createElement('input');
+  name.placeholder = 'look name';
+  name.style.cssText = 'width:120px;background:#1b2130;color:#e6e9ef;border:1px solid #1f2430;border-radius:5px;padding:3px 6px;margin-right:6px';
+  sec.appendChild(name);
+  const btn = document.createElement('button');
+  btn.textContent = 'Save look';
+  btn.onclick = () => {
+    const n = (name.value || 'look').trim();
+    const l = getLooks();
+    l[n] = JSON.parse(JSON.stringify(fx));
+    saveLooks(l);
+    buildPanel();
+  };
+  sec.appendChild(btn);
+
+  panel.appendChild(sec);
+}
 
 function buildMakerUI(panel){
   const sec = document.createElement('section');
@@ -2832,14 +2887,35 @@ function drawOverlays(c, W, H){
 
   if (F.text){
     c.save();
-    c.font = `700 ${F.textSize}px system-ui, sans-serif`;
+    const fams = ['system-ui, sans-serif', 'Georgia, serif', 'ui-monospace, monospace', 'Impact, system-ui, sans-serif'];
+    const fam = fams[Math.round(F.textFont) || 0] || fams[0];
+    c.font = `700 ${F.textSize}px ${fam}`;
+    if ('letterSpacing' in c) c.letterSpacing = (F.textSpacing || 0) + 'px';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.shadowColor = 'rgba(0,0,0,0.85)';
     c.shadowBlur = 18;
+    if (F.textStroke > 0.01){
+      c.lineWidth = F.textStroke * F.textSize * 0.12;
+      c.strokeStyle = '#000';
+      c.lineJoin = 'round';
+      c.strokeText(F.text, W / 2, H * F.textY);
+    }
     c.fillStyle = F.textColor;
     c.fillText(F.text, W / 2, H * F.textY);
     c.restore();
+  }
+
+  if (F.shake > 0.001){
+    const amp = F.shake * 26;
+    const dx = (Math.sin(tNow * 91.7) + Math.sin(tNow * 57.3)) * 0.5 * amp;
+    const dy = (Math.sin(tNow * 73.1) + Math.sin(tNow * 41.9)) * 0.5 * amp;
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    tctx.clearRect(0, 0, W, H);
+    tctx.drawImage(out, 0, 0);
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, H);
+    c.drawImage(tmp, dx, dy);
   }
 
   drawCaptions(c, W, H, tNow);
