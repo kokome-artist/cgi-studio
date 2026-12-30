@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v9.0 · 2026-12-30</div>
+<div id="stamp">v10.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '9.0';
+const VERSION = '10.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -114,6 +114,8 @@ const fx = {
   lift:0, gain:0, lutOn:1, modelOn:0,
   beatSync:0, beatStrength:0.6,
   l2On:0, l2Blend:0, l2Opacity:1, l2Scale:1, l2X:0, l2Y:0,
+  l3On:0, l3Blend:1, l3Opacity:1, l3Scale:1, l3X:0, l3Y:0,
+  l4On:0, l4Blend:2, l4Opacity:1, l4Scale:1, l4X:0, l4Y:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -246,14 +248,6 @@ const CONTROLS = [
     {k:'beatSync', label:'On beat', type:'select', options:[['0','Off'],['1','Flash'],['2','Zoom punch'],['3','Glitch']]},
     {k:'beatStrength', label:'Strength', type:'range', min:0, max:1, step:0.01},
   ]},
-  {title:'Layer 2', items:[
-    {k:'l2On', label:'Show layer 2', type:'check'},
-    {k:'l2Blend', label:'Blend', type:'select', options:[['0','Normal'],['1','Screen'],['2','Add'],['3','Multiply'],['4','Overlay'],['5','Difference']]},
-    {k:'l2Opacity', label:'Opacity', type:'range', min:0, max:1, step:0.01},
-    {k:'l2Scale', label:'Scale', type:'range', min:0.2, max:2.5, step:0.01},
-    {k:'l2X', label:'Offset X', type:'range', min:-0.5, max:0.5, step:0.01},
-    {k:'l2Y', label:'Offset Y', type:'range', min:-0.5, max:0.5, step:0.01},
-  ]},
   {title:'Captions', items:[
     {k:'capOn', label:'Show captions', type:'check'},
     {k:'capSize', label:'Size', type:'range', min:16, max:80, step:1},
@@ -272,6 +266,17 @@ const CONTROLS = [
     {k:'textColor', label:'Text colour', type:'color'},
   ]},
 ];
+
+[2, 3, 4].forEach(n => {
+  CONTROLS.push({title: 'Layer ' + n, items: [
+    {k: 'l' + n + 'On', label: 'Show layer ' + n, type: 'check'},
+    {k: 'l' + n + 'Blend', label: 'Blend', type: 'select', options: [['0','Normal'],['1','Screen'],['2','Add'],['3','Multiply'],['4','Overlay'],['5','Difference']]},
+    {k: 'l' + n + 'Opacity', label: 'Opacity', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'l' + n + 'Scale', label: 'Scale', type: 'range', min: 0.2, max: 2.5, step: 0.01},
+    {k: 'l' + n + 'X', label: 'Offset X', type: 'range', min: -0.5, max: 0.5, step: 0.01},
+    {k: 'l' + n + 'Y', label: 'Offset Y', type: 'range', min: -0.5, max: 0.5, step: 0.01},
+  ]});
+});
 
 /* ---------- panel ---------- */
 function makeRow(labelText, controlEls, outEl){
@@ -649,11 +654,13 @@ function buildProjectUI(panel){
   sec.appendChild(inObj);
   sec.appendChild(mk('Load OBJ model', () => inObj.click()));
 
-  const inL2 = document.createElement('input');
-  inL2.type = 'file'; inL2.accept = 'video/*,image/*'; inL2.hidden = true;
-  inL2.onchange = e => { if (e.target.files[0]) loadLayer2File(e.target.files[0]); };
-  sec.appendChild(inL2);
-  sec.appendChild(mk('Load layer 2', () => inL2.click()));
+  [2, 3, 4].forEach(n => {
+    const inL = document.createElement('input');
+    inL.type = 'file'; inL.accept = 'video/*,image/*'; inL.hidden = true;
+    inL.onchange = e => { if (e.target.files[0]) loadLayerFile(n, e.target.files[0]); };
+    sec.appendChild(inL);
+    sec.appendChild(mk('Load layer ' + n, () => inL.click()));
+  });
 
   const bSeq = document.createElement('button');
   bSeq.textContent = 'Export PNG sequence (zip)';
@@ -684,7 +691,7 @@ function applyPreset(name){
     if (k === 'particleDensity') return;
     if (k === 'zoom' || k === 'rotate' || k === 'tiltX' || k === 'tiltY' || k === 'flipH' || k === 'flipV') return;
     if (k.indexOf('char') === 0) return;
-    if (k.indexOf('l2') === 0) return;
+    if (/^l[234]/.test(k)) return;
     if (k === 'gamma') { fx.gamma = 1; return; }
     if (typeof fx[k] === 'number') fx[k] = 0;
   });
@@ -1827,36 +1834,37 @@ function applyGL(t, W, H){
   ctx.restore();
 }
 
-/* ---------- layer 2 (second clip / image with blend modes) ---------- */
-var layer2 = null;                       // {el, isVideo, name}
+/* ---------- layers 2..4 (extra clips / images with blend modes) ---------- */
+var layers = {2: null, 3: null, 4: null};     // {el, isVideo, name}
 const BLEND_MODES = ['source-over', 'screen', 'lighter', 'multiply', 'overlay', 'difference'];
 
-function loadLayer2File(f){
+function loadLayerFile(n, f){
   const url = URL.createObjectURL(f);
   if (f.type.startsWith('image/')){
     const im = new Image();
-    im.onload = () => { layer2 = {el: im, isVideo: false, name: f.name}; fx.l2On = 1; buildPanel(); };
+    im.onload = () => { layers[n] = {el: im, isVideo: false, name: f.name}; fx['l' + n + 'On'] = 1; buildPanel(); };
     im.src = url;
   } else {
     const v = document.createElement('video');
     v.src = url; v.playsInline = true; v.loop = true; v.muted = true;
-    v.onloadedmetadata = () => { layer2 = {el: v, isVideo: true, name: f.name}; fx.l2On = 1; buildPanel(); };
+    v.onloadedmetadata = () => { layers[n] = {el: v, isVideo: true, name: f.name}; fx['l' + n + 'On'] = 1; buildPanel(); };
   }
 }
 
-function drawLayer2(c, W, H, t){
-  if (!fx.l2On || !layer2) return;
-  const el = layer2.el;
-  if (layer2.isVideo && Math.abs(el.currentTime - t) > 0.06) el.currentTime = t;
-  const sw = layer2.isVideo ? el.videoWidth : el.naturalWidth;
-  const sh = layer2.isVideo ? el.videoHeight : el.naturalHeight;
+function drawLayer(c, W, H, t, n){
+  const L = layers[n];
+  if (!L || !fx['l' + n + 'On']) return;
+  const el = L.el;
+  if (L.isVideo && Math.abs(el.currentTime - t) > 0.06) el.currentTime = t;
+  const sw = L.isVideo ? el.videoWidth : el.naturalWidth;
+  const sh = L.isVideo ? el.videoHeight : el.naturalHeight;
   if (!sw || !sh) return;
-  const sc = Math.max(W / sw, H / sh) * fx.l2Scale;
+  const sc = Math.max(W / sw, H / sh) * fx['l' + n + 'Scale'];
   const dw = sw * sc, dh = sh * sc;
   c.save();
-  c.globalAlpha = Math.max(0, Math.min(1, fx.l2Opacity));
-  c.globalCompositeOperation = BLEND_MODES[fx.l2Blend] || 'source-over';
-  c.drawImage(el, W / 2 - dw / 2 + fx.l2X * W, H / 2 - dh / 2 + fx.l2Y * H, dw, dh);
+  c.globalAlpha = Math.max(0, Math.min(1, fx['l' + n + 'Opacity']));
+  c.globalCompositeOperation = BLEND_MODES[fx['l' + n + 'Blend']] || 'source-over';
+  c.drawImage(el, W / 2 - dw / 2 + fx['l' + n + 'X'] * W, H / 2 - dh / 2 + fx['l' + n + 'Y'] * H, dw, dh);
   c.restore();
 }
 
@@ -2025,8 +2033,8 @@ function render(t){
     ctx.drawImage(base, 0, 0);
   }
 
-  // 2b — second layer composited over the frame
-  drawLayer2(ctx, W, H, t);
+  // 2b — extra layers composited over the frame (bottom to top)
+  for (const n of [2, 3, 4]) drawLayer(ctx, W, H, t, n);
 
   // 3 — per-pixel effects (GPU shader path, CPU fallback)
   if (GL && USE_GL){
@@ -2255,8 +2263,16 @@ window.CGI = {
   getBeats(){ return beats.slice(); },
   setCaptions(arr){ captions = (arr || []).map(k => ({t0: +k.t0, t1: +k.t1, text: String(k.text)})); drawWave(); return captions.length; },
   getCaptions(){ return captions.map(k => Object.assign({}, k)); },
-  loadLayer2(fileOrUrl){ if (typeof fileOrUrl === 'string') fetch(fileOrUrl).then(r => r.blob()).then(b => loadLayer2File(new File([b], 'layer2', {type: b.type}))); else loadLayer2File(fileOrUrl); },
-  clearLayer2(){ layer2 = null; fx.l2On = 0; buildPanel(); },
+  loadLayer(n, fileOrUrl){
+    n = Number(n);
+    if (!layers[n]) return false;
+    if (typeof fileOrUrl === 'string') fetch(fileOrUrl).then(r => r.blob()).then(b => loadLayerFile(n, new File([b], 'layer' + n, {type: b.type})));
+    else loadLayerFile(n, fileOrUrl);
+    return true;
+  },
+  clearLayer(n){ n = Number(n); if (layers[n]) { layers[n] = null; fx['l' + n + 'On'] = 0; buildPanel(); } },
+  loadLayer2(fileOrUrl){ return this.loadLayer(2, fileOrUrl); },
+  clearLayer2(){ this.clearLayer(2); },
   loadSrt(text){ captions = parseSrt(text); if (captions.length) fx.capOn = 1; return captions.length; },
   analyseAudio(file){ return analyseAudio(file); },
   clearKeys(key){ if (key) delete keys[key]; else Object.keys(keys).forEach(k => delete keys[k]); drawKfCanvas(); return true; },

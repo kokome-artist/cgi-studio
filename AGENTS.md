@@ -76,7 +76,8 @@ flare, letterbox, text, textSize, textY, textColor`
 Keyable: `zoom, rotate, exposure, bloom, glitch, vignette, textY, charRotY, charX, charY,
 charScale, charPose, maskX, maskFeather`.
 
-Layer 2: `CGI.loadLayer2(fileOrUrl)` adds a second clip or image, `CGI.clearLayer2()` drops it.
+Layers: `CGI.loadLayer(n, fileOrUrl)` adds clip/image to layer n (2, 3 or 4), `CGI.clearLayer(n)` drops it.
+`CGI.loadLayer2(fileOrUrl)` is kept as an alias for layer 2.
 `l2Blend`: 0 normal · 1 screen · 2 add · 3 multiply · 4 overlay · 5 difference.
 
 Captions: `CGI.loadSrt(text)` parses SRT/VTT text and turns the overlay on; `CGI.setCaptions([{t0,t1,text}])`,
