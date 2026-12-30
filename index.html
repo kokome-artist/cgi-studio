@@ -79,14 +79,14 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v22.0 · 2026-12-30</div>
+<div id="stamp">v23.0 · 2026-12-30</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 (() => {
 "use strict";
 
-const VERSION = '22.0';
+const VERSION = '23.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -100,6 +100,7 @@ const tctx = tmp.getContext('2d', {willReadFrequently:true});
 
 let currentFile = null;
 var clips = [];            // [{el, isVideo, name, dur, start}]
+var makerParts = [];       // [{shape, x, y, z, size, color, rotY}]
 var pendingMedia = [];     // keep loading elements alive until metadata arrives
 var activeIdx = 0;
 var playhead = 0;
@@ -131,6 +132,7 @@ const fx = {
   l4In:0, l4Out:30, l4Diss:1, l4MaskOn:0, l4Shape:0, l4MX:0.5, l4MY:0.5, l4MW:0.6, l4MH:0.6, l4Feather:0.2, l4Invert:0,
   layerOrder:0,
   speed:1, ca:0, distort:0, xDissolve:0.6,
+  mkShape:0, mkX:0, mkY:0.5, mkZ:0, mkSize:0.6, mkColor:'#c8402f',
   t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5,
   t3dColor:'#c8402f', t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
@@ -381,6 +383,7 @@ function buildPanel(){
   buildAudioUI(panel);
   buildScopeUI(panel);
   buildClipUI(panel);
+  buildMakerUI(panel);
   buildTimelineUI(panel);
   buildProjectUI(panel);
 }
@@ -713,6 +716,69 @@ function drawWaveScope(data){
 }
 
 let tlClipIdx = 0;
+
+function buildMakerUI(panel){
+  const sec = document.createElement('section');
+  const h = document.createElement('h3');
+  h.textContent = 'Model maker';
+  sec.appendChild(h);
+
+  const row = (label, el) => {
+    const r = document.createElement('div');
+    r.className = 'row';
+    const s2 = document.createElement('span');
+    s2.textContent = label;
+    r.appendChild(s2); r.appendChild(el);
+    sec.appendChild(r);
+  };
+  const range = (k, label, min, max, step) => {
+    const el = document.createElement('input');
+    el.type = 'range'; el.min = min; el.max = max; el.step = step; el.value = fx[k];
+    const o = document.createElement('output'); o.textContent = fx[k];
+    el.oninput = () => { fx[k] = parseFloat(el.value); o.textContent = el.value; };
+    const r = document.createElement('div');
+    r.className = 'row';
+    const s2 = document.createElement('span'); s2.textContent = label;
+    r.appendChild(s2); r.appendChild(el); r.appendChild(o);
+    sec.appendChild(r);
+  };
+
+  const shape = document.createElement('select');
+  ['Box', 'Sphere', 'Cylinder', 'Cone', 'Capsule', 'Torus'].forEach((n, i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = n;
+    shape.appendChild(o);
+  });
+  shape.value = fx.mkShape;
+  shape.onchange = () => { fx.mkShape = parseInt(shape.value, 10); };
+  row('Shape', shape);
+  range('mkX', 'X', -3, 3, 0.05);
+  range('mkY', 'Y', 0, 4, 0.05);
+  range('mkZ', 'Z', -3, 3, 0.05);
+  range('mkSize', 'Size', 0.1, 2, 0.05);
+
+  const col = document.createElement('input');
+  col.type = 'color'; col.value = fx.mkColor;
+  col.oninput = () => { fx.mkColor = col.value; };
+  row('Colour', col);
+
+  const btns = document.createElement('div');
+  btns.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;padding-top:4px';
+  const mk = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; return b; };
+  btns.appendChild(mk('Add part', () => { makerAdd(Math.round(fx.mkShape), fx.mkX, fx.mkY, fx.mkZ, fx.mkSize, fx.mkColor); }));
+  btns.appendChild(mk('Remove last', () => { makerParts.pop(); rebuildMaker(); }));
+  btns.appendChild(mk('Clear', () => makerClear()));
+  btns.appendChild(mk('Use in scene', () => makerUseInScene()));
+  btns.appendChild(mk('Export .glb', () => makerExportGlb()));
+  sec.appendChild(btns);
+
+  const info = document.createElement('div');
+  info.style.cssText = 'color:#8b93a7;font-size:11px;padding-top:4px';
+  info.textContent = makerParts.length + ' parts in the model';
+  sec.appendChild(info);
+
+  panel.appendChild(sec);
+}
 
 function buildClipUI(panel){
   if (!T || !T.clipNames || !T.clipNames.length) return;
@@ -2309,11 +2375,15 @@ var threeReady = false;
 async function initThree(){
   try {
     const THREE = await import('three');
-    let GLTFLoader = null;
+    let GLTFLoader = null, GLTFExporter = null;
     try {
       const mod = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
       GLTFLoader = mod.GLTFLoader;
     } catch (e) { /* glTF loading stays unavailable */ }
+    try {
+      const mod2 = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/GLTFExporter.js');
+      GLTFExporter = mod2.GLTFExporter;
+    } catch (e) { /* glb export stays unavailable */ }
     const canvas = document.createElement('canvas');
     const renderer = new THREE.WebGLRenderer({canvas: canvas, antialias: true, alpha: true});
     renderer.setPixelRatio(1);
@@ -2529,7 +2599,7 @@ async function initThree(){
     scene.add(char);
     const limbs = [cArmL, cLegL, cArmR, cLegR];
 
-    T = {THREE: THREE, loader: GLTFLoader ? new GLTFLoader() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
+    T = {THREE: THREE, loader: GLTFLoader ? new GLTFLoader() : null, exporter: GLTFExporter ? new GLTFExporter() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
          char: char, key: key, ground: ground, grid: grid, pillars: pillars, braziers: braziers,
          suit: suit, glow: glow, coreLight: coreLight, limbs: limbs, w: 1280, h: 720};
     threeReady = true;
@@ -2622,6 +2692,71 @@ function renderThree(t, W, H){
   }
 
   T.renderer.render(T.scene, T.camera);
+}
+
+/* ---------- model maker: build primitives and export .glb ---------- */
+var makerGroup = null;
+var MK_SHAPES = ['Box', 'Sphere', 'Cylinder', 'Cone', 'Capsule', 'Torus'];
+
+function makerGeo(shape, size){
+  const T3 = T.THREE;
+  switch (shape){
+    case 1: return new T3.SphereGeometry(size * 0.5, 20, 16);
+    case 2: return new T3.CylinderGeometry(size * 0.4, size * 0.4, size, 20);
+    case 3: return new T3.ConeGeometry(size * 0.45, size, 20);
+    case 4: return new T3.CapsuleGeometry(size * 0.3, size * 0.6, 8, 16);
+    case 5: return new T3.TorusGeometry(size * 0.4, size * 0.14, 12, 28);
+    default: return new T3.BoxGeometry(size, size, size);
+  }
+}
+
+function rebuildMaker(){
+  if (!T) return;
+  if (makerGroup) T.scene.remove(makerGroup);
+  makerGroup = new T.THREE.Group();
+  for (const p of makerParts){
+    const mat = new T.THREE.MeshStandardMaterial({color: new T.THREE.Color(p.color), roughness: 0.38, metalness: 0.65});
+    const m = new T.THREE.Mesh(makerGeo(p.shape, p.size), mat);
+    m.position.set(p.x, p.y, p.z);
+    m.rotation.y = p.rotY || 0;
+    m.castShadow = true; m.receiveShadow = true;
+    makerGroup.add(m);
+  }
+  makerGroup.visible = true;
+  T.scene.add(makerGroup);
+  T.makerGroup = makerGroup;
+}
+
+function makerAdd(shape, x, y, z, size, color){
+  makerParts.push({shape: shape, x: x, y: y, z: z, size: size, color: color, rotY: 0});
+  rebuildMaker();
+  return makerParts.length;
+}
+
+function makerClear(){
+  makerParts.length = 0;
+  if (makerGroup && T){ T.scene.remove(makerGroup); makerGroup = null; T.makerGroup = null; }
+}
+
+function makerUseInScene(){
+  if (!makerGroup) return false;
+  T.modelRoot = makerGroup;
+  T.modelRoot.visible = true;
+  return true;
+}
+
+function makerExportGlb(){
+  if (!T || !T.exporter){ console.warn('GLTFExporter unavailable'); return false; }
+  if (!makerGroup || !makerGroup.children.length){ console.warn('nothing to export'); return false; }
+  T.exporter.parse(makerGroup, (buf) => {
+    const blob = new Blob([buf], {type: 'model/gltf-binary'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'model-' + Date.now() + '.glb';
+    a.click();
+    console.log('glb exported', blob.size, 'bytes');
+  }, (err) => console.warn('glb export error', err), {binary: true});
+  return true;
 }
 
 /* ---------- glTF / GLB character import ---------- */
@@ -3152,6 +3287,11 @@ window.CGI = {
     return ok;
   },
   getKeys(){ return JSON.parse(JSON.stringify(keys)); },
+  makerAdd(shape, x, y, z, size, color){ return makerAdd(shape||0, x||0, y===undefined?0.5:y, z||0, size||0.6, color||'#c8402f'); },
+  makerClear(){ makerClear(); return true; },
+  makerExport(){ return makerExportGlb(); },
+  makerUse(){ return makerUseInScene(); },
+  makerCount(){ return makerParts.length; },
   clips3d(){ return (T && T.clipNames) ? T.clipNames.slice() : []; },
   setClip(i){ fx.t3dClip = i; buildPanel(); return true; },
   getBeats(){ return beats.slice(); },
