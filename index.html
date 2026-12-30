@@ -283,7 +283,7 @@ function applyPreset(name){
   const p = PRESETS[name];
   if (!p) return false;
   Object.keys(fx).forEach(k => {
-    if (k === 'text' || k === 'chromaColor' || k === 'textColor') return;
+    if (k === 'text' || k === 'chromaColor' || k === 'textColor' || k === 'textSize' || k === 'textY') return;
     if (k === 'particleDensity') return;
     if (k === 'zoom' || k === 'rotate' || k === 'tiltX' || k === 'tiltY' || k === 'flipH' || k === 'flipV') return;
     if (k === 'gamma') { fx.gamma = 1; return; }
