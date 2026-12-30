@@ -79,14 +79,14 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v25.0 · 2026-12-30</div>
+<div id="stamp">v26.0 · 2026-12-30</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 (() => {
 "use strict";
 
-const VERSION = '25.0';
+const VERSION = '26.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -135,6 +135,7 @@ const fx = {
   mkShape:0, mkX:0, mkY:0.5, mkZ:0, mkSize:0.6, mkColor:'#c8402f',
   t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5,
   t3dColor:'#c8402f', t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
+  physOn:1, physGravity:9.82, physRestitution:0.35, physChar:1,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
 };
 
@@ -2461,7 +2462,7 @@ async function initThree(){
       const mod2 = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/GLTFExporter.js');
       GLTFExporter = mod2.GLTFExporter;
     } catch (e) { /* glb export stays unavailable */ }
-    let CANNON = null, physWorld = null;
+    let CANNON = null, physWorld = null, physCharBody = null;
     try {
       CANNON = await import('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js');
     } catch (e) { /* physics stays unavailable */ }
@@ -2605,6 +2606,16 @@ async function initThree(){
       const groundBody = new CANNON.Body({mass: 0, shape: new CANNON.Plane()});
       groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
       world.addBody(groundBody);
+
+      // kinematic collider that follows the character
+      const charBody = new CANNON.Body({
+        mass: 0,
+        type: CANNON.Body.KINEMATIC,
+        shape: new CANNON.Box(new CANNON.Vec3(0.42, 0.95, 0.42)),
+        position: new CANNON.Vec3(0, 1.05, 0)
+      });
+      world.addBody(charBody);
+      physCharBody = charBody;
       physWorld = world;
     }
 
@@ -2693,7 +2704,7 @@ async function initThree(){
     T = {THREE: THREE, CANNON: CANNON, loader: GLTFLoader ? new GLTFLoader() : null, exporter: GLTFExporter ? new GLTFExporter() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
          char: char, key: key, ground: ground, grid: grid, pillars: pillars, braziers: braziers,
          suit: suit, glow: glow, coreLight: coreLight, limbs: limbs, w: 1280, h: 720};
-    if (physWorld){ T.world = physWorld; T.bodies = []; T.lastPhysT = 0; }
+    if (physWorld){ T.world = physWorld; T.bodies = []; T.lastPhysT = 0; T.charBody = physCharBody; }
     if (T.world) physReset();
     threeReady = true;
     console.log('three.js scene ready (r' + THREE.REVISION + ')');
@@ -2756,6 +2767,14 @@ function renderThree(t, W, H){
     const dt = Math.max(0, Math.min(0.05, t - T.lastPhysT));
     T.lastPhysT = t;
     T.world.gravity.y = -fx.physGravity;
+    if (T.charBody){
+      if (fx.physChar){
+        T.charBody.position.set(T.char.position.x, T.char.position.y + 1.05, T.char.position.z);
+      } else {
+        T.charBody.position.set(0, -200, 0);   // park it out of the way
+      }
+      T.charBody.velocity.set(0, 0, 0);
+    }
     for (const b of T.world.bodies) if (b.mass > 0) b.material = null;
     if (fx.physOn && dt > 0) T.world.step(1 / 60, dt, 3);
     for (const p of T.bodies){
@@ -3445,7 +3464,7 @@ window.CGI = {
     return ok;
   },
   getKeys(){ return JSON.parse(JSON.stringify(keys)); },
-  physicsInfo(){ return T && T.bodies ? {n: T.bodies.length, y: T.bodies.map(b => +b.body.position.y.toFixed(2))} : null; },
+  physicsInfo(){ return T && T.bodies ? {n: T.bodies.length, y: T.bodies.map(b => +b.body.position.y.toFixed(2)), char: T.charBody ? +T.charBody.position.y.toFixed(2) : null} : null; },
   physicsDrop(){ return physSpawn(false); },
   physicsReset(){ physReset(); return true; },
   makerAdd(shape, x, y, z, size, color){ return makerAdd(shape||0, x||0, y===undefined?0.5:y, z||0, size||0.6, color||'#c8402f'); },
