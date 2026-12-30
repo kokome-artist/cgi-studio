@@ -1549,7 +1549,7 @@ document.addEventListener('visibilitychange', function(){ if(document.hidden) sa
     }
   } catch(e){}
 })();
-SEARCH_Q='android'; SEARCH_FEED=MOCK.slice(); render();
+stack=[{s:'search'}]; SEARCH_Q='android'; SEARCH_FEED=MOCK.slice(); render();
 const __y = (stack[stack.length - 1] && stack[stack.length - 1].y) || 0;
 if(__y) setTimeout(function(){ window.scrollTo(0, __y); }, 60);
 if(showCache()) setTimeout(function(){ loadAll(); }, 600);
