@@ -875,6 +875,13 @@ window.CGI = {
     } else loadFile(fileOrUrl);
   },
   renderAt(t){ render(t); },
+  seek(t){
+    return new Promise(res => {
+      if (!video){ res(false); return; }
+      video.currentTime = Math.max(0, Math.min(duration, t));
+      video.onseeked = () => res(true);
+    });
+  },
   snapshot(){ return out.toDataURL('image/png'); },
   exportVideo(){ return exportVideo(); },
   state(){ return {duration, hasVideo: !!video, hasImage: !!img, exporting, playing,
