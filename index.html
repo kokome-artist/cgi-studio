@@ -79,13 +79,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v18.0 · 2026-12-30</div>
+<div id="stamp">v19.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '18.0';
+const VERSION = '19.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -868,6 +868,28 @@ function buildProjectUI(panel){
     seqFmt.appendChild(o);
   });
   sec.appendChild(seqFmt);
+
+  const rangeRow = document.createElement('div');
+  rangeRow.className = 'row';
+  rangeRow.style.marginTop = '8px';
+  const rOn = document.createElement('input');
+  rOn.type = 'checkbox'; rOn.checked = rangeOn;
+  rOn.onchange = () => { rangeOn = rOn.checked; };
+  const rFrom = document.createElement('input');
+  rFrom.type = 'number'; rFrom.min = 0; rFrom.step = 0.1; rFrom.value = rangeFrom;
+  rFrom.style.cssText = 'width:64px;background:#1b2130;color:#e6e9ef;border:1px solid #1f2430;border-radius:5px;padding:3px 6px';
+  rFrom.oninput = () => { rangeFrom = parseFloat(rFrom.value) || 0; };
+  const rTo = document.createElement('input');
+  rTo.type = 'number'; rTo.min = 0; rTo.step = 0.1; rTo.value = rangeTo;
+  rTo.style.cssText = rFrom.style.cssText;
+  rTo.oninput = () => { rangeTo = parseFloat(rTo.value) || 0; };
+  const rLbl = document.createElement('span');
+  rLbl.textContent = 'Range';
+  rangeRow.appendChild(rLbl);
+  rangeRow.appendChild(rOn);
+  rangeRow.appendChild(rFrom);
+  rangeRow.appendChild(rTo);
+  sec.appendChild(rangeRow);
 
   const bSeq = document.createElement('button');
   bSeq.textContent = 'Export frame sequence (zip)';
@@ -2826,6 +2848,7 @@ document.getElementById('engine').onchange = e => { USE_GL = e.target.value === 
 setInterval(() => { if (video && Math.abs(video.playbackRate - fx.speed) > 0.001) video.playbackRate = fx.speed; }, 400);
 
 var outW = 1280, outH = 720, previewScale = 1;
+var rangeOn = false, rangeFrom = 0, rangeTo = 0;
 
 function setOutSize(){
   const w = Math.max(64, Math.round(outW * previewScale));
@@ -2889,18 +2912,22 @@ function exportVideo(){
     rec.start();
 
     if (video){
-      video.currentTime = 0;
+      const from = rangeOn ? Math.max(0, Math.min(duration, rangeFrom)) : 0;
+      const to = rangeOn ? Math.max(from + 0.05, Math.min(duration, rangeTo)) : duration;
+      video.currentTime = from;
       setTimeout(() => {
         video.play();
         playing = true;
         const tick = () => {
-          if (exporting && video.currentTime >= duration - 0.03){ rec.stop(); return; }
+          if (exporting && video.currentTime >= to - 0.03){ rec.stop(); return; }
           requestAnimationFrame(tick);
         };
         tick();
       }, 120);
     } else {
-      setTimeout(() => rec.stop(), duration * 1000);
+      const from = rangeOn ? Math.max(0, Math.min(duration, rangeFrom)) : 0;
+      const to = rangeOn ? Math.max(from + 0.05, Math.min(duration, rangeTo)) : duration;
+      setTimeout(() => rec.stop(), (to - from) * 1000);
     }
   });
 }
@@ -2912,7 +2939,9 @@ async function exportFrames(){
   if (exportingSeq || !video) return;
   exportingSeq = true;
   const fps = parseInt(document.getElementById('fps').value, 10) || 30;
-  const total = Math.round(duration * fps);
+  const from = rangeOn ? Math.max(0, Math.min(duration, rangeFrom)) : 0;
+  const to = rangeOn ? Math.max(from + 0.05, Math.min(duration, rangeTo)) : duration;
+  const total = Math.round((to - from) * fps);
   const status = document.getElementById('projStatus');
   const files = [];
   const fmtEl = document.getElementById('seqFmt');
@@ -2921,7 +2950,7 @@ async function exportFrames(){
   const prevScale = previewScale;
   previewScale = 1; setOutSize();          // frame sequence always renders at full size
   for (let i = 0; i < total; i++){
-    const t = i / fps;
+    const t = from + i / fps;
     video.currentTime = Math.min(duration, t);
     await new Promise(res => {
       let done = false;
@@ -3008,6 +3037,8 @@ window.CGI = {
   loadSrt(text){ captions = parseSrt(text); if (captions.length) fx.capOn = 1; return captions.length; },
   analyseAudio(file){ return analyseAudio(file); },
   clearKeys(key){ if (key) delete keys[key]; else Object.keys(keys).forEach(k => delete keys[k]); drawKfCanvas(); return true; },
+  setRange(on, from, to){ rangeOn = !!on; if (from !== undefined) rangeFrom = from; if (to !== undefined) rangeTo = to; buildPanel(); return true; },
+  getRange(){ return {on: rangeOn, from: rangeFrom, to: rangeTo}; },
   undo, redo,
   saveProject(){ return snapshot(); },
   loadProject(json){ restoreState(json); return true; },

@@ -89,6 +89,8 @@ Captions: `CGI.loadSrt(text)` parses SRT/VTT text and turns the overlay on; `CGI
 Audio: `CGI.getBeats()` returns the detected beat times (seconds) for the loaded clip;
 `CGI.analyseAudio(file)` re-runs detection. `beatSync`: 0 off · 1 flash · 2 zoom punch · 3 glitch.
 
+Range: `CGI.setRange(on, from, to)` limits both export paths to that span; `CGI.getRange()` reads it.
+
 Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `CGI.redo()`,
 `CGI.saveProject()`, `CGI.loadProject(json)`, `CGI.exportFrames()` (PNG sequence zip).
 

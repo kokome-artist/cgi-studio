@@ -27,6 +27,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Timeline | several clips end-to-end with per-clip trim in/out points, cross-dissolve at every cut, playhead across the whole timeline |
 | Extras | speed 0.25×–4×, chromatic aberration, barrel distortion, autosave to localStorage, share-by-link (project encoded in the URL hash) |
 | Speed | preview at 1:1 / 1/2 / 1/4 resolution while editing, JPEG or PNG frame-sequence export via toBlob, Ctrl+Z / Ctrl+Shift+Z undo-redo, one-click Reset effects |
+| Range export | tick Range in the Project panel and set from / to (seconds) — both the frame sequence and the realtime export render only that span |
 | Captions | SRT / VTT import, word-wrapped caption overlay with size, height, colour and backing controls |
 | Layers 2–4 | three extra video/image layers composited bottom-to-top — normal, screen, add, multiply, overlay, difference, each with opacity, scale, offset, a feathered ellipse/rect mask and a fade-in / fade-out cross-dissolve; plus a layer order selector |
 
@@ -75,4 +76,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v18.0 — 2026-12-30
+v19.0 — 2026-12-30
