@@ -74,13 +74,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v15.0 · 2026-12-30</div>
+<div id="stamp">v16.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '15.0';
+const VERSION = '16.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -873,6 +873,7 @@ function applyPreset(name){
     if (k === 'zoom' || k === 'rotate' || k === 'tiltX' || k === 'tiltY' || k === 'flipH' || k === 'flipV') return;
     if (k.indexOf('char') === 0) return;
     if (/^l[234]/.test(k)) return;
+    if (k.indexOf('t3d') === 0) return;
     if (k === 'gamma') { fx.gamma = 1; return; }
     if (typeof fx[k] === 'number') fx[k] = 0;
   });
@@ -2271,18 +2272,101 @@ async function initThree(){
     grid.position.y = 0.01;
     scene.add(grid);
 
+    // ---- arena props ----
+    const stone = new THREE.MeshStandardMaterial({color: 0x2a3350, roughness: 0.85, metalness: 0.15});
+    const stoneDark = new THREE.MeshStandardMaterial({color: 0x1b2236, roughness: 0.9, metalness: 0.1});
+    const bronze = new THREE.MeshStandardMaterial({color: 0x8a6a3a, roughness: 0.45, metalness: 0.8});
+    const flameMat = new THREE.MeshStandardMaterial({color: 0xffb347, emissive: 0xff7a1a, emissiveIntensity: 3.2, roughness: 0.4});
+    const bannerMat = new THREE.MeshStandardMaterial({color: 0x8a1f1f, roughness: 0.9, metalness: 0.05, side: THREE.DoubleSide});
+
+    const props = new THREE.Group();
+
+    // raised dais under the character
+    const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.2, 0.22, 40), stone);
+    dais.position.y = 0.11; dais.receiveShadow = true; dais.castShadow = true;
+    props.add(dais);
+    const daisRim = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.07, 8, 40), bronze);
+    daisRim.rotation.x = Math.PI / 2; daisRim.position.y = 0.23;
+    props.add(daisRim);
+
+    // pillars with capitals
     const pillars = new THREE.Group();
-    for (let i = 0; i < 6; i++){
-      const a = i / 6 * Math.PI * 2;
-      const p = new THREE.Mesh(
-        new THREE.BoxGeometry(0.7, 3.2 + (i % 3) * 0.8, 0.7),
-        new THREE.MeshStandardMaterial({color: 0x2a3350, roughness: 0.8, metalness: 0.2})
-      );
-      p.position.set(Math.cos(a) * 7, 1.6 + (i % 3) * 0.4, Math.sin(a) * 7);
+    for (let i = 0; i < 8; i++){
+      const a = i / 8 * Math.PI * 2;
+      const h = 3.4 + (i % 3) * 0.7;
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, h, 12), stone);
+      p.position.set(Math.cos(a) * 7.2, h / 2, Math.sin(a) * 7.2);
       p.castShadow = true; p.receiveShadow = true;
       pillars.add(p);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 0.9), stoneDark);
+      cap.position.set(p.position.x, h + 0.11, p.position.z);
+      cap.castShadow = true;
+      pillars.add(cap);
+      // banner on every other pillar
+      if (i % 2 === 0){
+        const ban = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.6), bannerMat);
+        ban.position.set(p.position.x * 0.92, h * 0.62, p.position.z * 0.92);
+        ban.lookAt(0, h * 0.62, 0);
+        pillars.add(ban);
+      }
     }
-    scene.add(pillars);
+    props.add(pillars);
+
+    // braziers with fire light
+    const braziers = [];
+    for (let i = 0; i < 4; i++){
+      const a = i / 4 * Math.PI * 2 + Math.PI / 4;
+      const x = Math.cos(a) * 4.2, z = Math.sin(a) * 4.2;
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.2, 0.5, 14), bronze);
+      bowl.position.set(x, 1.05, z); bowl.castShadow = true; props.add(bowl);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.9, 10), stoneDark);
+      stem.position.set(x, 0.45, z); stem.castShadow = true; props.add(stem);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.55, 10), flameMat);
+      flame.position.set(x, 1.55, z); props.add(flame);
+      const fl = new THREE.PointLight(0xff8a3c, 2.4, 9);
+      fl.position.set(x, 1.7, z); props.add(fl);
+      braziers.push({flame: flame, light: fl, seed: i});
+    }
+
+    // crates and rocks around the edge
+    const crates = new THREE.Group();
+    const crateMat = new THREE.MeshStandardMaterial({color: 0x4a3a26, roughness: 0.9});
+    for (let i = 0; i < 9; i++){
+      const a = (i / 9) * Math.PI * 2 + 0.4;
+      const r = 8.4 + (i % 3) * 0.7;
+      const sz = 0.6 + (i % 4) * 0.22;
+      const c = new THREE.Mesh(new THREE.BoxGeometry(sz, sz, sz), i % 3 === 0 ? stoneDark : crateMat);
+      c.position.set(Math.cos(a) * r, sz / 2, Math.sin(a) * r);
+      c.rotation.y = a * 1.7;
+      c.castShadow = true; c.receiveShadow = true;
+      crates.add(c);
+    }
+    props.add(crates);
+
+    const rocks = new THREE.Group();
+    for (let i = 0; i < 12; i++){
+      const a = (i / 12) * Math.PI * 2 + 1.1;
+      const r = 11 + (i % 4) * 1.2;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5 + (i % 3) * 0.3, 0), stoneDark);
+      rock.position.set(Math.cos(a) * r, 0.25, Math.sin(a) * r);
+      rock.rotation.set(i, i * 0.7, i * 0.3);
+      rock.castShadow = true; rock.receiveShadow = true;
+      rocks.add(rock);
+    }
+    props.add(rocks);
+
+    // a stone arch gate on the far side
+    const arch = new THREE.Group();
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 4.4, 0.7), stone);
+    legL.position.set(-1.5, 2.2, 0); legL.castShadow = true;
+    const legR = legL.clone(); legR.position.x = 1.5;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.7, 0.8), stoneDark);
+    top.position.set(0, 4.6, 0); top.castShadow = true;
+    arch.add(legL, legR, top);
+    arch.position.set(0, 0, -10.5);
+    props.add(arch);
+
+    scene.add(props);
 
     // --- character: a humanoid built from primitives ---
     const suit = new THREE.MeshStandardMaterial({color: new THREE.Color(fx.t3dColor), roughness: 0.35, metalness: 0.75});
@@ -2318,7 +2402,7 @@ async function initThree(){
     scene.add(char);
 
     T = {THREE: THREE, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
-         char: char, key: key, ground: ground, grid: grid, pillars: pillars,
+         char: char, key: key, ground: ground, grid: grid, pillars: pillars, braziers: braziers,
          suit: suit, glow: glow, coreLight: coreLight, limbs: limbs, w: 1280, h: 720};
     threeReady = true;
     console.log('three.js scene ready (r' + THREE.REVISION + ')');
@@ -2356,6 +2440,14 @@ function renderThree(t, W, H){
     T.limbs[i].rotation.x = Math.sin(t * 2.2 + i) * 0.12;
   }
   T.coreLight.intensity = 2.2 + Math.sin(t * 6) * 0.6;
+
+  if (T.braziers){
+    for (const b of T.braziers){
+      const k = 0.75 + 0.25 * Math.sin(t * 9 + b.seed * 2.1);
+      b.flame.scale.set(1, k, 1);
+      b.light.intensity = 2.0 + k * 1.2;
+    }
+  }
 
   T.renderer.render(T.scene, T.camera);
 }

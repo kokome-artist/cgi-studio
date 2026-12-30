@@ -20,7 +20,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Keyframes | per-parameter keyframe curves — click the graph to add keys, linear / ease / hold easing |
 | Mask | ellipse or rectangle mask with feather and invert, gating every effect |
 | Grade | lift / gain, and `.cube` 3D LUT import |
-| 3D | OBJ model import, ground shadow, glow blend, the built-in box rig, and a **three.js scene** — a PBR-lit humanoid with visor and arc core, ground, grid, pillars, shadows and an orbit camera |
+| 3D | OBJ model import, ground shadow, glow blend, the built-in box rig, and a **three.js scene** — a PBR-lit humanoid with visor and arc core, ground, grid, shadows and an orbit camera — plus an arena: dais, eight pillared columns with banners, four lit braziers, crates, rocks and a stone arch |
 | Project | undo / redo, save / load `.json` project files, PNG-sequence export (zip) |
 | Audio | waveform display, onset-based beat detection, beat-synced flash / zoom punch / glitch |
 | Scopes | live RGB histogram (97th-percentile clipped) and a luma waveform |
@@ -74,4 +74,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v15.0 — 2026-12-30
+v16.0 — 2026-12-30
