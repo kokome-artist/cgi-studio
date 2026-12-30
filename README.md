@@ -26,9 +26,11 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 Transport: scrub, play/pause (Space), loop, 480p / 720p / 1080p output, 24/30/60 fps.
 Export writes a WebM (VP9) with the source audio track through `MediaRecorder`.
 
-Everything except the export encoder runs on the CPU in plain Canvas 2D + `ImageData`
-loops — no shaders, no GPU requirement. The 3D character is a software-rendered
-low-poly rig (projection, backface culling, Lambert shading, painter's sort).
+Effects run on a WebGL2 shader path (one fragment shader for grade, chroma key, edge,
+grain, scanlines, vignette and mask; separable blur; bright-pass bloom; 3D LUT) with
+the original Canvas 2D + `ImageData` path kept as an automatic fallback — switch with
+the engine selector in the header. The 3D character is a software-rendered low-poly
+rig (projection, backface culling, Lambert + specular + rim, painter's sort).
 
 ## Agent API
 
@@ -64,4 +66,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v5.0 — 2026-12-30
+v6.0 — 2026-12-30
