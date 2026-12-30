@@ -20,7 +20,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Keyframes | per-parameter keyframe curves — click the graph to add keys, linear / ease / hold easing |
 | Mask | ellipse or rectangle mask with feather and invert, gating every effect |
 | Grade | lift / gain, and `.cube` 3D LUT import |
-| 3D | OBJ model import, ground shadow, glow blend, plus the built-in box rig |
+| 3D | OBJ model import, ground shadow, glow blend, the built-in box rig, and a **three.js scene** — a PBR-lit humanoid with visor and arc core, ground, grid, pillars, shadows and an orbit camera |
 | Project | undo / redo, save / load `.json` project files, PNG-sequence export (zip) |
 | Audio | waveform display, onset-based beat detection, beat-synced flash / zoom punch / glitch |
 | Scopes | live RGB histogram (97th-percentile clipped) and a luma waveform |
@@ -65,6 +65,8 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Notes
 
+- three.js is imported from jsDelivr on load (optional — if the network is blocked the rest of the editor still works).
+
 - Videos longer than 30 s are trimmed to the first 30 s.
 - Pixel effects are CPU work: at 1080p with blur + bloom + pixelate the preview will
   drop frames. 720p is the comfortable default.
@@ -72,4 +74,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v14.0 — 2026-12-30
+v15.0 — 2026-12-30
