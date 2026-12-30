@@ -70,13 +70,13 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v4.0 · 2026-12-30</div>
+<div id="stamp">v5.0 · 2026-12-30</div>
 
 <script>
 (() => {
 "use strict";
 
-const VERSION = '4.0';
+const VERSION = '5.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -102,6 +102,7 @@ const fx = {
   text:'', textSize:64, textY:0.86, textColor:'#ffffff',
   charOn:0, charRotY:0, charRotX:0, charScale:1, charX:0.5, charY:0.92,
   charPose:0.35, charWeapon:1, charColor:'#ffb347', charAura:0, charShadow:0, charBlend:0,
+  charElbow:0.25, charStride:0.0, charPhysics:1, charProps:0,
   maskOn:0, maskShape:0, maskX:0.5, maskY:0.5, maskW:0.6, maskH:0.6, maskFeather:0.25, maskInvert:0,
   lift:0, gain:0, lutOn:1, modelOn:0
 };
@@ -223,6 +224,10 @@ const CONTROLS = [
     {k:'charWeapon', label:'Weapon', type:'select', options:[['0','None'],['1','Mace (gada)'],['2','Staff']]},
     {k:'charColor', label:'Colour', type:'color'},
     {k:'charAura', label:'Aura', type:'range', min:0, max:1, step:0.01},
+    {k:'charElbow', label:'Elbow bend', type:'range', min:0, max:1, step:0.01},
+    {k:'charStride', label:'Leg stride', type:'range', min:-1, max:1, step:0.01},
+    {k:'charPhysics', label:'Tail & cape physics', type:'check'},
+    {k:'charProps', label:'Props', type:'select', options:[['0','None'],['1','Boulder'],['2','Pillar'],['3','Boulder + pillar']]},
     {k:'charShadow', label:'Ground shadow', type:'range', min:0, max:1, step:0.01},
     {k:'charBlend', label:'Glow blend', type:'select', options:[['0','Normal'],['1','Screen'],['2','Add']]},
     {k:'modelOn', label:'Show OBJ model', type:'check'},
@@ -923,48 +928,143 @@ const CUBE_FACES = [
   [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]
 ];
 
-function buildCharParts(){
-  const parts = [];               // {corners:[8 points], shade:multiplier}
-  const armA = -F.charPose * 1.35;  // shoulder rotation (negative = raise forward)
-  const legA = 0.12;
+function orientedBox(c, s, ang){
+  const pts = boxCorners([0, 0, 0], s);
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  return pts.map(p => [c[0] + p[0] * ca - p[1] * sa, c[1] + p[0] * sa + p[1] * ca, c[2] + p[2]]);
+}
 
-  const add = (c, s, mult, pivot, ang) => {
-    let pts = boxCorners(c, s);
-    if (pivot && ang) pts = pts.map(p => rotZ(p, ang, pivot));
-    parts.push({pts, mult});
+/* ---- verlet chains: tail and cape ---- */
+const CHAINS = {
+  tail: {pts: null, seg: 0.115, thick: 0.085, mult: 0.9, anchor: [0, 1.00, 0.13]},
+  cape: {pts: null, seg: 0.15, thick: 0.20, mult: 0.7, anchor: [0, 1.38, 0.15]}
+};
+
+function initChain(ch){
+  ch.pts = [];
+  for (let i = 0; i < 9; i++){
+    const p = {x: ch.anchor[0], y: ch.anchor[1] - i * ch.seg, z: ch.anchor[2] + i * 0.01,
+               px: ch.anchor[0], py: ch.anchor[1] - i * ch.seg, pz: ch.anchor[2] + i * 0.01};
+    ch.pts.push(p);
+  }
+}
+function stepChain(ch, dt){
+  if (!ch.pts) initChain(ch);
+  const pts = ch.pts;
+  const g = 7.5 * dt * dt;
+  for (let i = 1; i < pts.length; i++){
+    const p = pts[i];
+    const vx = (p.x - p.px) * 0.985, vy = (p.y - p.py) * 0.985, vz = (p.z - p.pz) * 0.985;
+    p.px = p.x; p.py = p.y; p.pz = p.z;
+    p.x += vx; p.y += vy - g; p.z += vz;
+  }
+  pts[0].x = ch.anchor[0]; pts[0].y = ch.anchor[1]; pts[0].z = ch.anchor[2];
+  for (let k = 0; k < 4; k++){
+    for (let i = 1; i < pts.length; i++){
+      const p = pts[i], q = pts[i - 1];
+      let dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z;
+      const d = Math.hypot(dx, dy, dz) || 1e-6;
+      const diff = (d - ch.seg) / d;
+      p.x -= dx * diff; p.y -= dy * diff; p.z -= dz * diff;
+    }
+  }
+}
+
+function stepPhysics(dt){
+  if (!F.charPhysics) return;
+  stepChain(CHAINS.tail, dt);
+  stepChain(CHAINS.cape, dt);
+}
+
+function buildCharParts(){
+  const parts = [];
+  const armA = -F.charPose * 1.25;
+  const elbow = F.charElbow * 1.4;
+  const stride = F.charStride * 0.55;
+
+  const addBox = (c, s, mult, ang) => {
+    parts.push({pts: ang ? orientedBox(c, s, ang) : boxCorners(c, s), mult});
+  };
+  const addBone = (p, q, thick, depth, mult) => {
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    const len = Math.hypot(dx, dy) || 0.01;
+    const ang = Math.atan2(dx, -dy);
+    addBox([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], [thick, len, depth], mult, ang);
   };
 
-  // torso / pelvis / head
-  add([0, 0.95, 0], [0.44, 0.26, 0.28], 0.85);
-  add([0, 1.28, 0], [0.52, 0.44, 0.32], 1.0);
-  add([0, 1.68, 0], [0.30, 0.30, 0.30], 1.05);
-  // crest (monkey crown)
-  add([0, 1.86, 0], [0.16, 0.10, 0.16], 1.15);
+  // torso
+  addBox([0, 0.96, 0], [0.42, 0.26, 0.28], 0.85);       // pelvis
+  addBox([0, 1.30, 0], [0.46, 0.32, 0.30], 1.0);        // chest
+  addBone([0, 1.44, 0], [0, 1.54, 0], 0.13, 0.13, 0.95); // neck
+  addBox([0, 1.68, 0], [0.30, 0.30, 0.30], 1.05);        // head
+  addBox([0, 1.86, 0], [0.18, 0.10, 0.18], 1.15);        // crest
 
+  // face (front = -z)
+  addBox([-0.07, 1.71, -0.16], [0.055, 0.035, 0.02], 0.08);
+  addBox([ 0.07, 1.71, -0.16], [0.055, 0.035, 0.02], 0.08);
+  addBox([0, 1.745, -0.16], [0.22, 0.022, 0.02], 0.28);
+  addBox([0, 1.68, -0.17], [0.05, 0.07, 0.05], 1.25);
+  addBox([0, 1.61, -0.16], [0.13, 0.022, 0.02], 0.15);
+
+  // arms
   for (const side of [-1, 1]){
-    const sh = [side * 0.31, 1.46, 0];
-    add([side * 0.31, 1.24, 0], [0.14, 0.44, 0.16], 0.95, sh, armA);
-    add([side * 0.31, 0.86, 0], [0.12, 0.42, 0.14], 0.9, sh, armA);
-
-    const hip = [side * 0.14, 0.90, 0];
-    add([side * 0.14, 0.66, 0], [0.18, 0.50, 0.20], 0.85, hip, side * legA);
-    add([side * 0.14, 0.22, 0], [0.16, 0.46, 0.18], 0.8, hip, side * legA);
+    const sh = [side * 0.27, 1.42, 0];
+    const el = [sh[0] + 0.30 * Math.sin(armA), sh[1] - 0.30 * Math.cos(armA), 0];
+    const hd = [el[0] + 0.28 * Math.sin(armA + elbow), el[1] - 0.28 * Math.cos(armA + elbow), 0];
+    addBone(sh, el, 0.125, 0.14, 0.95);
+    addBone(el, hd, 0.105, 0.12, 0.9);
+    addBox(hd, [0.12, 0.12, 0.12], 0.85);
   }
 
-  // tail (curving back and up)
-  for (let i = 0; i < 5; i++){
-    const a = i * 0.55;
-    add([0.10 + i * 0.10, 0.86 + Math.sin(a) * 0.34, -0.18 - i * 0.10],
-        [0.10, 0.10, 0.10], 0.9);
+  // legs
+  for (const side of [-1, 1]){
+    const hip = [side * 0.14, 0.92, 0];
+    const a1 = side * stride;
+    const kn = [hip[0] + 0.45 * Math.sin(a1), hip[1] - 0.45 * Math.cos(a1), 0];
+    const a2 = a1 - side * 0.12;
+    const ft = [kn[0] + 0.42 * Math.sin(a2), kn[1] - 0.42 * Math.cos(a2), 0];
+    addBone(hip, kn, 0.17, 0.19, 0.88);
+    addBone(kn, ft, 0.145, 0.17, 0.82);
+    addBox([ft[0], ft[1] - 0.03, ft[2] - 0.05], [0.16, 0.10, 0.26], 0.78);
+  }
+
+  // tail + cape (verlet chains, or a static fallback)
+  for (const name of ['tail', 'cape']){
+    const ch = CHAINS[name];
+    if (F.charPhysics && ch.pts){
+      for (let i = 1; i < ch.pts.length; i++){
+        const a = ch.pts[i - 1], b = ch.pts[i];
+        addBone([a.x, a.y, a.z], [b.x, b.y, b.z], ch.thick, ch.thick, ch.mult);
+      }
+    } else {
+      const n = 6;
+      for (let i = 1; i <= n; i++){
+        const y0 = ch.anchor[1] - (i - 1) * ch.seg, y1 = ch.anchor[1] - i * ch.seg;
+        addBone([ch.anchor[0], y0, ch.anchor[2] + i * 0.01],
+                [ch.anchor[0], y1, ch.anchor[2] + i * 0.01], ch.thick, ch.thick, ch.mult);
+      }
+    }
   }
 
   // weapon in the right hand
-  const handR = rotZ([0.31, 0.62, 0], armA, [0.31, 1.46, 0]);
+  const shR = [0.27, 1.42, 0];
+  const elR = [shR[0] + 0.30 * Math.sin(armA), shR[1] - 0.30 * Math.cos(armA), 0];
+  const hdR = [elR[0] + 0.28 * Math.sin(armA + elbow), elR[1] - 0.28 * Math.cos(armA + elbow), 0];
   if (F.charWeapon === 1){
-    add([handR[0], handR[1] + 0.26, handR[2]], [0.07, 0.55, 0.07], 1.2);
-    add([handR[0], handR[1] + 0.66, handR[2]], [0.30, 0.30, 0.30], 1.35);
+    addBox([hdR[0], hdR[1] + 0.26, hdR[2]], [0.07, 0.55, 0.07], 1.2);
+    addBox([hdR[0], hdR[1] + 0.66, hdR[2]], [0.30, 0.30, 0.30], 1.35);
   } else if (F.charWeapon === 2){
-    add([handR[0], handR[1] + 0.34, handR[2]], [0.06, 1.30, 0.06], 1.25);
+    addBox([hdR[0], hdR[1] + 0.34, hdR[2]], [0.06, 1.30, 0.06], 1.25);
+  }
+
+  // props
+  if (F.charProps === 1 || F.charProps === 3){
+    addBox([-0.78, 0.14, 0.12], [0.55, 0.28, 0.45], 0.72);
+    addBox([-0.70, 0.34, 0.06], [0.28, 0.16, 0.26], 0.8);
+  }
+  if (F.charProps === 2 || F.charProps === 3){
+    addBox([0.82, 0.95, 0.10], [0.22, 1.90, 0.22], 0.92);
+    addBox([0.82, 1.95, 0.10], [0.34, 0.10, 0.34], 1.05);
   }
   return parts;
 }
@@ -1002,14 +1102,12 @@ function drawCharacter(c, W, H){
 
   const rgb = hex2rgb(F.charColor);
   const light = [0.45, 0.75, -0.48];
+  const ll = Math.hypot(light[0], light[1], light[2]);
+  const L = [light[0] / ll, light[1] / ll, light[2] / ll];
   const faces = [];
 
   for (const part of buildCharParts()){
-    const pts = part.pts.map(p => {
-      let q = rotY(p, yaw);
-      q = rotX(q, pitch);
-      return q;
-    });
+    const pts = part.pts.map(p => rotX(rotY(p, yaw), pitch));
 
     for (const f of CUBE_FACES){
       const a = pts[f[0]], b = pts[f[1]], d = pts[f[2]], e = pts[f[3]];
@@ -1018,24 +1116,38 @@ function drawCharacter(c, W, H){
       let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
       const nl = Math.hypot(nx, ny, nz) || 1;
       nx /= nl; ny /= nl; nz /= nl;
+
       const cxx = (a[0]+b[0]+d[0]+e[0]) / 4;
       const cyy = (a[1]+b[1]+d[1]+e[1]) / 4;
       const czz = (a[2]+b[2]+d[2]+e[2]) / 4;
-      // backface cull: face away from the camera at (0,0,-CHAR_CAM)
-      const vx2 = cxx, vy2 = cyy, vz2 = czz + CHAR_CAM;
-      if (nx*vx2 + ny*vy2 + nz*vz2 > 0) continue;
 
-      const lam = Math.max(0, nx*light[0] + ny*light[1] + nz*light[2]);
-      const shade = 0.28 + 0.85 * lam;
+      // view vector from the face to the camera at (0,0,-CHAR_CAM)
+      let vx2 = -cxx, vy2 = -cyy, vz2 = -CHAR_CAM - czz;
+      const vl = Math.hypot(vx2, vy2, vz2) || 1;
+      vx2 /= vl; vy2 /= vl; vz2 /= vl;
+      if (nx*vx2 + ny*vy2 + nz*vz2 <= 0) continue;   // backface
+
+      const lam = Math.max(0, nx*L[0] + ny*L[1] + nz*L[2]);
+      // half vector for a specular highlight
+      let hx = L[0] + vx2, hy = L[1] + vy2, hz = L[2] + vz2;
+      const hl = Math.hypot(hx, hy, hz) || 1;
+      hx /= hl; hy /= hl; hz /= hl;
+      const spec = Math.pow(Math.max(0, nx*hx + ny*hy + nz*hz), 26) * 0.7;
+      const rim = Math.pow(1 - Math.max(0, nx*vx2 + ny*vy2 + nz*vz2), 3) * 0.5;
+
+      const shade = 0.26 + 0.82 * lam;
+      const add = (spec + rim) * 255;
+      const r0 = Math.min(255, rgb[0] * shade * part.mult + add * 0.55);
+      const g0 = Math.min(255, rgb[1] * shade * part.mult + add * 0.55);
+      const b0 = Math.min(255, rgb[2] * shade * part.mult + add * 0.55);
+
       faces.push({
         z: czz,
         pts: [a, b, d, e].map(p => {
           const f2 = unit * CHAR_CAM / (CHAR_CAM + p[2]);
           return [cx + p[0] * f2, cy - p[1] * f2];
         }),
-        col: `rgb(${Math.round(Math.min(255, rgb[0] * shade * part.mult))},` +
-             `${Math.round(Math.min(255, rgb[1] * shade * part.mult))},` +
-             `${Math.round(Math.min(255, rgb[2] * shade * part.mult))})`
+        col: `rgb(${r0|0},${g0|0},${b0|0})`
       });
     }
   }
@@ -1249,9 +1361,13 @@ function effectiveFx(t){
 }
 
 /* ---------- render ---------- */
+let lastPhysT = 0;
 function render(t){
   const W = out.width, H = out.height;
   F = effectiveFx(t);
+  if (t < lastPhysT) { CHAINS.tail.pts = null; CHAINS.cape.pts = null; }
+  stepPhysics(Math.max(0, Math.min(0.08, t - lastPhysT)) || 0.016);
+  lastPhysT = t;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000';

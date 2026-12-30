@@ -15,7 +15,7 @@ Import a video (auto-trimmed to 30 s) or an image, then stack effects live on th
 | Colour | exposure, contrast, saturation, temperature, tint, gamma, posterize, invert |
 | VFX | chroma key (colour + tolerance + softness), blur, bloom, outline, pixelate, glitch, scanlines, film grain, vignette |
 | Overlays | particles (sparks, dust, rain, snow), lens flare, cinematic bars, title text |
-| **3D Character** | procedural rigged 3D figure — turn Y / tilt X, scale, position, arm raise, mace / staff / none, colour, aura |
+| **3D Character** | jointed rig (neck, shoulders, elbows, hips, knees, feet) with a face, verlet-physics tail and cape, specular + rim shading, ground shadow, props (boulder, pillar), mace / staff, colour, aura |
 | Presets | Cinematic, Inferno, Cyberpunk, Matrix, Hologram, VHS, Noir |
 | Keyframes | per-parameter keyframe curves — click the graph to add keys, linear / ease / hold easing |
 | Mask | ellipse or rectangle mask with feather and invert, gating every effect |
@@ -64,4 +64,4 @@ See `AGENTS.md` for a ready-made agent recipe.
 
 ## Version
 
-v4.0 — 2026-12-30
+v5.0 — 2026-12-30

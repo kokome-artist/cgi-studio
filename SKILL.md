@@ -19,7 +19,10 @@ A recipe for an agent (or a person) driving this editor end to end.
 
 ## 3. 3D
 - Built-in rig: `CGI.setFx('charOn', 1)`; turn with `charRotY`, tilt with `charRotX`,
-  pose with `charPose`, weapon `charWeapon` 1 = mace, 2 = staff, `charAura`, `charShadow`.
+  pose with `charPose` (shoulder) + `charElbow`, stride with `charStride`, weapon
+  `charWeapon` 1 = mace, 2 = staff, `charAura`, `charShadow`, `charProps` (1 boulder,
+  2 pillar, 3 both). The tail and cape are verlet chains — `charPhysics` on, and the
+  chain advances with the render time, so offline frame rendering animates it too.
 - Imported model: `CGI.loadModel(objText)` then `CGI.setFx('modelOn', 1)` — the OBJ is
   auto-normalised to 1.9 units tall with feet at y = 0, and shares the character
   transform (turn / tilt / scale / position / colour).
