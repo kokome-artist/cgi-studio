@@ -79,14 +79,14 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v28.0 · 2026-12-30</div>
+<div id="stamp">v29.0 · 2026-12-31</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 (() => {
 "use strict";
 
-const VERSION = '28.0';
+const VERSION = '29.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -105,6 +105,13 @@ var pendingMedia = [];     // keep loading elements alive until metadata arrives
 var activeIdx = 0;
 var playhead = 0;
 let video = null, img = null, duration = 0, playing = false, raf = 0, lastT = 0;
+const CH_PRESETS = [
+  {name: 'Custom'},
+  {name: 'Hero (default)', suit: '#c8402f', accent: '#d6a03a', lens: '#d8f2ff', head: 1, torso: 1, arm: 1, leg: 1, height: 1, web: 0, emblem: 0},
+  {name: 'Spider-Man', suit: '#c41e22', accent: '#1b3f8f', lens: '#ffffff', head: 1, torso: 1.05, arm: 1, leg: 1.05, height: 1, web: 1, emblem: 1},
+  {name: 'Venom', suit: '#0b0b12', accent: '#1a1a24', lens: '#ffffff', head: 1.12, torso: 1.18, arm: 1.15, leg: 1.15, height: 1.05, web: 0, emblem: 1},
+  {name: 'Iron Armour', suit: '#a51c1c', accent: '#d9a13a', lens: '#bfe9ff', head: 0.95, torso: 1.08, arm: 1.05, leg: 1.05, height: 1.02, web: 0, emblem: 0},
+];
 let parts = [];
 var beats = [];             // beat times in seconds
 var captions = [];          // [{t0, t1, text}]
@@ -134,7 +141,7 @@ const fx = {
   speed:1, ca:0, distort:0, xDissolve:0.6,
   mkShape:0, mkX:0, mkY:0.5, mkZ:0, mkSize:0.6, mkColor:'#c8402f',
   t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5,
-  t3dColor:'#c8402f', t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
+  t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
   physOn:1, physGravity:9.82, physRestitution:0.35, physChar:1,
   paintOn:0, paintOpacity:1, paintBrush:22, paintColor:'#ffffff', paintErase:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
@@ -388,6 +395,7 @@ function buildPanel(){
   buildKeyframeUI(panel);
   buildAudioUI(panel);
   buildScopeUI(panel);
+  buildCharUI(panel);
   buildClipUI(panel);
   buildBlenderUI(panel);
   buildPaintUI(panel);
@@ -1023,6 +1031,27 @@ function buildPhysicsUI(panel){
   const info = document.createElement('div');
   info.style.cssText = 'color:#8b93a7;font-size:11px;padding-top:4px';
   info.textContent = T.bodies.length + ' rigid bodies';
+  sec.appendChild(info);
+  panel.appendChild(sec);
+}
+
+function buildCharUI(panel){
+  const sec = document.createElement('section');
+  const h = document.createElement('h3');
+  h.textContent = 'Character builder';
+  sec.appendChild(h);
+  const sel = document.createElement('select');
+  CH_PRESETS.forEach((p, i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = p.name;
+    sel.appendChild(o);
+  });
+  sel.value = Math.round(fx.chPreset || 0);
+  sel.onchange = () => applyCharacterPreset(parseInt(sel.value, 10));
+  sec.appendChild(sel);
+  const info = document.createElement('div');
+  info.style.cssText = 'color:#8b93a7;font-size:11px;padding-top:4px';
+  info.textContent = 'Preset + colours + proportions + web pattern + emblem';
   sec.appendChild(info);
   panel.appendChild(sec);
 }
@@ -2870,7 +2899,17 @@ async function initThree(){
     scene.add(char);
     const limbs = [cArmL, cLegL, cArmR, cLegR];
 
-    T = {THREE: THREE, CANNON: CANNON, loader: GLTFLoader ? new GLTFLoader() : null, exporter: GLTFExporter ? new GLTFExporter() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
+    // emblem (spider) on the chest
+    const emblem = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshStandardMaterial({color: 0x1a0a0c, roughness: 0.6}));
+    emblem.scale.set(1, 1.35, 0.25);
+    emblem.position.set(0, 2.30, 0.27);
+    emblem.visible = false;
+    char.add(emblem);
+
+    const chRefs = {suit: suit, gold: gold, dark: dark, glow: glow, head: head, chest: chest, abdomen: abdomen, hips: hips,
+            armL: cArmL, armR: cArmR, legL: cLegL, legR: cLegR, emblem: emblem, webTex: null, char: char};
+
+    T = {THREE: THREE, CANNON: CANNON, ch: chRefs, loader: GLTFLoader ? new GLTFLoader() : null, exporter: GLTFExporter ? new GLTFExporter() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
          char: char, key: key, ground: ground, grid: grid, pillars: pillars, braziers: braziers,
          suit: suit, glow: glow, coreLight: coreLight, limbs: limbs, w: 1280, h: 720};
     if (physWorld){ T.world = physWorld; T.bodies = []; T.lastPhysT = 0; T.charBody = physCharBody; }
@@ -2950,6 +2989,27 @@ function renderThree(t, W, H){
       p.mesh.position.copy(p.body.position);
       p.mesh.quaternion.copy(p.body.quaternion);
     }
+  }
+
+  if (T.ch){
+    const ch = T.ch;
+    ch.suit.color.set(fx.t3dColor);
+    ch.gold.color.set(fx.chAccent);
+    ch.glow.color.set(fx.chLens);
+    ch.glow.emissive.set(fx.chLens);
+    ch.head.scale.setScalar(fx.chHead);
+    ch.chest.scale.x = fx.chTorso; ch.abdomen.scale.x = fx.chTorso; ch.hips.scale.x = fx.chTorso;
+    ch.armL.scale.x = ch.armR.scale.x = fx.chArm;
+    ch.legL.scale.x = ch.legR.scale.x = fx.chLeg;
+    ch.char.scale.setScalar(0.82 * fx.chHeight);
+    if (fx.chWeb){
+      if (!ch.webTex){ ch.webTex = makeWebTexture(T.THREE, {base: fx.t3dColor, line: '#2a0608'}); }
+      if (ch.suit.map !== ch.webTex){ ch.suit.map = ch.webTex; ch.suit.needsUpdate = true; }
+    } else if (ch.suit.map){
+      ch.suit.map = null; ch.suit.needsUpdate = true;
+    }
+    ch.emblem.visible = !!fx.chEmblem;
+    ch.emblem.material.color.set(fx.chEmblem ? '#1a0a0c' : fx.chAccent);
   }
 
   T.key.intensity = fx.t3dLight;
@@ -3082,6 +3142,57 @@ function makerExportGlb(){
     console.log('glb exported', blob.size, 'bytes');
   }, (err) => console.warn('glb export error', err), {binary: true});
   return true;
+}
+
+/* ---------- character builder: web texture + presets ---------- */
+function makeWebTexture(THREE, opts){
+  opts = opts || {};
+  const size = opts.size || 512, rings = opts.rings || 6, spokes = opts.spokes || 12;
+  const lineWidth = opts.lineWidth || 0.02, opacity = opts.opacity === undefined ? 0.55 : opts.opacity;
+  const line = opts.line || '#2a0608', base = opts.base || '#c41e22';
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const g = cv.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, size, size);
+  const cx = size/2, cy = size/2, outer = size*0.485, step = Math.PI*2/spokes;
+  g.save();
+  g.strokeStyle = line; g.lineWidth = lineWidth*size; g.globalAlpha = opacity;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let i = 0; i < spokes; i++){
+    const a = i*step - Math.PI/2;
+    g.beginPath(); g.moveTo(cx, cy);
+    g.lineTo(cx + Math.cos(a)*outer, cy + Math.sin(a)*outer); g.stroke();
+  }
+  for (let r = 1; r <= rings; r++){
+    const rad = outer * (r/rings), ctrlR = rad*0.86;
+    g.beginPath();
+    for (let i = 0; i <= spokes; i++){
+      const a = i*step - Math.PI/2;
+      const x = cx + Math.cos(a)*rad, y = cy + Math.sin(a)*rad;
+      if (i === 0) g.moveTo(x, y);
+      else {
+        const am = a - step/2;
+        g.quadraticCurveTo(cx + Math.cos(am)*ctrlR, cy + Math.sin(am)*ctrlR, x, y);
+      }
+    }
+    g.stroke();
+  }
+  g.restore();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+
+
+function applyCharacterPreset(i){
+  const p = CH_PRESETS[i];
+  if (!p || i === 0) return;
+  fx.t3dColor = p.suit; fx.chAccent = p.accent; fx.chLens = p.lens;
+  fx.chHead = p.head; fx.chTorso = p.torso; fx.chArm = p.arm; fx.chLeg = p.leg; fx.chHeight = p.height;
+  fx.chWeb = p.web; fx.chEmblem = p.emblem;
+  fx.chPreset = i;
+  buildPanel();
 }
 
 /* ---------- glTF / GLB character import ---------- */
@@ -3759,6 +3870,8 @@ window.CGI = {
   paintText(text, x, y, opts){ paintText(text, x, y, opts); return true; },
   physicsDrop(){ return physSpawn(false); },
   physicsReset(){ physReset(); return true; },
+  charPreset(i){ applyCharacterPreset(i); return true; },
+  charPresets(){ return CH_PRESETS.map(p => p.name); },
   makerAdd(shape, x, y, z, size, color){ return makerAdd(shape||0, x||0, y===undefined?0.5:y, z||0, size||0.6, color||'#c8402f'); },
   makerClear(){ makerClear(); return true; },
   makerExport(){ return makerExportGlb(); },
