@@ -79,14 +79,14 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v29.0 · 2026-12-31</div>
+<div id="stamp">v30.0 · 2026-12-31</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 (() => {
 "use strict";
 
-const VERSION = '29.0';
+const VERSION = '30.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -1035,6 +1035,19 @@ function buildPhysicsUI(panel){
   panel.appendChild(sec);
 }
 
+function exportCharacterGlb(){
+  if (!T || !T.exporter || !T.ch || !T.ch.char){ console.warn('character export unavailable'); return false; }
+  T.exporter.parse(T.ch.char, (buf) => {
+    const blob = new Blob([buf], {type: 'model/gltf-binary'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'character-' + Date.now() + '.glb';
+    a.click();
+    console.log('character glb exported', blob.size, 'bytes');
+  }, (err) => console.warn('character export error', err), {binary: true});
+  return true;
+}
+
 function buildCharUI(panel){
   const sec = document.createElement('section');
   const h = document.createElement('h3');
@@ -1049,6 +1062,13 @@ function buildCharUI(panel){
   sel.value = Math.round(fx.chPreset || 0);
   sel.onchange = () => applyCharacterPreset(parseInt(sel.value, 10));
   sec.appendChild(sel);
+  const btns = document.createElement('div');
+  btns.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;padding-top:6px';
+  const bExp = document.createElement('button');
+  bExp.textContent = 'Export character .glb';
+  bExp.onclick = () => exportCharacterGlb();
+  btns.appendChild(bExp);
+  sec.appendChild(btns);
   const info = document.createElement('div');
   info.style.cssText = 'color:#8b93a7;font-size:11px;padding-top:4px';
   info.textContent = 'Preset + colours + proportions + web pattern + emblem';
@@ -2976,8 +2996,13 @@ function renderThree(t, W, H){
     T.lastPhysT = t;
     T.world.gravity.y = -fx.physGravity;
     if (T.charBody){
+      const he = T.charBody.shapes && T.charBody.shapes[0] && T.charBody.shapes[0].halfExtents;
+      if (he){
+        he.set(0.42 * (fx.chTorso || 1), 0.95 * (fx.chHeight || 1), 0.42 * (fx.chTorso || 1));
+        T.charBody.updateBoundingRadius();
+      }
       if (fx.physChar){
-        T.charBody.position.set(T.char.position.x, T.char.position.y + 1.05, T.char.position.z);
+        T.charBody.position.set(T.char.position.x, T.char.position.y + 1.05 * (fx.chHeight || 1), T.char.position.z);
       } else {
         T.charBody.position.set(0, -200, 0);   // park it out of the way
       }
@@ -3871,6 +3896,7 @@ window.CGI = {
   physicsDrop(){ return physSpawn(false); },
   physicsReset(){ physReset(); return true; },
   charPreset(i){ applyCharacterPreset(i); return true; },
+  exportCharacter(){ return exportCharacterGlb(); },
   charPresets(){ return CH_PRESETS.map(p => p.name); },
   makerAdd(shape, x, y, z, size, color){ return makerAdd(shape||0, x||0, y===undefined?0.5:y, z||0, size||0.6, color||'#c8402f'); },
   makerClear(){ makerClear(); return true; },

@@ -97,6 +97,8 @@ Blender: `CGI.blenderScript()` returns the bpy script text for the current scene
 
 Paint: `CGI.paintOn(1)`, `CGI.paintStroke([[x,y],…], {color, width, alpha})`, `CGI.paintLine`, `CGI.paintRect`, `CGI.paintCircle`, `CGI.paintText(text, x, y, {size, color, font})`, `CGI.paintClear()` — coords are 0..1 fractions of the frame.
 
+Character export: `CGI.exportCharacter()` downloads the current built character as a .glb.
+
 Character builder: `CGI.charPresets()` lists the presets, `CGI.charPreset(i)` applies one (1 Hero, 2 Spider-Man, 3 Venom, 4 Iron Armour).
 
 Physics: `CGI.physicsDrop()` spawns a crate, `CGI.physicsReset()` respawns the arena crates,
