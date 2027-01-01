@@ -79,7 +79,7 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v31.0 · 2027-01-01</div>
+<div id="stamp">v31.2 · 2027-01-01</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <!-- ==== CGISfx: procedural sound-effects engine (v1.0.0), pure JS, no DOM ==== -->
@@ -1439,7 +1439,7 @@
 (() => {
 "use strict";
 
-const VERSION = '31.0';
+const VERSION = '31.2';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -1526,6 +1526,14 @@ const KF_DEFS = [
   {k:'streak', label:'Anamorphic streak', min:0, max:1},
   {k:'rays', label:'Light rays', min:0, max:1},
   {k:'trail', label:'Motion trail', min:0, max:0.95},
+  {k:'t3dYaw', label:'3D orbit yaw', min:-3.14, max:3.14},
+  {k:'t3dPitch', label:'3D orbit pitch', min:-0.2, max:1.2},
+  {k:'t3dDist', label:'3D distance', min:2.5, max:16},
+  {k:'t3dHeight', label:'3D height', min:-0.2, max:2},
+  {k:'t3dSpin', label:'3D turn speed', min:-3, max:3},
+  {k:'t3dLight', label:'3D key light', min:0, max:4},
+  {k:'t3dAnim', label:'3D animation', min:0, max:3},
+  {k:'t3dOpacity', label:'3D opacity', min:0, max:1},
 ];
 const KF_BY_KEY = {};
 KF_DEFS.forEach(d => { KF_BY_KEY[d.k] = d; });
@@ -4825,6 +4833,7 @@ function stepCannon(t){
 function renderThree(t, W, H){
   if (!T) return;
   const THREE = T.THREE;
+  const E = F || fx;      // effective fx: keyframed camera orbit, light, height, animation mode, colours
   if (T.w !== W || T.h !== H){
     T.w = W; T.h = H;
     T.renderer.setSize(W, H, false);
@@ -4832,7 +4841,7 @@ function renderThree(t, W, H){
     T.camera.updateProjectionMatrix();
   }
   // camera orbit
-  const yaw = fx.t3dYaw, pitch = fx.t3dPitch, dist = fx.t3dDist;
+  const yaw = E.t3dYaw, pitch = E.t3dPitch, dist = E.t3dDist;
   T.camera.position.set(
     Math.sin(yaw) * Math.cos(pitch) * dist,
     1.3 + Math.sin(pitch) * dist,
@@ -4844,46 +4853,46 @@ function renderThree(t, W, H){
 
   if (T.ch){
     const ch = T.ch;
-    ch.suit.color.set(fx.t3dColor);
-    ch.gold.color.set(fx.chAccent);
-    ch.glow.color.set(fx.chLens);
-    ch.glow.emissive.set(fx.chLens);
-    ch.head.scale.setScalar(fx.chHead);
-    ch.chest.scale.x = fx.chTorso; ch.abdomen.scale.x = fx.chTorso; ch.hips.scale.x = fx.chTorso;
-    ch.armL.scale.x = ch.armR.scale.x = fx.chArm;
-    ch.legL.scale.x = ch.legR.scale.x = fx.chLeg;
-    ch.char.scale.setScalar(0.82 * fx.chHeight);
-    if (fx.chWeb){
+    ch.suit.color.set(E.t3dColor);
+    ch.gold.color.set(E.chAccent);
+    ch.glow.color.set(E.chLens);
+    ch.glow.emissive.set(E.chLens);
+    ch.head.scale.setScalar(E.chHead);
+    ch.chest.scale.x = E.chTorso; ch.abdomen.scale.x = E.chTorso; ch.hips.scale.x = E.chTorso;
+    ch.armL.scale.x = ch.armR.scale.x = E.chArm;
+    ch.legL.scale.x = ch.legR.scale.x = E.chLeg;
+    ch.char.scale.setScalar(0.82 * E.chHeight);
+    if (E.chWeb){
       if (!ch.webTex){ ch.webTex = makeWebTexture(T.THREE, {base: '#ffffff', line: '#2a0608'}); }   // white base: the material colour tints it
       if (ch.suit.map !== ch.webTex){ ch.suit.map = ch.webTex; ch.suit.needsUpdate = true; }
     } else if (ch.suit.map){
       ch.suit.map = null; ch.suit.needsUpdate = true;
     }
-    ch.emblem.visible = !!fx.chEmblem;
-    ch.emblem.material.color.set(fx.chEmblem ? '#1a0a0c' : fx.chAccent);
+    ch.emblem.visible = !!E.chEmblem;
+    ch.emblem.material.color.set(E.chEmblem ? '#1a0a0c' : E.chAccent);
   }
 
-  T.key.intensity = fx.t3dLight;
-  T.suit.color.set(fx.t3dColor);
-  T.ground.visible = !!fx.t3dGround;
-  T.grid.visible = !!fx.t3dGrid;
+  T.key.intensity = E.t3dLight;
+  T.suit.color.set(E.t3dColor);
+  T.ground.visible = !!E.t3dGround;
+  T.grid.visible = !!E.t3dGrid;
 
   if (T.mixer && T.actions && T.actions.length){
-    const ci = Math.max(0, Math.min(T.actions.length - 1, Math.round(fx.t3dClip)));
+    const ci = Math.max(0, Math.min(T.actions.length - 1, Math.round(E.t3dClip)));
     if (T.currentAction !== T.actions[ci]){
       if (T.currentAction) T.currentAction.stop();
       T.currentAction = T.actions[ci];
       T.currentAction.reset().play();
     }
-    T.mixer.setTime(t * fx.t3dClipSpeed);
+    T.mixer.setTime(t * E.t3dClipSpeed);
   }
-  if (T.modelRoot){ T.modelRoot.visible = true; T.char.visible = false; T.modelRoot.rotation.y = t * fx.t3dSpin; }
+  if (T.modelRoot){ T.modelRoot.visible = true; T.char.visible = false; T.modelRoot.rotation.y = t * E.t3dSpin; }
   else { T.char.visible = true; }
-  T.char.rotation.y = t * fx.t3dSpin;
+  T.char.rotation.y = t * E.t3dSpin;
 
   // limbs order: [armL, legL, armR, legR]
   const L = T.limbs;
-  const mode = Math.round(fx.t3dAnim);
+  const mode = Math.round(E.t3dAnim);
   let bob = 0, lean = 0;
 
   if (mode === 1){                       // walk cycle
@@ -4916,7 +4925,7 @@ function renderThree(t, W, H){
   }
 
   T.char.rotation.x = lean;
-  T.char.position.y = 0.22 + fx.t3dHeight + bob;   // dais top is at y = 0.22
+  T.char.position.y = 0.22 + E.t3dHeight + bob;   // dais top is at y = 0.22
   T.coreLight.intensity = 2.2 + Math.sin(t * 6) * 0.6;
 
   if (T.braziers){
@@ -5917,6 +5926,7 @@ window.CGI = {
   paintCircle(cx, cy, r, opts){ paintCircle(cx, cy, r, opts); return true; },
   paintText(text, x, y, opts){ paintText(text, x, y, opts); return true; },
   physicsDrop(){ if (!T || !T.world) return false; return physSpawn(false); },
+  physicsClear(){ if (!T || !T.world) return false; for (const p of T.bodies){ T.world.removeBody(p.body); T.scene.remove(p.mesh); if (p.mesh.geometry) p.mesh.geometry.dispose(); if (p.mesh.material) p.mesh.material.dispose(); } T.bodies.length = 0; T.lastPhysT = 0; buildPanel(); return true; },
   physicsReset(){ if (!T || !T.world) return false; physReset(); return true; },
   physicsSet(o){ if (!o || typeof o !== 'object') return false; ['physOn','physGravity','physChar'].forEach(k => { if (k in o) fx[k] = k === 'physOn' || k === 'physChar' ? (o[k] ? 1 : 0) : +o[k]; }); buildPanel(); return true; },
   charPreset(i){ if (!CH_PRESETS[i] || !CH_PRESETS[i].suit) return false; return applyCharacterPreset(i) !== false; },

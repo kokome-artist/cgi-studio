@@ -14,7 +14,7 @@ await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///
 ## Typical recipe
 
 ```js
-// 0. ask the page what it can do (176 fx keys, 78 methods, 19 keyable params, 21 SFX generators)
+// 0. ask the page what it can do (176 fx keys, 79 methods, 27 keyable params, 21 SFX generators)
 const d = await page.evaluate(() => CGI.describe());
 
 // 1. bring in media (URL or File) — the promise resolves once the clip is really loaded
@@ -71,7 +71,7 @@ await page.evaluate(() => CGI.freeze(false));   // hand the loop back
 
 ## The API, grouped by purpose
 
-All 78 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
+All 79 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
 
 **Introspection, state and timing**
 - `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 176 entries of `{key, type, group, min, max, step, options, default, current}`.
@@ -157,6 +157,7 @@ All 78 methods on `window.CGI` (this is the same list `CGI.describe().methods` r
 
 **Physics**
 - `CGI.physicsDrop()` — spawn a crate; returns `true`/`false`.
+- `CGI.physicsClear()` — remove every rigid body and its mesh (a clean dais for renders); returns `true`/`false`.
 - `CGI.physicsReset()` — respawn the arena crates.
 - `CGI.physicsSet({physOn, physGravity, physChar})` — set any subset of the physics keys; returns `true`/`false`.
 - `CGI.physicsInfo()` — `{n, y: [...], char}` body count, body heights and character-collider height, or `null`.
@@ -461,8 +462,8 @@ clip index, physics bounciness).
 
 ## Keyable parameters
 
-`CGI.describe().keyable` — the 19 parameters that can carry keyframes. `setKey` on any
-other key returns `false`.
+`CGI.describe().keyable` — the 27 parameters shown in the keyframe graph. `setKey` accepts
+any fx key; the ones below are also listed in `describe().keyable`.
 
 | Key | Label | Keyable range |
 | --- | --- | --- |
@@ -485,6 +486,19 @@ other key returns `false`.
 | `streak` | Anamorphic streak | 0 – 1 |
 | `rays` | Light rays | 0 – 1 |
 | `trail` | Motion trail | 0 – 0.95 |
+| `t3dYaw` | 3D orbit yaw | -3.14 – 3.14 |
+| `t3dPitch` | 3D orbit pitch | -0.2 – 1.2 |
+| `t3dDist` | 3D distance | 2.5 – 16 |
+| `t3dHeight` | 3D height | -0.2 – 2 |
+| `t3dSpin` | 3D turn speed | -3 – 3 |
+| `t3dLight` | 3D key light | 0 – 4 |
+| `t3dAnim` | 3D animation | 0 – 3 |
+| `t3dOpacity` | 3D opacity | 0 – 1 |
+
+**v31.1:** `renderThree()` now reads the effective (keyframed) fx, so the three.js camera
+orbit (`t3dYaw` / `t3dPitch` / `t3dDist`), key light, character height, animation mode and
+colours can be animated with `setKey` like any other parameter. `t3dSpin` multiplies the
+absolute time (`rotation.y = t * spin`), so key it only while it is constant or accept the jump.
 
 Beat sync reads the **effective** (keyframed) values for the current time, so a `zoom`
 keyframe also drives the zoom punch, and `beatStrength` scales it.
@@ -699,3 +713,8 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
 - **Corrections to this file**: `charPreset` is 0-based (0 Custom, 1 Hero, 2 Spider-Man,
   3 Venom, 4 Iron Armour); `exportFrames()` defaults to JPEG, not PNG; `renderAt(t)` does
   seek the media; the `setFx` key list is now complete (176 keys, 19 keyable).
+- **v31.2**: `physicsClear()` removes all cannon-es bodies and their meshes (clean arena for renders);
+  with `physicsSet({physOn: 0})` nothing falls afterwards.
+- **v31.1**: `renderThree()` uses the effective fx (keyframed 3D camera orbit, light, height,
+  animation mode and colours now animate); 8 new keyable params: `t3dYaw`, `t3dPitch`,
+  `t3dDist`, `t3dHeight`, `t3dSpin`, `t3dLight`, `t3dAnim`, `t3dOpacity`.
