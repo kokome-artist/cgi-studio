@@ -2,8 +2,8 @@
 
 CGI Studio is a plain page with a scripting surface on `window.CGI`. Any browser agent
 (Playwright, Puppeteer, an MCP browser tool, a human in devtools) can operate it.
-This document covers **v31.0** (the page stamps `v31.0 · 2027-01-01`; `CGI.version` and
-`CGI.state().version` both read `31.0`).
+This document covers **v31.2** (the page stamps `v31.2 · 2027-01-01`; `CGI.version` and
+`CGI.state().version` both read `31.2`).
 
 ## Load it
 
@@ -712,7 +712,7 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
   `setEngine`, `setClipTrim`, `physicsSet`, `lastExport`, and the `sfx*` family.
 - **Corrections to this file**: `charPreset` is 0-based (0 Custom, 1 Hero, 2 Spider-Man,
   3 Venom, 4 Iron Armour); `exportFrames()` defaults to JPEG, not PNG; `renderAt(t)` does
-  seek the media; the `setFx` key list is now complete (176 keys, 19 keyable).
+  seek the media; the `setFx` key list is now complete (176 keys, 27 keyable).
 - **v31.2**: `physicsClear()` removes all cannon-es bodies and their meshes (clean arena for renders);
   with `physicsSet({physOn: 0})` nothing falls afterwards.
 - **v31.1**: `renderThree()` uses the effective fx (keyframed 3D camera orbit, light, height,
