@@ -803,3 +803,5 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
 - **v31.1**: `renderThree()` uses the effective fx (keyframed 3D camera orbit, light, height,
   animation mode and colours now animate); 8 new keyable params: `t3dYaw`, `t3dPitch`,
   `t3dDist`, `t3dHeight`, `t3dSpin`, `t3dLight`, `t3dAnim`, `t3dOpacity`.
+
+Realism checklist and technique map: `docs/REALISM.md` (lighting, shadows, textures, reflections, grading, quality gates).

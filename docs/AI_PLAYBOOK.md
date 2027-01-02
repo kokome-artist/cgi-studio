@@ -172,3 +172,5 @@ CGI.loadLut(cubeText); CGI.setFx('lutOn', 1);
 **"Score it and export a 24 fps MP4."** — `CGI.sfxAuto()` → `await CGI.sfxRenderWav()` → the offline frame loop (section 7) → the ffmpeg line.
 
 **First calls an agent should always make, in order:** `CGI.describe()` → `CGI.state()` → `CGI.getFx()` → (media) `await CGI.loadMedia(...)` → (3D) `t3dOn: 1` and wait for `state().human.ready` → `setFx({...})` → `await CGI.renderAt(t)` → `CGI.snapshot()`.
+
+When the brief says *realistic*: read `docs/REALISM.md` — the 30-technique map, the default daylight/night look and the quality gates.
