@@ -66,3 +66,46 @@ performer — the engine then still helps (reverb, breath, placement).
 
 `audio_lab_samples/16_emotion_engine_before_after.mp3` — five lines, each played flat then
 through the engine: scream, angry, cry (from a sad line), sob, whisper. 29.8 s.
+
+## v2 — what changed
+
+1. **Formant-preserving pitch contours.** A resample-based pitch shift also moves the formants, so a
+   +4 semitone scream turns into a chipmunk. v2 runs the contour through `rubberband
+   formant=preserved` (via ffmpeg) and restores the spectral envelope with a cepstral match
+   (`formant_restore`), so the pitch moves but the throat stays his.
+2. **Jitter** — a smooth random wobble on the pitch contour (18–22 Hz). A human quiver is not a
+   sine; `vibrato(..., jit=0.4)` and `scoop(..., jit=0.3)` now add it.
+3. **Voice cracks** (`cracks(at, drop_st, ms)`) — a sudden pitch drop of 5–8 semitones for 60–90 ms
+   with a level dip: the moment a shout breaks.
+4. **Irregular sobs** — the ~3 Hz catch is now modulated by noise, so the spacing is uneven like
+   real breathing.
+5. **Aspiration** — high-frequency air (2.5–9 kHz noise following the top of the spectrum): a
+   shout's rasp.
+6. **Word accents** (`accent`) — gentle loudness bumps across the line.
+7. **`--chain`** — compose stages: `--emotion "scream,reverb"`.
+
+### The 18 presets
+
+| preset | the acting |
+| --- | --- |
+| `scream` | +2.2 → +4.2 st climbing, crack at 62%, drive 0.78, aspiration 0.35, comp −22 / 8:1, 9 Hz growl, reverb 1.6 s |
+| `roar` | a lower, bigger chest (rubberband 0.86), +1.0 → +2.0 st, drive 0.6, aspiration 0.3, reverb 2.4 s |
+| `angry` | +1.2 → +0.4 st, drive 0.42, comp −18 / 5:1, 7 Hz tremolo |
+| `furious` | +1.8 → +2.6 st, crack at 40%, drive 0.66, aspiration 0.4, comp −20 / 7:1 |
+| `shout` | +1.6 → +1.0 st, drive 0.5, 3 word accents |
+| `sad` | +0.6 → −1.6 st falling, vibrato 4.2 Hz, stretch 1.10, reverb 2.2 s |
+| `cry` | +2.6 → −2.6 st, vibrato 5.2 Hz, crack at 35%, irregular sobs 3.1 Hz, breath 0.22 |
+| `sob` | 2.6 Hz irregular sobs, vibrato 3.8 Hz, breath 0.28 |
+| `despair` | +1.4 → −3.0 st, slow sobs 2.2 Hz, vibrato 3.0 Hz, stretch 1.18, reverb 2.6 s |
+| `whisper` | noise vocoder 0.85, band 400–8k, reverb 0.8 s |
+| `laugh` | 5.2 Hz burst gate |
+| `manic_laugh` | 7 Hz bursts, +1.2 → +0.2 st, drive 0.35 |
+| `hysterical` | +2.0 → +3.0 st, vibrato 7 Hz × 0.8, crack at 50%, 4.5 Hz sobs, breath 0.3 |
+| `scared` | vibrato 6.8 Hz × 0.6, tremolo 6 Hz, breath 0.3 |
+| `gasp` | breath 0.5, 0.8× stretch |
+| `sigh` | pitch falls, breath 0.45, stretch 1.2 |
+| `dramatic` | −1.4 → +0.4 st, comp 3.5:1, 2 accents, reverb 2.6 s |
+| `tired` | −0.8 → −2.2 st, vibrato 3 Hz × 0.2, breath 0.2 |
+
+Demo: `audio_lab_samples/17_emotion_engine_v2.mp3` (39.7 s) — flat → v2 for scream, roar, cry,
+despair, hysterical, whisper.

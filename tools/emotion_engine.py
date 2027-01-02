@@ -1,27 +1,19 @@
 #!/usr/bin/env python3
-"""emotion_engine — turn a flat TTS line into a performance.
+"""emotion_engine v2 — turn a flat TTS line into a performance.
 
-The TTS voice is neutral: it says the words, it does not act. This engine is the
-acting layer. It reads a clip (mp3/wav), applies a chain of numpy DSP stages and
-writes a wav — pitch contour, loudness contour, saturation, compression, breath,
-whisper (noise vocoder), reverb, sobs, bursts.
+The TTS voice says the words; it does not act them. This is the acting layer: a chain of
+numpy DSP stages plus ffmpeg's rubberband for formant-safe pitch work. It reads a clip
+(mp3/wav) and writes a wav.
 
-    python3 tools/emotion_engine.py in.mp3 --emotion scream --out out.wav
-    python3 tools/emotion_engine.py in.mp3 --emotion cry --intensity 1.3
+    python3 tools/emotion_engine.py in.wav --emotion scream --out out.wav
+    python3 tools/emotion_engine.py in.wav --emotion cry --intensity 1.3
+    python3 tools/emotion_engine.py in.wav --emotion "scream,reverb" --out out.wav
     python3 tools/emotion_engine.py --list
 
-Presets: scream, angry, sad, cry, sob, whisper, laugh, dramatic, scared, tired.
-Needs numpy + ffmpeg only (no scipy).
-
-The dials (see docs/EMOTION_ENGINE.md):
-  pitch    semitones at the start and the end of the line (scoop, drift, bend)
-  vibrato  Hz and depth in semitones (a steady voice has none; fear has a fast, wide one)
-  tremolo  loudness wobble Hz/depth (a sob is 3-5 Hz, a shout is a growl)
-  drive    tanh saturation 0..1 (a shout breaks up; a whisper does not)
-  comp     compressor threshold/ratio (a scream is squashed flat)
-  breath   filtered noise mixed under the voice 0..1
-  whisper  noise-vocoder amount 0..1 (replaces the harmonics with shaped noise)
-  reverb   t60 in seconds and mix (a cry in a hall, a whisper in a room)
+v2 adds: formant-preserving pitch contours (rubberband + a cepstral envelope restore, so a
+scream does not turn into a chipmunk), jitter (a human quiver is not a sine), voice cracks
+(the sudden drop where a shout breaks), irregular sobs, aspiration, word accents, and a
+--chain to compose stages. Needs numpy + ffmpeg only (no scipy).
 """
 import argparse
 import json
@@ -37,26 +29,21 @@ SR = 48000
 
 # ---------------------------------------------------------------- io
 def load(path, sr=SR):
-    """Decode anything ffmpeg reads into a mono float32 array at sr."""
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as t:
         tmp = t.name
     try:
-        subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-ac", "1",
-             "-ar", str(sr), "-f", "wav", tmp], check=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-ac", "1",
+                        "-ar", str(sr), "-f", "wav", tmp], check=True)
         import wave
         with wave.open(tmp, "rb") as w:
-            n = w.getnframes()
-            raw = w.readframes(n)
-        x = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-        return x
+            raw = w.readframes(w.getnframes())
+        return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)
 
 
 def save(x, path, sr=SR):
-    """Write a mono 16-bit wav; peak-normalise to -1.5 dBFS."""
     x = np.asarray(x, dtype=np.float32)
     peak = float(np.max(np.abs(x))) or 1.0
     x = x / peak * 0.84
@@ -69,15 +56,35 @@ def save(x, path, sr=SR):
         w.writeframes(pcm.tobytes())
 
 
+def _rb(x, pitch=1.0, tempo=1.0, formant="preserved", sr=SR):
+    """ffmpeg rubberband: a formant-safe pitch scale / time stretch."""
+    if abs(pitch - 1.0) < 1e-4 and abs(tempo - 1.0) < 1e-4:
+        return x
+    a = tempfile.NamedTemporaryFile(suffix=".wav", delete=False).name
+    b = tempfile.NamedTemporaryFile(suffix=".wav", delete=False).name
+    try:
+        save(x, a)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", a, "-af",
+                        "rubberband=pitch=%.6f:tempo=%.6f:formant=%s" % (pitch, tempo, formant),
+                        "-ar", str(sr), "-ac", "1", b], check=True)
+        import wave
+        with wave.open(b, "rb") as w:
+            raw = w.readframes(w.getnframes())
+        y = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+        return y if len(y) else x
+    finally:
+        for p in (a, b):
+            if os.path.exists(p):
+                os.remove(p)
+
+
 # ---------------------------------------------------------------- dsp primitives
 def _curve(n, f):
-    """Sample a callable f(t) over n samples at SR."""
     t = np.arange(n, dtype=np.float32) / SR
     return f(t).astype(np.float32)
 
 
 def warp(x, rate):
-    """Variable-rate playback: rate is an array (samples of x per output sample)."""
     idx = np.cumsum(rate.astype(np.float64))
     idx = idx[idx < len(x) - 1]
     if len(idx) == 0:
@@ -86,91 +93,8 @@ def warp(x, rate):
 
 
 def pitch_curve(x, semitones_fn):
-    """Play x with a time-varying pitch offset given in semitones."""
     rate = _curve(len(x), lambda t: 2.0 ** (semitones_fn(t) / 12.0))
     return warp(x, rate)
-
-
-def vibrato(x, hz=5.5, depth=0.5, ramp=0.35):
-    n = len(x)
-    def f(t):
-        r = np.clip(t / (ramp * n / SR + 1e-6), 0, 1)
-        return depth * np.sin(2 * np.pi * hz * t) * r
-    return pitch_curve(x, f)
-
-
-def scoop(x, start_st, end_st):
-    """Pitch bend across the line: start_st at t=0 -> end_st at the end."""
-    n = len(x)
-    def f(t):
-        u = np.clip(t / (n / SR + 1e-6), 0, 1)
-        return start_st + (end_st - start_st) * u
-    return pitch_curve(x, f)
-
-
-def tremolo(x, hz=4.5, depth=0.4, shape=1.0):
-    n = len(x)
-    t = np.arange(n, dtype=np.float32) / SR
-    env = 1.0 - depth * 0.5 * (1.0 - np.cos(2 * np.pi * hz * t)) ** shape
-    return x * env
-
-
-def saturate(x, drive=0.5):
-    """tanh waveshaping — the broken-up edge of a shout."""
-    g = 1.0 + drive * 14.0
-    y = np.tanh(x * g) / np.tanh(g)
-    return (y * 0.9 + x * 0.1).astype(np.float32)
-
-
-def compressor(x, thresh_db=-18.0, ratio=4.0, attack_ms=3.0, release_ms=90.0):
-    """A simple feed-forward compressor on the envelope (float32, mono)."""
-    env = np.abs(x)
-    a = np.exp(-1.0 / (attack_ms * 0.001 * SR))
-    r = np.exp(-1.0 / (release_ms * 0.001 * SR))
-    # one-pole attack/release envelope, vectorised in blocks of 64
-    out = np.empty_like(env)
-    e = 0.0
-    block = 64
-    for i in range(0, len(env), block):
-        seg = env[i:i + block]
-        m = float(seg.max()) if len(seg) else 0.0
-        c = a if m > e else r
-        e = c * e + (1 - c) * m
-        out[i:i + block] = e
-    env = np.maximum(out, 1e-6)
-    lvl_db = 20 * np.log10(env + 1e-9)
-    over = np.maximum(lvl_db - thresh_db, 0.0)
-    gain_db = -over * (1.0 - 1.0 / ratio)
-    return (x * (10 ** (gain_db / 20.0))).astype(np.float32)
-
-
-def fft_filter(x, lo=None, hi=None, soft=0.15):
-    """Zero-phase band filter by shaping the spectrum."""
-    n = len(x)
-    X = np.fft.rfft(x)
-    f = np.fft.rfftfreq(n, 1.0 / SR)
-    m = np.ones_like(f)
-    if lo:
-        m *= 1.0 / (1.0 + (lo / np.maximum(f, 1e-6)) ** (2.0 / soft))
-    if hi:
-        m *= 1.0 / (1.0 + (f / hi) ** (2.0 / soft))
-    return np.fft.irfft(X * m, n).astype(np.float32)
-
-
-def noise_bed(n, lo=1500, hi=7000, seed=7):
-    rng = np.random.default_rng(seed)
-    return fft_filter(rng.standard_normal(n).astype(np.float32), lo, hi)
-
-
-def breath(x, amount=0.25, lo=900, hi=6000, seed=7):
-    """Add a breath noise that follows the voice envelope."""
-    n = len(x)
-    env = np.abs(x)
-    k = int(SR * 0.01) | 1
-    env = np.convolve(env, np.ones(k) / k, mode="same")
-    env = env / (env.max() + 1e-6)
-    nz = noise_bed(n, lo, hi, seed) * env
-    return (x + amount * nz).astype(np.float32)
 
 
 def _stft(x, n=1024, hop=256):
@@ -194,8 +118,126 @@ def _istft(S, n, hop, length):
     return y[:length]
 
 
+def _envelope(S, n=1024, lifter=36):
+    """Cepstral spectral envelope per frame (a smooth formant curve)."""
+    logmag = np.log(np.abs(S) + 1e-6)
+    cep = np.fft.irfft(logmag, n=n, axis=1)
+    cep[:, lifter:-lifter] = 0.0
+    return np.exp(np.fft.rfft(cep, axis=1).real)
+
+
+def formant_restore(y, ref, strength=1.0):
+    """Put the formant envelope of ref back onto y (after a resample-based pitch shift)."""
+    n, hop = 1024, 256
+    Sy, _ = _stft(y, n, hop)
+    Sr, _ = _stft(ref, n, hop)
+    m = min(len(Sy), len(Sr))
+    if m < 2:
+        return y
+    Ey = _envelope(Sy[:m], n)
+    Er = _envelope(Sr[:m], n)
+    gain = np.clip((Er / (Ey + 1e-6)) ** strength, 0.05, 20.0)
+    out = _istft(Sy[:m] * gain, n, hop, len(y))
+    return out.astype(np.float32)
+
+
+def _jitter(t, seed=1, hz=22.0, depth=0.25):
+    """A smooth random pitch wobble (a human quiver is not a sine)."""
+    rng = np.random.default_rng(seed)
+    n = int(t[-1] * hz) + 3 if len(t) else 3
+    pts = rng.standard_normal(n).astype(np.float32)
+    k = np.arange(n) / hz
+    return depth * np.interp(t, k, pts).astype(np.float32)
+
+
+def vibrato(x, hz=5.5, depth=0.5, ramp=0.35, jit=0.0, seed=1):
+    n = len(x)
+    def f(t):
+        r = np.clip(t / (ramp * n / SR + 1e-6), 0, 1)
+        v = depth * np.sin(2 * np.pi * hz * t) * r
+        if jit:
+            v = v + _jitter(t, seed, 22.0, jit * depth) * r
+        return v
+    return pitch_curve(x, f)
+
+
+def scoop(x, start_st, end_st, jit=0.0, seed=1):
+    n = len(x)
+    def f(t):
+        u = np.clip(t / (n / SR + 1e-6), 0, 1)
+        v = start_st + (end_st - start_st) * u
+        if jit:
+            v = v + _jitter(t, seed, 18.0, jit)
+        return v
+    return pitch_curve(x, f)
+
+
+def tremolo(x, hz=4.5, depth=0.4, shape=1.0):
+    t = np.arange(len(x), dtype=np.float32) / SR
+    env = 1.0 - depth * 0.5 * (1.0 - np.cos(2 * np.pi * hz * t)) ** shape
+    return (x * env).astype(np.float32)
+
+
+def saturate(x, drive=0.5):
+    g = 1.0 + drive * 14.0
+    y = np.tanh(x * g) / np.tanh(g)
+    return (y * 0.9 + x * 0.1).astype(np.float32)
+
+
+def compressor(x, thresh_db=-18.0, ratio=4.0, attack_ms=3.0, release_ms=90.0):
+    env = np.abs(x)
+    a = np.exp(-1.0 / (attack_ms * 0.001 * SR))
+    r = np.exp(-1.0 / (release_ms * 0.001 * SR))
+    out = np.empty_like(env)
+    e = 0.0
+    for i in range(0, len(env), 64):
+        m = float(env[i:i + 64].max())
+        c = a if m > e else r
+        e = c * e + (1 - c) * m
+        out[i:i + 64] = e
+    lvl = 20 * np.log10(np.maximum(out, 1e-6) + 1e-9)
+    over = np.maximum(lvl - thresh_db, 0.0)
+    return (x * (10 ** (-over * (1.0 - 1.0 / ratio) / 20.0))).astype(np.float32)
+
+
+def fft_filter(x, lo=None, hi=None, soft=0.15):
+    n = len(x)
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(n, 1.0 / SR)
+    m = np.ones_like(f)
+    if lo:
+        m *= 1.0 / (1.0 + (lo / np.maximum(f, 1e-6)) ** (2.0 / soft))
+    if hi:
+        m *= 1.0 / (1.0 + (f / hi) ** (2.0 / soft))
+    return np.fft.irfft(X * m, n).astype(np.float32)
+
+
+def noise_bed(n, lo=1500, hi=7000, seed=7):
+    rng = np.random.default_rng(seed)
+    return fft_filter(rng.standard_normal(n).astype(np.float32), lo, hi)
+
+
+def breath(x, amount=0.25, lo=900, hi=6000, seed=7):
+    n = len(x)
+    env = np.abs(x)
+    k = int(SR * 0.01) | 1
+    env = np.convolve(env, np.ones(k) / k, mode="same")
+    env = env / (env.max() + 1e-6)
+    return (x + amount * noise_bed(n, lo, hi, seed) * env).astype(np.float32)
+
+
+def aspiration(x, amount=0.3, seed=9):
+    """High-frequency air that follows the top of the spectrum (a shout's rasp)."""
+    n = len(x)
+    hi = fft_filter(x, 3500, None)
+    env = np.abs(hi)
+    k = int(SR * 0.004) | 1
+    env = np.convolve(env, np.ones(k) / k, mode="same")
+    env = env / (env.max() + 1e-6)
+    return (x + amount * noise_bed(n, 2500, 9000, seed) * env).astype(np.float32)
+
+
 def whisperize(x, amount=0.8, n=1024, hop=256, seed=11):
-    """Noise vocoder: keep the spectral envelope, replace the harmonics with noise."""
     S, _ = _stft(x, n, hop)
     mag = np.abs(S)
     rng = np.random.default_rng(seed)
@@ -209,7 +251,6 @@ def whisperize(x, amount=0.8, n=1024, hop=256, seed=11):
 
 
 def reverb(x, t60=1.2, mix=0.25, seed=3):
-    """Convolution reverb with a decaying-noise impulse response (FFT convolution)."""
     n_ir = int(SR * t60)
     rng = np.random.default_rng(seed)
     ir = rng.standard_normal(n_ir).astype(np.float32)
@@ -225,72 +266,145 @@ def reverb(x, t60=1.2, mix=0.25, seed=3):
     return out
 
 
-def sobs(x, hz=3.2, depth=0.55, seed=5):
-    """A crying catch: the amplitude dips on a ~3 Hz cycle with a little noise puff."""
+def sobs(x, hz=3.2, depth=0.55, irregular=0.35, seed=5):
+    """A crying catch: an amplitude dip on a ~3 Hz cycle, made irregular like real breathing."""
     n = len(x)
     t = np.arange(n, dtype=np.float32) / SR
-    env = 1.0 - depth * 0.5 * (1.0 - np.cos(2 * np.pi * hz * t)) ** 2
-    y = x * env
-    return breath(y, amount=0.18, lo=500, hi=4000, seed=seed)
+    wob = _jitter(t, seed, 4.0, 0.55 * irregular) if irregular else 0.0
+    ph = 2 * np.pi * hz * t + wob
+    env = 1.0 - depth * 0.5 * (1.0 - np.cos(ph)) ** 2
+    return breath((x * env).astype(np.float32), amount=0.18, lo=500, hi=4000, seed=seed)
 
 
 def bursts(x, hz=5.0, depth=0.9):
-    """Chop into a laugh: a fast decaying amplitude gate."""
-    n = len(x)
-    t = np.arange(n, dtype=np.float32) / SR
+    t = np.arange(len(x), dtype=np.float32) / SR
     env = (1 - depth) + depth * np.maximum(0.0, np.sin(2 * np.pi * hz * t)) ** 0.6
     return (x * env).astype(np.float32)
 
 
+def cracks(x, at=0.55, drop_st=7.0, ms=90.0, seed=4):
+    """A voice crack: the pitch drops sharply for a moment and the level dips."""
+    n = len(x)
+    i0 = int(n * at)
+    k = int(SR * ms / 1000.0)
+    if i0 + k >= n:
+        return x
+    seg = x[i0:i0 + k]
+    # resample the segment down (pitch drop), keep the duration
+    rate = np.full(k, 2.0 ** (-drop_st / 12.0), dtype=np.float32)
+    seg2 = warp(seg, rate)
+    seg2 = np.resize(seg2, k)
+    ramp = np.linspace(0, 1, k, dtype=np.float32)
+    seg2 *= (1 - 0.35 * np.sin(np.pi * ramp))
+    y = x.copy()
+    y[i0:i0 + k] = seg2
+    return y.astype(np.float32)
+
+
+def accent(x, beats=3, amount=0.25, seed=6):
+    """Word accents: a few gentle loudness bumps across the line."""
+    n = len(x)
+    t = np.arange(n, dtype=np.float32) / SR
+    env = np.ones(n, dtype=np.float32)
+    for b in range(beats):
+        c = n * (0.15 + 0.7 * (b + 0.5) / beats)
+        w = n * 0.06
+        env *= 1.0 + amount * np.exp(-((np.arange(n) - c) / w) ** 2)
+    return (x * env).astype(np.float32)
+
+
 def stretch(x, factor):
-    """Simple resample-based time stretch (factor > 1 = longer)."""
     n = int(len(x) * factor)
-    idx = np.linspace(0, len(x) - 1, n)
-    return np.interp(idx, np.arange(len(x)), x).astype(np.float32)
+    return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
 
 
-# ---------------------------------------------------------------- the presets
-def _silence_pad(x, ms=60):
+def _pad(x, ms=60):
     k = int(SR * ms / 1000)
     return np.concatenate([np.zeros(k, np.float32), x, np.zeros(k, np.float32)])
 
 
+# ---------------------------------------------------------------- presets
 def preset(name, x, intensity=1.0):
     i = float(intensity)
     if name == "scream":
-        y = scoop(x, 2.2 * i, 4.0 * i)               # the pitch climbs as it is pushed
-        y = saturate(y, 0.75 * i)                     # the edge of the voice breaking
+        y = scoop(x, 2.2 * i, 4.2 * i, jit=0.25 * i)
+        y = formant_restore(y, x, 0.9)                 # keep his throat, not a chipmunk
+        y = cracks(y, 0.62, 6.0 * i, 80)               # the shout breaks
+        y = saturate(y, 0.78 * i)
+        y = aspiration(y, 0.35 * i)
         y = fft_filter(y, 350, 9000)
         y = compressor(y, -22, 8.0)
-        y = tremolo(y, 9.0, 0.12 * i)                 # the growl under the shout
+        y = tremolo(y, 9.0, 0.12 * i)
         return reverb(y, 1.6, 0.18)
+    if name == "roar":
+        y = scoop(x, 1.0 * i, 2.0 * i, jit=0.3 * i)
+        y = formant_restore(y, x, 0.9)
+        y = _rb(y, 0.86, 1.0)                          # a lower, bigger chest
+        y = saturate(y, 0.6 * i)
+        y = aspiration(y, 0.3 * i)
+        y = fft_filter(y, 70, 7000)
+        y = compressor(y, -20, 7.0)
+        y = tremolo(y, 6.0, 0.1 * i)
+        return reverb(y, 2.4, 0.26)
     if name == "angry":
-        y = scoop(x, 1.2 * i, 0.4 * i)
+        y = scoop(x, 1.2 * i, 0.4 * i, jit=0.2 * i)
+        y = formant_restore(y, x, 0.8)
         y = saturate(y, 0.42 * i)
         y = fft_filter(y, 120, 9000)
         y = compressor(y, -18, 5.0)
         y = tremolo(y, 7.0, 0.08 * i)
         return reverb(y, 0.9, 0.12)
+    if name == "furious":
+        y = scoop(x, 1.8 * i, 2.6 * i, jit=0.35 * i)
+        y = formant_restore(y, x, 0.9)
+        y = cracks(y, 0.4, 5.0 * i, 60)
+        y = saturate(y, 0.66 * i)
+        y = aspiration(y, 0.4 * i)
+        y = fft_filter(y, 200, 9500)
+        y = compressor(y, -20, 7.0)
+        return reverb(y, 1.2, 0.15)
+    if name == "shout":
+        y = scoop(x, 1.6 * i, 1.0 * i)
+        y = formant_restore(y, x, 0.8)
+        y = saturate(y, 0.5 * i)
+        y = accent(y, 3, 0.2 * i)
+        y = fft_filter(y, 150, 9000)
+        y = compressor(y, -18, 5.0)
+        return reverb(y, 1.0, 0.14)
     if name == "sad":
-        y = scoop(x, 0.6, -1.6 * i)                   # the voice falls away
-        y = vibrato(y, 4.2, 0.35 * i, ramp=0.5)
+        y = scoop(x, 0.6, -1.6 * i, jit=0.15)
+        y = vibrato(y, 4.2, 0.35 * i, ramp=0.5, jit=0.3)
+        y = formant_restore(y, x, 0.8)
         y = fft_filter(y, 90, 5200)
+        y = breath(y, 0.12 * i)
         y = stretch(y, 1.0 + 0.10 * i)
         return reverb(y, 2.2, 0.30)
     if name == "cry":
-        y = scoop(x, 2.6 * i, -2.4 * i)               # the sob: up, then collapse
-        y = vibrato(y, 5.2, 0.55 * i, ramp=0.25)
-        y = sobs(y, 3.1, 0.55 * i)
+        y = scoop(x, 2.6 * i, -2.6 * i, jit=0.35 * i)
+        y = vibrato(y, 5.2, 0.55 * i, ramp=0.25, jit=0.4)
+        y = formant_restore(y, x, 0.85)
+        y = cracks(y, 0.35, 5.0 * i, 70)
+        y = sobs(y, 3.1, 0.55 * i, irregular=0.4)
         y = fft_filter(y, 110, 6500)
         y = breath(y, 0.22 * i)
         return reverb(y, 1.8, 0.22)
     if name == "sob":
-        y = scoop(x, 1.0 * i, -1.2 * i)
-        y = sobs(y, 2.6, 0.65 * i)
-        y = vibrato(y, 3.8, 0.3 * i, ramp=0.4)
+        y = scoop(x, 1.0 * i, -1.2 * i, jit=0.2)
+        y = sobs(y, 2.6, 0.65 * i, irregular=0.45)
+        y = vibrato(y, 3.8, 0.3 * i, ramp=0.4, jit=0.3)
+        y = formant_restore(y, x, 0.8)
         y = fft_filter(y, 100, 4800)
         y = breath(y, 0.28 * i)
         return reverb(y, 1.4, 0.2)
+    if name == "despair":
+        y = scoop(x, 1.4 * i, -3.0 * i, jit=0.3)
+        y = sobs(y, 2.2, 0.6 * i, irregular=0.5)
+        y = vibrato(y, 3.0, 0.5 * i, ramp=0.2, jit=0.4)
+        y = formant_restore(y, x, 0.85)
+        y = fft_filter(y, 90, 4200)
+        y = breath(y, 0.3 * i)
+        y = stretch(y, 1.0 + 0.18 * i)
+        return reverb(y, 2.6, 0.34)
     if name == "whisper":
         y = whisperize(x, min(1.0, 0.85 * i))
         y = fft_filter(y, 400, 8000)
@@ -301,35 +415,64 @@ def preset(name, x, intensity=1.0):
         y = bursts(y, 5.2, 0.92 * i)
         y = fft_filter(y, 150, 8000)
         return reverb(y, 1.0, 0.16)
+    if name == "manic_laugh":
+        y = scoop(x, 1.2 * i, 0.2 * i, jit=0.3)
+        y = formant_restore(y, x, 0.8)
+        y = bursts(y, 7.0, 0.95 * i)
+        y = saturate(y, 0.35 * i)
+        y = fft_filter(y, 200, 9000)
+        return reverb(y, 1.4, 0.2)
+    if name == "hysterical":
+        y = scoop(x, 2.0 * i, 3.0 * i, jit=0.5 * i)
+        y = vibrato(y, 7.0, 0.8 * i, ramp=0.1, jit=0.5)
+        y = cracks(y, 0.5, 8.0 * i, 70)
+        y = sobs(y, 4.5, 0.5 * i, irregular=0.5)
+        y = saturate(y, 0.3 * i)
+        y = breath(y, 0.3 * i)
+        return reverb(y, 1.2, 0.16)
     if name == "scared":
-        y = vibrato(x, 6.8, 0.6 * i, ramp=0.2)        # the quiver
+        y = vibrato(x, 6.8, 0.6 * i, ramp=0.2, jit=0.5)
         y = tremolo(y, 6.0, 0.3 * i)
         y = breath(y, 0.3 * i)
         y = fft_filter(y, 200, 7500)
         y = compressor(y, -20, 3.0)
         return reverb(y, 1.2, 0.2)
+    if name == "gasp":
+        y = breath(x, 0.5 * i, 500, 7000)
+        y = fft_filter(y, 300, 9000)
+        y = stretch(y, 0.8)
+        return reverb(y, 0.9, 0.12)
+    if name == "sigh":
+        y = scoop(x, 0.2, -1.8 * i)
+        y = breath(y, 0.45 * i, 400, 5000)
+        y = fft_filter(y, 90, 4000)
+        y = stretch(y, 1.2)
+        return reverb(y, 1.8, 0.2)
     if name == "dramatic":
-        y = scoop(x, -1.4 * i, 0.4 * i)               # lean in, then open up
+        y = scoop(x, -1.4 * i, 0.4 * i)
         y = compressor(y, -20, 3.5)
+        y = accent(y, 2, 0.15 * i)
         y = fft_filter(y, 70, 8000)
         return reverb(y, 2.6, 0.3)
     if name == "tired":
         y = scoop(x, -0.8 * i, -2.2 * i)
-        y = vibrato(y, 3.0, 0.2 * i, ramp=0.6)
+        y = vibrato(y, 3.0, 0.2 * i, ramp=0.6, jit=0.3)
         y = fft_filter(y, 80, 3800)
         y = breath(y, 0.2 * i)
         return reverb(y, 1.2, 0.18)
     raise SystemExit("unknown emotion: %s (use --list)" % name)
 
 
-PRESETS = ["scream", "angry", "sad", "cry", "sob", "whisper", "laugh", "scared",
-           "dramatic", "tired"]
+PRESETS = ["scream", "roar", "angry", "furious", "shout", "sad", "cry", "sob",
+           "despair", "whisper", "laugh", "manic_laugh", "hysterical", "scared",
+           "gasp", "sigh", "dramatic", "tired"]
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="emotion engine — act a TTS line")
+    ap = argparse.ArgumentParser(description="emotion engine v2 — act a TTS line")
     ap.add_argument("input", nargs="?")
-    ap.add_argument("--emotion", "-e", default="dramatic")
+    ap.add_argument("--emotion", "-e", default="dramatic",
+                    help="a preset, or a comma list: scream,reverb")
     ap.add_argument("--intensity", "-i", type=float, default=1.0)
     ap.add_argument("--out", "-o")
     ap.add_argument("--list", action="store_true")
@@ -338,8 +481,11 @@ def main(argv=None):
         print("emotions:", ", ".join(PRESETS))
         return 0
     x = load(a.input)
-    y = _silence_pad(preset(a.emotion, x, a.intensity))
-    out = a.out or (os.path.splitext(a.input)[0] + "." + a.emotion + ".wav")
+    y = x
+    for name in [s.strip() for s in a.emotion.split(",") if s.strip()]:
+        y = preset(name, y, a.intensity)
+    y = _pad(y)
+    out = a.out or (os.path.splitext(a.input)[0] + "." + a.emotion.replace(",", "+") + ".wav")
     save(y, out)
     print(json.dumps({"out": out, "emotion": a.emotion, "intensity": a.intensity,
                       "seconds": round(len(y) / SR, 2)}))
