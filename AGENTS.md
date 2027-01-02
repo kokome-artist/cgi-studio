@@ -2,7 +2,7 @@
 
 CGI Studio is a plain page with a scripting surface on `window.CGI`. Any browser agent
 (Playwright, Puppeteer, an MCP browser tool, a human in devtools) can operate it.
-This document covers **v39.0** (the page stamps `v39.0 · 2027-01-02`; `CGI.version` and
+This document covers **v40.0** (the page stamps `v40.0 · 2027-01-02`; `CGI.version` and
 `CGI.state().version` both read `39.0`).
 
 ## Load it
@@ -14,7 +14,7 @@ await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///
 ## Typical recipe
 
 ```js
-// 0. ask the page what it can do (248 fx keys, 90 methods, 83 keyable params, 21 SFX generators)
+// 0. ask the page what it can do (253 fx keys, 90 methods, 88 keyable params, 21 SFX generators)
 const d = await page.evaluate(() => CGI.describe());
 
 // 1. bring in media (URL or File) — the promise resolves once the clip is really loaded
@@ -726,6 +726,10 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
   `exportCharacter`/`makerExport` do not.
 - `renderAt` leaves the renderer frozen — always `await` it and call `freeze(false)` before
   returning to live playback.
+
+## v40.0 — realism wave 2
+
+New keys (5): `bloom2`, `halThresh`, `lensDirt`, `veil`, `heroLife`. Sky: display-referred radiance, sun disc + corona, rebuilt cloud ring, skyline rings + river + bridge, golden-hour sun. Atmosphere: fog balance, god-ray screen-blend + sun-coverage gate, street shaft cards, puddle damping. Street furniture (lamps, signals, hydrants, bins, scaffold, awnings, neon, cart), leaf-card trees with wind, two-radius bloom + halation mask + anamorphic streak + lens dirt + CPU/GL glow parity, hero idle life layer, face (cornea UV re-projection so the iris shows, catch-lights, lips, hair strand shell), performance (Reflector pass stubbing, mblur scissor corner, RT gates).
 
 ## v39.0 — realism wave 1
 

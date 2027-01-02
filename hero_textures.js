@@ -1101,6 +1101,352 @@ function heroTextures(THREE) {
     return t;
   }
 
+  // =====================================================================
+  // v41 FACE SET — eyes, skin normal, lips, face shading, hair strands.
+  // The atlas constants below are read off models/human.glb (body + eye mesh UVs);
+  // they are what makes a generated map land on the right piece of the face.
+  // =====================================================================
+  // eye map: two irises, centre + radius in UV (glTF UV space, v down)
+  const EYE_IRIS = [{ u: 0.303, v: 0.697, r: 0.127 }, { u: 0.717, v: 0.301, r: 0.127 }];
+  const EYE_PUPIL = 0.036;
+  // face island of the MakeHuman skin map: the mid-line is v = 0.517, u runs
+  // forehead (0.777) -> brow (0.820) -> nose (0.863) -> lips (0.910) -> chin (0.969)
+  const FACE_V0 = 0.517;
+  const LIP_RECT = { u0: 0.884, v0: 0.488, u1: 0.936, v1: 0.548 };
+
+  // ---------------------------------------------------------------------
+  // 11) supermanEye(baseImg) — 512x512 FULL eye map, replaces the GLB amber eye.
+  //     Wet near-white sclera (the MakeHuman veins are kept, just lifted), a steel-blue
+  //     iris with radial fibres + collarette + dark limbal ring, a crisp black pupil.
+  // ---------------------------------------------------------------------
+  function supermanEye(baseImg, seed) {
+    const rand = rng(seed || 0xE1E5);
+    const S = 512;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.fillStyle = '#e6e3e0'; ctx.fillRect(0, 0, S, S);
+    if (baseImg) { try { ctx.drawImage(baseImg, 0, 0, S, S); } catch (e) {} }
+
+    // sclera: the GLB sclera is a dull grey (~165) which is why the eye read as a dark
+    // slit. Lift it towards a wet white but hold the red veins back a little.
+    const im = ctx.getImageData(0, 0, S, S), d = im.data;
+    for (let i = 0, n = S * S; i < n; i++) {
+      const o = i * 4;
+      const x = (i % S) / S, y = Math.floor(i / S) / S;
+      let inIris = false;
+      for (let k = 0; k < EYE_IRIS.length; k++) {
+        const e = EYE_IRIS[k], dx = x - e.u, dy = y - e.v;
+        if (dx * dx + dy * dy < e.r * e.r * 1.14) { inIris = true; break; }
+      }
+      if (inIris) continue;
+      const r = d[o], g = d[o + 1], b = d[o + 2];
+      const vein = Math.max(0, r - b);                       // the red veins survive the lift
+      const lift = 0.95 - 0.26 * Math.min(1, vein / 55);   // v41: NO lift — the eye sits under a hard key and clipped
+      d[o]     = Math.min(255, r * lift * 1.00);
+      d[o + 1] = Math.min(255, g * lift * 1.015);
+      d[o + 2] = Math.min(255, b * lift * 1.035);
+    }
+    ctx.putImageData(im, 0, 0);
+
+    // iris / pupil
+    for (let k = 0; k < EYE_IRIS.length; k++) {
+      const e = EYE_IRIS[k], cx = e.u * S, cy = e.v * S, R = e.r * S, rp = EYE_PUPIL * S;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+      const g0 = ctx.createRadialGradient(cx, cy, rp * 0.55, cx, cy, R);
+      g0.addColorStop(0.00, '#7fa8d4');
+      g0.addColorStop(0.30, '#2f6ba3');
+      g0.addColorStop(0.68, '#12365c');
+      g0.addColorStop(1.00, '#050d17');
+      ctx.fillStyle = g0; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      // radial fibres: the texture that makes an iris read as tissue, not a flat disc
+      for (let i = 0; i < 460; i++) {
+        const a = rand() * Math.PI * 2;
+        const r0 = rp * (0.85 + rand() * 0.40), r1 = R * (0.70 + rand() * 0.30);
+        const light = rand() < 0.54;
+        ctx.strokeStyle = light ? 'rgba(198,224,248,' + (0.08 + rand() * 0.30) + ')'
+                                : 'rgba(9,20,36,' + (0.10 + rand() * 0.34) + ')';
+        ctx.lineWidth = 0.6 + rand() * 1.5;
+        const am = a + (rand() - 0.5) * 0.18;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+        ctx.quadraticCurveTo(cx + Math.cos(am) * (r0 + r1) * 0.5, cy + Math.sin(am) * (r0 + r1) * 0.5,
+                             cx + Math.cos(a + (rand() - 0.5) * 0.12) * r1,
+                             cy + Math.sin(a + (rand() - 0.5) * 0.12) * r1);
+        ctx.stroke();
+      }
+      // collarette: the lighter ring that wraps the pupil
+      ctx.strokeStyle = 'rgba(210,230,250,0.28)'; ctx.lineWidth = R * 0.10;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 0.44, 0, Math.PI * 2); ctx.stroke();
+      // limbal ring
+      ctx.strokeStyle = 'rgba(4,9,16,0.94)'; ctx.lineWidth = R * 0.19;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 0.93, 0, Math.PI * 2); ctx.stroke();
+      // pupil
+      const gp = ctx.createRadialGradient(cx, cy, 0, cx, cy, rp);
+      gp.addColorStop(0.00, '#000000');
+      gp.addColorStop(0.80, '#02050a');
+      gp.addColorStop(1.00, 'rgba(3,7,13,0)');
+      ctx.fillStyle = gp;
+      ctx.beginPath(); ctx.arc(cx, cy, rp, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    const t = toTexture(c);
+    t.flipY = false;                                    // the GLB eye map is a glTF texture
+    t.userData = { size: 512, use: 'Superman eye map (sclera lift + steel-blue iris)' };
+    return t;
+  }
+
+  // ---------------------------------------------------------------------
+  // 11b) supermanEyeRough() — 256x256 roughness (G): the sclera is moist but not a
+  //      mirror (~0.29), the cornea over the iris is ~0.02 so the iris stays wet and
+  //      the clearcoat specular reads as a single sharp highlight.
+  // ---------------------------------------------------------------------
+  function supermanEyeRough(seed) {
+    const S = 256;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgb(74,74,74)'; ctx.fillRect(0, 0, S, S);
+    for (let k = 0; k < EYE_IRIS.length; k++) {
+      const e = EYE_IRIS[k];
+      const g = ctx.createRadialGradient(e.u * S, e.v * S, 0, e.u * S, e.v * S, e.r * S);
+      g.addColorStop(0.0, 'rgb(5,5,5)');
+      g.addColorStop(0.8, 'rgb(14,14,14)');
+      g.addColorStop(1.0, 'rgb(74,74,74)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(e.u * S, e.v * S, e.r * S, 0, Math.PI * 2); ctx.fill();
+    }
+    blurCanvas(c, 1.2);
+    const t = grayTexture(c, true);
+    t.flipY = false;
+    t.userData = { size: 256, use: 'Superman eye roughness (cornea 0.02 / sclera 0.29)' };
+    return t;
+  }
+
+  // ---------------------------------------------------------------------
+  // 11c) supermanSkinNormal() — 1024x1024 pore / micro-relief normal map. Sized so the
+  //      relief still reads at a head close-up (~1-2 screen px per pore), not sub-pixel.
+  // ---------------------------------------------------------------------
+  function supermanSkinNormal(seed) {
+    const rand = rng(seed || 0x5C1C);
+    const S = 1024;
+    const h = makeCanvas(S, S), ctx = h.getContext('2d');
+    ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, S, S);
+    // pore clusters: a slow mottling so the relief is not uniform
+    for (let i = 0; i < 240; i++) blob(ctx, rand() * S, rand() * S, 18 + rand() * 60, 'rgba(0,0,0,' + (0.03 + rand() * 0.05) + ')');
+    // pores: shallow dimples
+    for (let i = 0; i < 21000; i++) {
+      const x = rand() * S, y = rand() * S, r = 1.1 + rand() * 2.0;
+      const a = 0.10 + rand() * 0.22;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(0,0,0,' + a + ')');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    // fine creases
+    for (let i = 0; i < 5200; i++) {
+      const x = rand() * S, y = rand() * S, l = 5 + rand() * 15, a = rand() * Math.PI;
+      ctx.strokeStyle = 'rgba(0,0,0,' + (0.05 + rand() * 0.10) + ')';
+      ctx.lineWidth = 0.7 + rand() * 0.9;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
+    }
+    blurCanvas(h, 0.8);
+    const t = normalFromHeight(h, 2.2, true);
+    t.flipY = false;
+    t.userData = { size: 1024, use: 'skin pore / micro-relief normal (blended onto the GLB skin normal)' };
+    return t;
+  }
+
+  // ---------------------------------------------------------------------
+  // 11d) blendNormalMaps(baseImg, detailImg, amount) — add two tangent-space normal
+  //      maps (base + amount * detail) and re-normalise. Keeps the GLB's macro skin
+  //      normal and adds the generated pore relief on top.
+  // ---------------------------------------------------------------------
+  function blendNormalMaps(baseImg, detailImg, amount) {
+    const w = (baseImg && baseImg.width) || 1024, h = (baseImg && baseImg.height) || 1024;
+    const bc = makeCanvas(w, h), bg = bc.getContext('2d');
+    bg.drawImage(baseImg, 0, 0, w, h);
+    const dc = makeCanvas(w, h), dg = dc.getContext('2d');
+    dg.drawImage(detailImg, 0, 0, w, h);
+    const bd = bg.getImageData(0, 0, w, h), dd = dg.getImageData(0, 0, w, h);
+    const k = (amount === undefined) ? 1 : amount;
+    for (let i = 0, n = w * h * 4; i < n; i += 4) {
+      let x = (bd.data[i] / 127.5 - 1) + k * (dd.data[i] / 127.5 - 1);
+      let y = (bd.data[i + 1] / 127.5 - 1) + k * (dd.data[i + 1] / 127.5 - 1);
+      let z = 1;
+      const l = Math.sqrt(x * x + y * y + z * z) || 1;
+      x /= l; y /= l; z /= l;
+      bd.data[i]     = (x * 0.5 + 0.5) * 255;
+      bd.data[i + 1] = (y * 0.5 + 0.5) * 255;
+      bd.data[i + 2] = (z * 0.5 + 0.5) * 255;
+      bd.data[i + 3] = 255;
+    }
+    bg.putImageData(bd, 0, 0);
+    const t = toTexture(bc, { linear: true, wrap: true });
+    t.flipY = false;
+    t.userData = { normalMap: true, use: 'GLB skin normal + pore relief' };
+    return t;
+  }
+
+  // ---------------------------------------------------------------------
+  // 11e) supermanFaceShade() — 1024x1024 MULTIPLY map: cheek flush, the shadow the
+  //      brow throws into the socket, temple / hairline falloff and a cool jaw line.
+  //      Painted in the face island of the MakeHuman atlas, so it follows the head
+  //      exactly (no world-space mask to drift with the animation).
+  // ---------------------------------------------------------------------
+  function supermanFaceShade(seed) {
+    const rand = rng(seed || 0x5C1D);
+    const S = 1024;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, S, S);
+    const P = (u, v) => [u * S, v * S];
+    // cheek flush (both sides of the mid-line)
+    for (const s of [-1, 1]) {
+      blob(ctx, P(0.868, FACE_V0 + s * 0.049)[0], P(0.868, FACE_V0 + s * 0.049)[1], 26, 'rgba(226,152,144,0.30)');
+      blob(ctx, P(0.872, FACE_V0 + s * 0.040)[0], P(0.872, FACE_V0 + s * 0.040)[1], 15, 'rgba(222,140,132,0.24)');
+      // socket shadow under the brow
+      blob(ctx, P(0.832, FACE_V0 + s * 0.047)[0], P(0.832, FACE_V0 + s * 0.047)[1], 20, 'rgba(126,108,112,0.34)');
+      // temple / hairline falloff
+      blob(ctx, P(0.786, FACE_V0 + s * 0.078)[0], P(0.786, FACE_V0 + s * 0.078)[1], 30, 'rgba(140,124,128,0.30)');
+      // jaw line: cool, a little darker, so the jaw reads as a plane
+      blob(ctx, P(0.948, FACE_V0 + s * 0.052)[0], P(0.948, FACE_V0 + s * 0.052)[1], 26, 'rgba(150,136,142,0.30)');
+      blob(ctx, P(0.960, FACE_V0 + s * 0.030)[0], P(0.960, FACE_V0 + s * 0.030)[1], 18, 'rgba(152,138,144,0.24)');
+      // side of the face: narrow the head with a soft falloff
+      blob(ctx, P(0.870, FACE_V0 + s * 0.115)[0], P(0.870, FACE_V0 + s * 0.115)[1], 40, 'rgba(168,152,154,0.28)');
+    }
+    // under-nose / philtrum and the chin dimple: a touch of shade for form
+    blob(ctx, P(0.940, FACE_V0)[0], P(0.940, FACE_V0)[1], 13, 'rgba(168,146,146,0.26)');
+    // forehead: gentle vertical falloff into the hairline
+    blob(ctx, P(0.772, FACE_V0)[0], P(0.772, FACE_V0)[1], 34, 'rgba(150,134,138,0.30)');
+    blurCanvas(c, 6);
+    const t = toTexture(c);
+    t.flipY = false;
+    t.userData = { size: 1024, use: 'face shading (multiply: cheek flush, socket, temple, jaw)' };
+    return t;
+  }
+
+  // ---------------------------------------------------------------------
+  // 11f) supermanLips(baseImg) — the skin map with the lips deepened to a rose.
+  //      The mask is derived from the map itself (the lips are the only red thing in
+  //      that island), so the painted lip shape is followed exactly.
+  // ---------------------------------------------------------------------
+  function supermanLips(baseImg, seed) {
+    const S = 1024;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    if (baseImg) { try { ctx.drawImage(baseImg, 0, 0, S, S); } catch (e) {} }
+    else { ctx.fillStyle = '#e8c8b4'; ctx.fillRect(0, 0, S, S); }
+    const im = ctx.getImageData(0, 0, S, S), d = im.data;
+    // whole-map pass: the MakeHuman skin is a very saturated tan and it clips orange under the
+    // key. Pull ~14% of the chroma out and cool the blue a touch so the face keeps its form.
+    for (let i = 0, n = S * S * 4; i < n; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const l = 0.299 * r + 0.587 * g + 0.114 * b;
+      d[i]     = r + (l - r) * 0.14;
+      d[i + 1] = g + (l - g) * 0.14;
+      d[i + 2] = Math.min(255, (b + (l - b) * 0.14) * 1.045);
+    }
+    const x0 = Math.max(0, Math.floor(LIP_RECT.u0 * S)), x1 = Math.min(S, Math.ceil(LIP_RECT.u1 * S));
+    const y0 = Math.max(0, Math.floor(LIP_RECT.v0 * S)), y1 = Math.min(S, Math.ceil(LIP_RECT.v1 * S));
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const o = (y * S + x) * 4;
+        const r = d[o], g = d[o + 1], b = d[o + 2];
+        // the lips are the only place in this island where green drops well below red
+        // (skin g/r ~0.84, lip g/r ~0.60) — far cleaner than a red-minus-blue test
+        let m = (0.80 - g / Math.max(1, r)) / 0.08;
+        if (m <= 0.001) continue;
+        if (m > 1) m = 1;
+        const k = m * 0.50;
+        d[o]     = r + (178 - r) * k;
+        d[o + 1] = g + (106 - g) * k;
+        d[o + 2] = b + (108 - b) * k;
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+    const t = toTexture(c);
+    t.flipY = false;
+    t.userData = { size: 1024, use: 'skin map with the lips deepened (rose)' };
+    return t;
+  }
+
+  // ---------------------------------------------------------------------
+  // 11g) supermanLipGloss(baseRoughImg) — the skin roughness map with the lip
+  //      ellipse dropped to ~0.16, so the lips pick up a wet highlight.
+  // ---------------------------------------------------------------------
+  function supermanLipGloss(baseRoughImg, seed) {
+    const S = 512;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    if (baseRoughImg) { try { ctx.drawImage(baseRoughImg, 0, 0, S, S); } catch (e) {} }
+    else { ctx.fillStyle = 'rgb(156,156,156)'; ctx.fillRect(0, 0, S, S); }
+    const cx = (LIP_RECT.u0 + LIP_RECT.u1) * 0.5 * S;
+    const cy = (LIP_RECT.v0 + LIP_RECT.v1) * 0.5 * S;
+    const rx = (LIP_RECT.u1 - LIP_RECT.u0) * 0.47 * S;
+    const ry = (LIP_RECT.v1 - LIP_RECT.v0) * 0.45 * S;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0.00, 'rgba(58,58,58,0.90)');
+    g.addColorStop(0.60, 'rgba(70,70,70,0.78)');
+    g.addColorStop(1.00, 'rgba(156,156,156,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    blurCanvas(c, 2.2);
+    const t = grayTexture(c, true);
+    t.flipY = false;
+    t.userData = { size: 512, use: 'skin roughness with a glossy lip ellipse' };
+    return t;
+  }
+
+  // ---------------------------------------------------------------------
+  // 12) supermanHairStrand() — 1024x1024 RGBA strand-card map: the comb of flyaway
+  //     strands over transparency, for the shell layer that sits over the hair cap.
+  // ---------------------------------------------------------------------
+  function supermanHairStrand(seed) {
+    const rand = rng(seed || 0x4A2E);
+    const S = 1024;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, S, S);
+    for (let i = 0; i < 4200; i++) {
+      let x = rand() * S, y = rand() * S - 90;
+      const len = 70 + rand() * 300, a = 0.30 + rand() * 0.52, t = rand();
+      ctx.strokeStyle = t > 0.96 ? 'rgba(40,54,88,' + a + ')'
+        : (t > 0.40 ? 'rgba(14,19,34,' + a + ')' : 'rgba(2,3,7,' + a + ')');
+      ctx.lineWidth = 0.6 + rand() * 1.2;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      let px = x, py = y;
+      for (let s = 0; s < 6; s++) { px += (rand() - 0.5) * 13; py += len / 6; ctx.lineTo(px, py); }
+      ctx.stroke();
+    }
+    const t = toTexture(c, { wrap: true });
+    t.userData = { size: 1024, use: 'hair strand card (alpha) for the shell layer' };
+    return t;
+  }
+
+  // ---------------------------------------------------------------------
+  // 12b) supermanHairEdge(baseImg) — the GLB hair map with its ALPHA only blurred by
+  //      ~1 texel. The cutout hairline was stair-stepped; the 1-texel ramp plus
+  //      alpha-to-coverage gives a clean anti-aliased edge without losing the hairs.
+  // ---------------------------------------------------------------------
+  function supermanHairEdge(baseImg, seed) {
+    const S = (baseImg && baseImg.width) || 1024;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    if (baseImg) { try { ctx.drawImage(baseImg, 0, 0, S, S); } catch (e) {} }
+    const im = ctx.getImageData(0, 0, S, S), d = im.data;
+    const a0 = new Float32Array(S * S);
+    for (let i = 0; i < S * S; i++) a0[i] = d[i * 4 + 3];
+    for (let y = 1; y < S - 1; y++) {
+      for (let x = 1; x < S - 1; x++) {
+        const i = y * S + x;
+        const s = a0[i] * 4 + a0[i - 1] + a0[i + 1] + a0[i - S] + a0[i + S]
+                + a0[i - S - 1] + a0[i - S + 1] + a0[i + S - 1] + a0[i + S + 1];
+        d[i * 4 + 3] = s / 12;
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+    const t = toTexture(c, { wrap: true });
+    t.flipY = false;
+    t.userData = { size: S, use: 'GLB hair map, alpha edge softened by 1 texel' };
+    return t;
+  }
+
   // Convenience bundle: call once, get all eight textures.
   function all(seed) {
     const s = seed || 1234;
@@ -1124,7 +1470,13 @@ function heroTextures(THREE) {
       supermanSkinRough: supermanSkinRough(s + 16),
       supermanHair: supermanHair(s + 17),
       supermanHairNormal: supermanHairNormal(s + 18),
-      supermanBrows: supermanBrows(s + 19)
+      supermanBrows: supermanBrows(s + 19),
+      // v41 face set
+      supermanEye: supermanEye(null, s + 20),
+      supermanEyeRough: supermanEyeRough(s + 21),
+      supermanSkinNormal: supermanSkinNormal(s + 22),
+      supermanFaceShade: supermanFaceShade(s + 23),
+      supermanHairStrand: supermanHairStrand(s + 24)
     };
   }
 
@@ -1149,6 +1501,16 @@ function heroTextures(THREE) {
     supermanHair: supermanHair,
     supermanHairNormal: supermanHairNormal,
     supermanBrows: supermanBrows,
+    // v41 face set (eyes / skin normal / lips / face shading / hair strands)
+    supermanEye: supermanEye,
+    supermanEyeRough: supermanEyeRough,
+    supermanSkinNormal: supermanSkinNormal,
+    blendNormalMaps: blendNormalMaps,
+    supermanFaceShade: supermanFaceShade,
+    supermanLips: supermanLips,
+    supermanLipGloss: supermanLipGloss,
+    supermanHairStrand: supermanHairStrand,
+    supermanHairEdge: supermanHairEdge,
     all: all
   };
 }
@@ -1174,6 +1536,14 @@ function supermanSkinRough(THREE, seed) { return heroTextures(THREE).supermanSki
 function supermanHair(THREE, seed) { return heroTextures(THREE).supermanHair(seed); }
 function supermanHairNormal(THREE, seed) { return heroTextures(THREE).supermanHairNormal(seed); }
 function supermanBrows(THREE, seed) { return heroTextures(THREE).supermanBrows(seed); }
+function supermanEye(THREE, baseImg, seed) { return heroTextures(THREE).supermanEye(baseImg, seed); }
+function supermanEyeRough(THREE, seed) { return heroTextures(THREE).supermanEyeRough(seed); }
+function supermanSkinNormal(THREE, seed) { return heroTextures(THREE).supermanSkinNormal(seed); }
+function supermanFaceShade(THREE, seed) { return heroTextures(THREE).supermanFaceShade(seed); }
+function supermanLips(THREE, baseImg, seed) { return heroTextures(THREE).supermanLips(baseImg, seed); }
+function supermanLipGloss(THREE, baseImg, seed) { return heroTextures(THREE).supermanLipGloss(baseImg, seed); }
+function supermanHairStrand(THREE, seed) { return heroTextures(THREE).supermanHairStrand(seed); }
+function supermanHairEdge(THREE, baseImg, seed) { return heroTextures(THREE).supermanHairEdge(baseImg, seed); }
 
 // Node/browser-global export guard (harmless in the single-file editor).
 if (typeof module !== 'undefined' && module.exports) {
@@ -1197,6 +1567,14 @@ if (typeof module !== 'undefined' && module.exports) {
     supermanSkinRough: supermanSkinRough,
     supermanHair: supermanHair,
     supermanHairNormal: supermanHairNormal,
-    supermanBrows: supermanBrows
+    supermanBrows: supermanBrows,
+    supermanEye: supermanEye,
+    supermanEyeRough: supermanEyeRough,
+    supermanSkinNormal: supermanSkinNormal,
+    supermanFaceShade: supermanFaceShade,
+    supermanLips: supermanLips,
+    supermanLipGloss: supermanLipGloss,
+    supermanHairStrand: supermanHairStrand,
+    supermanHairEdge: supermanHairEdge
   };
 }
