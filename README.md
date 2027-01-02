@@ -21,7 +21,7 @@ Five steps. Commands are examples — adapt paths to your checkout.
    In a headless browser, `page.goto('http://localhost:8000/index.html')` and allow downloads
    so exports land in the download folder.
 2. **Read `AGENTS.md`.** That is the contract: the 82 methods, the **186** `setFx` keys with
-   their ranges and defaults, the **31** keyable parameters, the 21 SFX generators, the async
+   their ranges and defaults, the **35** keyable parameters, the 21 SFX generators, the async
    semantics (`renderAt`, `loadMedia`, `exportVideo` are Promises) and the limits worth knowing.
    `CGI.describe()` returns the same schema at runtime — trust it over any doc on disagreement.
 3. **Read `docs/AI_PLAYBOOK.md`.** The end-to-end recipe book: how to choose a shot, block a

@@ -10,7 +10,7 @@
  * CGI.setFx -> animation via setKey / setRamp -> per frame await CGI.renderAt(t) +
  * CGI.snapshot() PNG -> ffmpeg to out/shot.mp4 (24 fps, h264, yuv420p, faststart).
  *
- * Edit CONFIG below — nothing else usually needs to change. API: AGENTS.md (v33.0).
+ * Edit CONFIG below — nothing else usually needs to change. API: AGENTS.md (v34.0).
  */
 
 'use strict';
@@ -36,7 +36,7 @@ const CONFIG = {
   outFile: 'shot.mp4',  // file name inside out/
 
   // The look: handed straight to CGI.setFx({...}), which coerces and clamps
-  // every value against the 182-key control schema, so out-of-range is safe.
+  // every value against the 186-key control schema, so out-of-range is safe.
   look: {
     t3dOn: 1,           // show the three.js arena scene
     t3dRefl: 0.85,      // wet-stone floor reflection strength

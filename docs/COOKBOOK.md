@@ -1,7 +1,7 @@
 # CGI Studio cookbook — copy-paste recipes
 
 Recipes for driving `window.CGI` from an AI agent (Playwright / Puppeteer / MCP browser). Every key and
-method below is from `AGENTS.md` (CGI Studio **v33.0** — 182 fx keys, 82 methods, 31 keyable params,
+method below is from `AGENTS.md` (CGI Studio **v34.0** — 186 fx keys, 82 methods, 35 keyable params,
 21 SFX generators). When in doubt, ask the page: `CGI.describe()`.
 Load the page first: `await page.goto('https://kokome-artist.github.io/cgi-studio/');`
 
@@ -27,7 +27,7 @@ CGI.setFx({
   t3dYaw: 0.6,       // orbit yaw -3.14…3.14      t3dPitch: 0.28,   // -0.2…1.2 (low = heroic)
   t3dDist: 7.5,      // distance 2.5…16           t3dSpin: 0.5,     // turn speed -3…3
   t3dLight: 1.2,     // key light 0…4             t3dHeight: 0,     // height -0.2…2
-  t3dGround: 1, t3dGrid: 1,
+  t3dGround: 1, t3dGrid: 0,
 });
 ```
 **When to use:** when the built-in arena is the plate instead of imported footage.
@@ -192,7 +192,7 @@ CGI.describe();   // {version, methods, fx, keyable, presets, sfx, counts, hint}
 CGI.state();      // {version, three, physics, model, duration, hasVideo, hasImage, exporting, playing, gl, rate,
                   //  time, frozen, width, height, outW, outH, previewScale, fps, engine, seqFmt, beats,
                   //  audioError, sfx:{cues,engine,on}, captions, clips, layers, human:{on,want,ready,ragdoll,clips}}
-CGI.getFx();      // all 182 current values        CGI.getTime();   // {time, duration, frozen, playing}
+CGI.getFx();      // all 186 current values        CGI.getTime();   // {time, duration, frozen, playing}
 CGI.getKeys();    // keyframe tracks               CGI.physicsInfo() / ragdollInfo() / modelInfo()
 ```
 

@@ -412,7 +412,7 @@ list it in `errors`).
 | `t3dAnim` | Animation | select | 0 = idle, 1 = walk, 2 = run, 3 = fly | 0 |
 | `t3dHeight` | Height | range | -0.2 – 2 (step 0.01) | 0 |
 | `t3dGround` | Ground | check | 0 / 1 | 1 |
-| `t3dGrid` | Grid | check | 0 / 1 | 1 |
+| `t3dGrid` | Debug grid (off by default — turn on only to inspect the floor) | check | 0 / 1 | 0 |
 | `t3dColor` | Suit colour | color | `#rrggbb` | `#c8402f` |
 | `chAccent` | Accent colour | color | `#rrggbb` | `#d6a03a` |
 | `chLens` | Lens glow | color | `#rrggbb` | `#d8f2ff` |
@@ -475,7 +475,7 @@ clip index, physics bounciness).
 
 ## Keyable parameters
 
-`CGI.describe().keyable` — the 31 parameters shown in the keyframe graph. `setKey` accepts
+`CGI.describe().keyable` — the 35 parameters shown in the keyframe graph. `setKey` accepts
 any fx key; the ones below are also listed in `describe().keyable`.
 
 | Key | Label | Keyable range |
