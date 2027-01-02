@@ -118,6 +118,7 @@ is corrected rather than rejected, so read the `errors` array.
 | `CHANGELOG.md` | What changed in each version (v31 → v34), newest first. |
 | `AGENTS_GUIDE.md` | How an AI agent should improve this repo: the rules, the checklists for adding a key / method / prop, the test recipe. |
 | `examples/` | Scripted example shots (e.g. `examples/shot.js`) — run one, then edit it. |
+| `tests/run.js` | The repo's headless test suite (`node tests/run.js`, ~2–3 min, 12 checks). Run it after any change. |
 
 Everything listed above ships in the repo. If you ever find a path missing, `ls` it first and fall
 back to `AGENTS.md` — never guess at an API name.
