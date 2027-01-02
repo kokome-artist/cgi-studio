@@ -4510,7 +4510,7 @@ async function initThree(){
     key.shadow.camera.top = 15; key.shadow.camera.bottom = -15;
     key.shadow.camera.near = 0.5; key.shadow.camera.far = 40;
     key.shadow.camera.updateProjectionMatrix();     // was never applied: shadows only covered +-5
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(1024, 1024);   // 2048 cost ~1.3 s/frame in software WebGL
     key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
     scene.add(key);
 

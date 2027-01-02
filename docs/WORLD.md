@@ -74,4 +74,5 @@ turned into mass-0 `CANNON.Body`s when the physics world is created
 4. If it uses a canvas texture, make it with `ctex(w, h, draw)` (seeded, repeat-wrapped)
    so the world stays deterministic.
 5. Keep the triangle budget modest: the scene is also rendered in software WebGL
-   (headless tests run ~2–4 s per 1280×720 frame). Prefer shared geometry/materials.
+   (headless software WebGL runs ~4–5 s per 1280×720 frame with shadows on; 2D-only ~1 s).
+   Prefer shared geometry/materials, and keep shadow casters to the key light + one brazier light.

@@ -23,7 +23,7 @@ CGI.getClips();   // [{name, dur, start, in, out, eff, isVideo}]
 
 ```js
 CGI.setFx({
-  t3dOn: 1,          // show the three.js arena (renders even with no clip loaded)
+  t3dOn: 1,          // show the three.js arena — load a clip/image first (render() needs a media source)
   t3dYaw: 0.6,       // orbit yaw -3.14…3.14      t3dPitch: 0.28,   // -0.2…1.2 (low = heroic)
   t3dDist: 7.5,      // distance 2.5…16           t3dSpin: 0.5,     // turn speed -3…3
   t3dLight: 1.2,     // key light 0…4             t3dHeight: 0,     // height -0.2…2

@@ -12,7 +12,7 @@ One HTML file (`index.html`, ~6200 lines) that opens from disk or from https://k
 const d = await page.evaluate(() => CGI.describe());   // {version, methods, fx, keyable, presets, sfx, counts, hint}
 CGI.state();                                           // {hasVideo, duration, fps, outW, outH, engine, seqFmt, human:{on,want,ready,ragdoll,clips}, sfx:{cues,engine,on}, …}
 await CGI.loadMedia('/path/clip.mp4');                 // Promise -> {ok, name, duration, index}
-CGI.setFx('t3dOn', 1);                                 // three.js arena on (renders with no clip too)
+CGI.setFx('t3dOn', 1);                                 // three.js arena on — a media source must still be loaded (see step 1)
 CGI.setFx({ bloom: 0.45, halation: 0.35, vignette: 0.3, letterbox: 1, sharpen: 0.3 });  // -> {ok, applied, errors}
 await CGI.renderAt(1.5);                               // ASYNC: freezes, seeks, draws, stays frozen
 const png = CGI.snapshot();                            // data URL of the output canvas
@@ -106,7 +106,7 @@ Check numbers, not vibes:
 - **Frame count** — offline: exactly `fps × duration` files, numbered from 0, none missing; `exportFrames()` result `.frames` matches.
 - **Duration** — `CGI.getTime().duration` vs the rendered length (probe the file) within ~1 frame.
 - **fps / size / format** — `CGI.state().fps`, `outW`, `outH`, `seqFmt`, `engine` are what you meant.
-- **No black frames** — sample 5 snapshots across the timeline (or scan the sequence): mean luminance and variance above zero. A black frame usually means media was not loaded or `renderAt` was not awaited.
+- **No black frames** — sample 5 snapshots across the timeline (or scan the sequence): mean luminance and variance above zero. A black frame usually means no media source is loaded (`render()` needs a clip or image, the 3D scene alone renders nothing) or `renderAt` was not awaited.
 - **Media really loaded** — `state().hasVideo` (or `hasImage`) true, `duration` > 0; for 3D, `state().human.ready` true before you judge the character.
 - **Loudness** — check `CGI.sfxGet()` (cue count and times) and inspect `await CGI.sfxRenderWav()` for peak/RMS; anything at full scale or `sfxMaster` > 0 gets lowered.
 - **Export happened** — `CGI.lastExport().bytes` > 0 and its `cues` equals `sfxGet().length`; `lastExport()` is `null` if nothing was exported.
@@ -119,7 +119,9 @@ Check numbers, not vibes:
 - **Guessing fx names.** `setFx` accepts the 186 keys in `AGENTS.md` and nothing else; an unknown key silently returns `false`. Use `CGI.describe()` and read `fx[i].key`.
 - **Not waiting for the human.** `models/human.glb` is ~5 MB and prefetched — poll `CGI.state().human.ready` before you snapshot, or you grade an empty dais.
 - **Forgetting `t3dOn: 1`.** The 3D arena is off by default (`t3dOn` default 0); you get a flat 2D frame and wonder where the pillars went.
-- **Rendering before media is loaded.** `loadMedia` / `addClip` / `loadLayer` are Promises — await them, confirm `state().hasVideo`. Same for `exportCharacter()` / `makerExport()`.
+- **Rendering before media is loaded.** `loadMedia` / `addClip` / `loadLayer` are Promises — await them, confirm `state().hasVideo`. Without a clip or image `renderAt` produces a black frame even with `t3dOn: 1`.
+- **Physics props appear on their own.** `physOn` is 1 by default and `physicsReset()` spawns 6 crates on the dais; call `CGI.physicsClear()` before a clean hero shot, and `physicsReset()` when you want them.
+- **Slow software renders.** In headless software WebGL a 1280×720 3D frame takes ~4–5 s (2D-only ~1 s). Set puppeteer's `protocolTimeout: 600000`, keep frame counts small (render 8–12 fps and duplicate with ffmpeg), and remember `state().human.on` only turns true after a frame has rendered.
 - **Un-awaited `renderAt`.** It races `snapshot()` and leaves the loop frozen. Always `await` it, and call `CGI.freeze(false)` before live playback or a real-time export.
 - **Scrub determinism.** The human clip pose is a pure function of `t` (`action.time = t * t3dClipSpeed`) and SFX render deterministically, but physics and `t3dSpin` are not: key `t3dSpin` only while constant, and reset bodies before a deterministic take.
 - **Software-WebGL speed.** Rendering is CPU-bound: keep `t3dReflRes` at 256, stay at 720p, lower `setPreviewScale` while iterating, use `exportVideo({scale: 0.5})` or the offline path for heavy stacks, and never expect a heavy stack to capture in real time.

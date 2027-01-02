@@ -48,7 +48,7 @@ and call `CGI.freeze(false)` afterwards to give the live loop back.
   silent PNGs, so score in ffmpeg instead: render `audio.wav` with
   `CGI.sfxRenderWav()` and pass `-i out/audio.wav -c:a aac -shortest` to the encode.
 - **Longer takes** — raise `duration`, and lower `fps` to 12 while iterating on the
-  look; a 720p frame costs roughly 0.3–1 s under SwiftShader.
+  look; a 720p frame costs roughly ~4–5 s (software WebGL; 2D-only ~1 s) under SwiftShader.
 - **Other scripts** reuse the same `serve()` + launch + evaluate skeleton — copy it
   and swap the `CGI` calls.
 
