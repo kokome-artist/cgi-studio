@@ -24,14 +24,21 @@ layer to feed it.
   (@ExtraOrdinaryNeuz, 356K subs, ~163 Shorts per 28 days, median 0:46): what he posts,
   what performs (absurd India stories, 100-460K) and what does not (earnestly explained
   geopolitics, 4K).
-- **`tools/lab/meme_bank.json`** — dated meme cutaways with `use_when`, the line that
-  lands them, and a risk flag.
+- **`tools/lab/meme_bank.json`** — 177 dated meme cutaways in 10 groups (138 green /
+  39 amber), each with `use_when`, the Hinglish line that lands it and a risk flag.
+- **`tools/lab/script_templates.json`** — 10 news categories, each with 5 hook patterns,
+  a 7-beat skeleton and a sample script that passes the lint (`editing_lab.py new <cat>`).
+- **`tests/emotion_lab_test.py`** — round-trip, all 36 presets run, recipe stages resolve,
+  arc length, lab lint, bank integrity, templates pass.
 - **emotion engine v3** — vectorised STFT/ISTFT (exact edges, 1.8e-7 round-trip), FFT
   filters on a 5-smooth length, cached reference formant envelope, wav read without
   ffmpeg. `scream` 139→32 ms, `cry` 197→47 ms, `angry` 77→20 ms.
 - **Recipe presets** — `tools/emotion_presets.json`: a preset is a list of stages, so a
-  new emotion is JSON, not a code branch. 8 delivery presets added (hype, newsread,
-  deadpan, mock, panic, bhai, conspiracy, meme) on top of the 18 code presets.
+  new emotion is JSON, not a code branch. 18 recipes on top of the 18 code presets (36 in
+  `--list`): hype, newsread, deadpan, mock, panic, bhai, conspiracy, meme, hype_peak,
+  newsread_fast, deadpan_sarcasm, mock_question, shock_gasp, conspiracy_low, bhai_swagger,
+  meme_chipmunk, crowd_hype, whisper_reveal — each measured on a test line (duration
+  ratio, centroid shift) in its own `note`.
 - **`--arc A:B`** (intensity ramps across the line), **`--batch/--jobs`** (a folder in
   parallel), **`--profile`** (per-stage milliseconds).
 

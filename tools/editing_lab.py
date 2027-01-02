@@ -272,9 +272,10 @@ def render(p, host, footage_dir, audio, out, ass_file=None, workdir=None):
     if audio:
         cmd += ["-i", audio]
     if ass_file:
-        cmd += ["-vf", "ass=%s" % os.path.abspath(ass_file)]
-    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-            "-r", str(fps)]
+        # fps before ass: with the filter alone on a concat input the h264 decoder errors out
+        # and the file truncates (24 s of 39 s); with fps first it is exact.
+        cmd += ["-vf", "fps=%d,ass=%s" % (fps, os.path.abspath(ass_file))]
+    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
     if audio:
         cmd += ["-c:a", "aac", "-b:a", "192k", "-shortest"]
     cmd += ["-movflags", "+faststart", out]
