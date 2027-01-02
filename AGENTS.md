@@ -817,3 +817,5 @@ Also in the repo: `hero_textures.js` (procedural hero/VFX textures), `daylight_g
 Realism checklist and technique map: `docs/REALISM.md` (lighting, shadows, textures, reflections, grading, quality gates).
 
 After you improve something: write a training record and push it back — `training/README.md` (schema, rubric, `node scripts/contribute.mjs <record.json>`).
+
+For voiceovers and audio: `docs/AUDIO_LAB.md` (tools: `tools/audio_lab.py`, `tools/dub_video.sh`, `tools/audio_qc.sh`), `docs/STUDIO_VOICE.md` (the studio narrator voice), `docs/VOICE_PROFILES.md`, `docs/EMOTION_WRITING.md`.

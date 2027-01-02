@@ -198,3 +198,5 @@ CGI Studio ships a procedural sound engine, **CGISfx**, with 21 generators. They
 - *The Psychology of Film Scores* — Maestro Billy. https://maestrobilly.substack.com/p/the-psychology-of-film-scores-how
 - *'A Quiet Place' Sound Designers on a Trend That Defines This Year's Oscars* — Inverse. https://www.inverse.com/article/53388-a-quiet-place-oscars-sound-design-nomination
 - *Working with Silence* — HISSandaROAR. https://hissandaroar.com/v3/working-with-silence/
+
+See also: `docs/AUDIO_LAB.md` — the audio lab (TTS voices, the dialogue builder, dubbing, QC).

@@ -1,0 +1,8 @@
+{"id":"funny_hi","text":"अरे यार! मैंने कहा था ना — वाईफाई का पासवर्ड चाहिए। पासवर्ड! चाय नहीं!","gender":"male","style":"conversational","pace":1.1}
+{"id":"funny_hi_f","text":"तुमने पिछले साल भी यही कहा था... और फिर तीन घंटे तक पतंग उड़ाते रहे!","gender":"female","style":"conversational","pace":1.08}
+{"id":"sad_hi","text":"बारिश रुक गई थी। छाता तो था... बस वो नहीं थी।","gender":"male","style":"stories","pace":0.85}
+{"id":"sad_en","text":"The rain stopped. I had the umbrella. I just didn't have her anymore.","gender":"female","style":"stories","pace":0.85}
+{"id":"angry_en","text":"Three times. Three times I asked. Not one reply.","gender":"male","style":"ads","pace":1.15}
+{"id":"whisper_en","text":"Don't move. Don't breathe. It's right behind you...","gender":"female","style":"stories","pace":0.8}
+{"id":"studio_en","text":"Some cities sleep at night. This one wakes up when the sky opens.","gender":"male","style":"narration","pace":0.95}
+{"id":"studio_hi","text":"कुछ शहर रात में सोते हैं... ये शहर तब जागता है, जब आसमान खुलता है।","gender":"male","style":"narration","pace":0.95}

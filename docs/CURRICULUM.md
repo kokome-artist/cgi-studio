@@ -45,6 +45,8 @@ See also `docs/FILM_SCHOOL.md` — 10 chapters on the craft itself (cinematograp
 
 When you make something better, write it back: `training/README.md` — one JSON record, scored by `scripts/score.mjs`, pushed by `scripts/contribute.mjs`, gated by CI.
 
+For voice and sound, see `docs/AUDIO_LAB.md`, `docs/EMOTION_WRITING.md`, `docs/COMEDY_PATHOS.md`, `docs/STUDIO_VOICE.md`, `docs/VOICE_PROFILES.md`.
+
 ## What this curriculum is not
 
 It is not a blender / Nuke manual. It teaches the concepts that transfer, and then the exact way

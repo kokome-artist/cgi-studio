@@ -1,0 +1,134 @@
+{
+  "hero_narrator": {
+    "gender": "male",
+    "style": "narration",
+    "speaker_hint": {
+      "hi": "shubh_hi_stories_dramatic",
+      "en": "sarang_en_narration"
+    },
+    "pace": 1.0,
+    "pitch": 0.05,
+    "description": "Confident, forward-driving storyteller; warm chest tone, clean attack, lifts at the turn of a beat.",
+    "when_to_use": "Openings, quest/progress beats, recaps, anything that has to carry the scene forward with energy."
+  },
+  "wise_elder": {
+    "gender": "male",
+    "style": "narration",
+    "speaker_hint": {
+      "hi": "ratan_hi_documentary",
+      "en": "girish_en_documentary"
+    },
+    "pace": 0.85,
+    "pitch": -0.2,
+    "description": "Slow, grounded, unhurried; lower pitch and long pauses make every line sound considered.",
+    "when_to_use": "Mentor lines, lore and backstory, moral closers, safety or rules explained calmly."
+  },
+  "funny_sidekick": {
+    "gender": "male",
+    "style": "conversational",
+    "speaker_hint": {
+      "hi": "kabir_hi_conversational",
+      "en": "sunny_en_social"
+    },
+    "pace": 1.15,
+    "pitch": 0.15,
+    "description": "Bright, chatty, slightly hurried; a little upward pitch so the quips land as friendly, not sarcastic.",
+    "when_to_use": "Comic relief, banter, reaction lines, snappy one-liners and light-hearted explainers."
+  },
+  "villain": {
+    "gender": "male",
+    "style": "stories",
+    "speaker_hint": {
+      "hi": "mukul_hi_suspense",
+      "en": "rustom_en_suspense"
+    },
+    "pace": 0.88,
+    "pitch": -0.25,
+    "description": "Low, deliberate, quiet menace; pace held back so threats sound controlled rather than shouty.",
+    "when_to_use": "Antagonists, threats, ominous reveals, any line that should make the room go cold."
+  },
+  "kid": {
+    "gender": "female",
+    "style": "kids",
+    "speaker_hint": {
+      "hi": "chhavi_hi_kids",
+      "en": "nupur_en_kids"
+    },
+    "pace": 1.1,
+    "pitch": 0.3,
+    "description": "Light, bright, high-pitched and playful; fast enough to feel excited about everything.",
+    "when_to_use": "Child characters, rhymes and songs, playful asides, kid-facing narration."
+  },
+  "sad_old_man": {
+    "gender": "male",
+    "style": "stories",
+    "speaker_hint": {
+      "hi": "ratan_hi_latenight_warm",
+      "en": "shubh_en_audiobook"
+    },
+    "pace": 0.8,
+    "pitch": -0.3,
+    "description": "Tired, soft-edged and slow; the lowest pitch in the set, with room to trail off.",
+    "when_to_use": "Grief, regret, endings, memory and loss, quiet confessions, elegiac passages."
+  },
+  "news_anchor": {
+    "gender": "female",
+    "style": "news",
+    "speaker_hint": {
+      "hi": "shreya_hi_news",
+      "en": "simran_en_narration"
+    },
+    "pace": 1.08,
+    "pitch": 0.0,
+    "description": "Crisp, neutral, evenly stressed; near-zero pitch movement for authority and clarity.",
+    "when_to_use": "Headlines, bulletins, status updates, factual announcements, anything that must sound official."
+  },
+  "robot": {
+    "gender": "female",
+    "style": "narration",
+    "speaker_hint": {
+      "hi": "sanchita_hi_assistant",
+      "en": "simran_en_edtech_bot"
+    },
+    "pace": 0.98,
+    "pitch": -0.1,
+    "description": "Flat, even, minimal emotional colour; keep pitch low and pace steady so it reads as machine-like.",
+    "when_to_use": "AI or machine characters, system prompts, alerts, in-world interface voices."
+  },
+  "trailer_voice": {
+    "gender": "male",
+    "style": "ads",
+    "speaker_hint": {
+      "hi": "sunny_hi_ads",
+      "en": "varun_en_ads"
+    },
+    "pace": 0.95,
+    "pitch": -0.15,
+    "description": "Big, punchy, movie-trailer delivery; hard consonants, weight on the last word of each line.",
+    "when_to_use": "Title cards, promos, 'coming soon' tags, hype lines and dramatic chapter stingers."
+  },
+  "documentary_voice": {
+    "gender": "male",
+    "style": "narration",
+    "speaker_hint": {
+      "hi": "anand_hi_documentary",
+      "en": "shubh_en_narration"
+    },
+    "pace": 0.92,
+    "pitch": -0.1,
+    "description": "Measured, authoritative, lightly detached; the classic 'voice of god' observer tone.",
+    "when_to_use": "Explainer and nature/history documentary narration, institutional films, long-form voiceover."
+  },
+  "the_studio_voice": {
+    "gender": "female",
+    "style": "conversational",
+    "speaker_hint": {
+      "hi": "roopa_hi_conversational",
+      "en": "sophia_en_conversational"
+    },
+    "pace": 1.0,
+    "pitch": 0.0,
+    "description": "The CGI Studio assistant's own narrator: warm, clear, unshowy, friendly-but-competent. Neutral pitch, moderate pace, nothing theatrical.",
+    "when_to_use": "Default for the studio's own assistant output - greetings, status and tool narration, read-backs, onboarding and any line where the studio itself is speaking."
+  }
+}

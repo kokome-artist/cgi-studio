@@ -1,0 +1,59 @@
+{
+  "title": "Chai stall at the corner",
+  "language": "hi",
+  "loudnorm": true,
+  "characters": {
+    "ravi": {
+      "gender": "male",
+      "style": "conversational",
+      "pace": 1.0,
+      "pitch": 0.0,
+      "gap_after": 0.3
+    },
+    "meera": {
+      "gender": "female",
+      "style": "conversational",
+      "pace": 0.95,
+      "pitch": 0.05,
+      "gap_after": 0.35
+    },
+    "narrator": {
+      "gender": "male",
+      "style": "narration",
+      "pace": 0.9,
+      "pitch": -0.1,
+      "gap_after": 0.5
+    }
+  },
+  "lines": [
+    {
+      "id": "l1",
+      "character": "narrator",
+      "text": "शाम के छह बजे हैं। गली के नुक्कड़ पर चाय की दुकान खुलती है।"
+    },
+    {
+      "id": "l2",
+      "character": "ravi",
+      "text": "अरे मीरा! आज चाय मेरी तरफ़ से। एक कटिंग और एक फुल।"
+    },
+    {
+      "id": "l3",
+      "character": "meera",
+      "text": "तुम्हारी चाय पीने के बाद मुझे सच में नींद आ जाती है।",
+      "pace": 1.05
+    },
+    {
+      "id": "l4",
+      "character": "ravi",
+      "text": "तो आधी पी लेना। बाकी मैं पी लूँगा।",
+      "style": "conversational",
+      "pitch": 0.05,
+      "gap_after": 0.2
+    },
+    {
+      "id": "l5",
+      "character": "meera",
+      "text": "सौदा है! और बिस्किट भी ले लो।"
+    }
+  ]
+}

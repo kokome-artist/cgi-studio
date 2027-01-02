@@ -123,6 +123,7 @@ is corrected rather than rejected, so read the `errors` array.
 | `examples/` | Scripted example shots (e.g. `examples/shot.js`) — run one, then edit it. |
 | `tests/run.js` | The repo's headless test suite (`node tests/run.js`, ~2–3 min, 12 checks). Run it after any change. |
 | `training/` | The feedback loop: write a training record for an improvement, `node scripts/contribute.mjs` scores it (rubric, gate ≥ 60), appends it to `training/records/` and pushes it back to the repo; a GitHub Action validates every PR. |
+| `docs/AUDIO_LAB.md`, `tools/` | The audio lab: TTS voices (Sarvam Bulbul), character voice profiles, emotion writing, the dialogue builder (`tools/audio_lab.py`), dubbing (`tools/dub_video.sh`), audio QC (`tools/audio_qc.sh`) and the studio voice (`docs/STUDIO_VOICE.md`). |
 
 Everything listed above ships in the repo. If you ever find a path missing, `ls` it first and fall
 back to `AGENTS.md` — never guess at an API name.
