@@ -192,7 +192,7 @@ Keys in `I_KEYS` (`start, end, jit, depth, drive, amount, drop, factor, mix, str
 scale with `--intensity`; keys in `ROUGH` (`drive, amount, drop, depth`) also scale down
 with `--smooth`; `factor` scales as `1 + (f-1)·i`. Everything else is a fixed setting.
 
-Shipped delivery presets for the news-Shorts voice (17 recipes + 18 code presets = 35
+Shipped delivery presets for the news-Shorts voice (18 recipes + 18 code presets = 36
 in `--list`):
 
 | preset | what it is for |

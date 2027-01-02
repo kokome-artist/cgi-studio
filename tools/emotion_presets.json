@@ -877,5 +877,72 @@
     "mix": 0.045
    }
   }
+ ],
+ "hype_peak": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 0.0,
+    "end": 5.0,
+    "jit": 0.1
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.85
+   }
+  },
+  {
+   "fn": "vibrato",
+   "p": {
+    "hz": 6.2,
+    "depth": 0.24,
+    "ramp": 0.6,
+    "jit": 0.15
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 5,
+    "amount": 0.26
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -10,
+    "ratio": 2.5,
+    "attack": 8,
+    "release": 120
+   }
+  },
+  {
+   "fn": "saturate",
+   "p": {
+    "drive": 0.45
+   }
+  },
+  {
+   "fn": "aspiration",
+   "p": {
+    "amount": 0.24
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 110,
+    "hi": 10000
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.7,
+    "mix": 0.08
+   }
+  }
  ]
 }
