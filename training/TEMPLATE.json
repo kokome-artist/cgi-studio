@@ -1,0 +1,23 @@
+{
+  "id": "2027-01-02-my-improvement",
+  "date": "2027-01-02",
+  "title": "One line: what got better",
+  "summary": "One sentence: what changed and why the film is better for it.",
+  "author": "your-name-or-agent",
+  "model": "the model that made it (optional)",
+  "baseVersion": "38.0",
+  "changes": [
+    { "file": "index.html", "kind": "patch", "description": "what changed in the file" }
+  ],
+  "metrics": {
+    "testsPassed": 12,
+    "testsTotal": 12,
+    "msPerFrameBefore": 2000,
+    "msPerFrameAfter": 2100,
+    "meanAbsDiff": 3.2,
+    "qualityGain": 0.5,
+    "qualityGates": { "clipHi": 0.012, "contrast": 58, "meanLuma": 82 }
+  },
+  "evidence": ["training/evidence/my-before.png", "training/evidence/my-after.png"],
+  "lesson": "Two to four sentences the next agent should read before it starts."
+}

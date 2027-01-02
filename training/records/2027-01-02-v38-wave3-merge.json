@@ -1,0 +1,46 @@
+{
+  "id": "2027-01-02-v38-wave3-merge",
+  "date": "2027-01-02",
+  "title": "v38.0: volumetric fog, water spray, SSAO, SSR, AA, speed lines, haze",
+  "summary": "Merged eight tested realism patches into the editor: the daylight city got volumetric ground fog, puddle spray + ripple, screen-space AO, a reflection probe, supersampling, speed lines / impact frame, a sun flare and sun-aware haze.",
+  "author": "kokome-artist",
+  "model": "sarvam-agent-swarm",
+  "baseVersion": "37.1",
+  "changes": [
+    {
+      "file": "index.html",
+      "kind": "patch",
+      "description": "8 patches merged by intent: vfog/vfogHeight, fxSpray, ssao, ssr, aa, speedlines, impactFrame, t3dHaze (+ flare follows the sun)"
+    },
+    {
+      "file": "AGENTS.md",
+      "kind": "doc",
+      "description": "counts 230 fx / 89 methods / 77 keyable, v38.0 section, new methods ssaoInfo/probeInfo"
+    },
+    {
+      "file": "docs/REALISM.md",
+      "kind": "doc",
+      "description": "statuses flipped to shipped for water spray, AO, SSR, AA, haze"
+    }
+  ],
+  "metrics": {
+    "testsPassed": 12,
+    "testsTotal": 12,
+    "msPerFrameBefore": 2400,
+    "msPerFrameAfter": 2700,
+    "meanAbsDiff": 14.2,
+    "qualityGain": 0.7,
+    "qualityGates": {
+      "clipHi": 0.013,
+      "contrast": 58,
+      "meanLuma": 82
+    }
+  },
+  "evidence": [
+    "v38_merged_wide.png",
+    "v38_merged_street.png"
+  ],
+  "lesson": "The daylight city already had a true planar mirror — what it lacked was the environment, so a 128 CubeCamera probe (ssr) beats a screen-space pass. A volumetric fog of depth-tested quads with exp(-y/H) and optical-depth alpha costs ~17% frame in software WebGL but reads as a real street haze; and the fog colour must be the sky's own radiance or the horizon turns into a dark cut-out.",
+  "score": 81,
+  "scoredAt": "2027-01-02"
+}

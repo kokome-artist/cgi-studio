@@ -43,6 +43,8 @@ confirm any key at runtime with `CGI.describe().fx` or `CGI.getFx()`.
 
 See also `docs/FILM_SCHOOL.md` — 10 chapters on the craft itself (cinematography, lighting, colour, editing, storytelling, VFX pipeline, CGI rendering theory, animation, sound, the short-film handbook).
 
+When you make something better, write it back: `training/README.md` — one JSON record, scored by `scripts/score.mjs`, pushed by `scripts/contribute.mjs`, gated by CI.
+
 ## What this curriculum is not
 
 It is not a blender / Nuke manual. It teaches the concepts that transfer, and then the exact way

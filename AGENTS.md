@@ -815,3 +815,5 @@ Also in the repo: `hero_textures.js` (procedural hero/VFX textures), `daylight_g
   `t3dDist`, `t3dHeight`, `t3dSpin`, `t3dLight`, `t3dAnim`, `t3dOpacity`.
 
 Realism checklist and technique map: `docs/REALISM.md` (lighting, shadows, textures, reflections, grading, quality gates).
+
+After you improve something: write a training record and push it back — `training/README.md` (schema, rubric, `node scripts/contribute.mjs <record.json>`).
