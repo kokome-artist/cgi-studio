@@ -3,7 +3,7 @@
 A recipe for an agent (or a person) driving this editor end to end, for CGI Studio v33.0.
 
 Start with `CGI.describe()` — it returns the live schema (`fx`: 182 keys with type, range
-and default; `methods`: 79; `keyable`: 31; `sfx`: 21 generators with their parameters).
+and default; `methods`: 82; `keyable`: 31; `sfx`: 21 generators with their parameters).
 Everything below is a shortcut through that list.
 
 ## 1. Source plate

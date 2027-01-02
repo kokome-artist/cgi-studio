@@ -14,7 +14,7 @@ await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///
 ## Typical recipe
 
 ```js
-// 0. ask the page what it can do (182 fx keys, 79 methods, 31 keyable params, 21 SFX generators)
+// 0. ask the page what it can do (182 fx keys, 82 methods, 31 keyable params, 21 SFX generators)
 const d = await page.evaluate(() => CGI.describe());
 
 // 1. bring in media (URL or File) — the promise resolves once the clip is really loaded
@@ -71,11 +71,11 @@ await page.evaluate(() => CGI.freeze(false));   // hand the loop back
 
 ## The API, grouped by purpose
 
-All 79 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
+All 82 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
 
 **Introspection, state and timing**
 - `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 182 entries of `{key, type, group, min, max, step, options, default, current}`.
-- `CGI.state()` — `{version, three, physics, model, duration, hasVideo, hasImage, exporting, playing, gl, rate, time, frozen, width, height, outW, outH, previewScale, fps, engine, seqFmt, beatsReady, beats, audioError, sfx:{cues, engine, on}, captions, clips, layers}`.
+- `CGI.state()` — `{version, three, physics, model, duration, hasVideo, hasImage, exporting, playing, gl, rate, time, frozen, width, height, outW, outH, previewScale, fps, engine, seqFmt, beatsReady, beats, audioError, sfx:{cues, engine, on}, captions, clips, layers, human: {on, want, ready, ragdoll, clips}}`.
 - `CGI.getFx()` — a copy of all 182 current fx values.
 - `CGI.getTime()` — `{time, duration, frozen, playing}`.
 - `CGI.freeze(on)` — pause the live loop (default `on = true`); `freeze(false)` resumes and returns `false`.
@@ -161,6 +161,9 @@ All 79 methods on `window.CGI` (this is the same list `CGI.describe().methods` r
 - `CGI.physicsReset()` — respawn the arena crates.
 - `CGI.physicsSet({physOn, physGravity, physChar})` — set any subset of the physics keys; returns `true`/`false`.
 - `CGI.physicsInfo()` — `{n, y: [...], char}` body count, body heights and character-collider height, or `null`.
+- `CGI.ragdoll(on)` — toggle the human ragdoll (`fx.chRagdoll`); returns true when active.
+- `CGI.ragdollBlast(x, y, z, power)` — impulse the ragdoll bodies within 3 m; returns how many were hit (0 when inactive).
+- `CGI.ragdollInfo()` — `{on, bodies, constraints, groundAdded, y:[...]}` or null.
 
 **Paint layer** (coords are 0..1 fractions of the frame)
 - `CGI.paintOn(v)` — turn the paint layer on/off.
@@ -395,7 +398,7 @@ list it in `errors`).
 | --- | --- | --- | --- | --- |
 | `layerOrder` | Bottom → top | select | 0 = 2 › 3 › 4, 1 = 2 › 4 › 3, 2 = 3 › 2 › 4, 3 = 3 › 4 › 2, 4 = 4 › 2 › 3, 5 = 4 › 3 › 2 | 0 |
 
-### 3D Scene (three.js) (26 keys)
+### 3D Scene (three.js) (27 keys)
 
 | Key | Control | Type | Range / options | Default |
 | --- | --- | --- | --- | --- |
@@ -421,7 +424,7 @@ list it in `errors`).
 | `chWeb` | Web pattern | check | 0 / 1 | 0 |
 | `chEmblem` | Emblem | check | 0 / 1 | 0 |
 | `t3dClipSpeed` | Clip speed | range | 0 – 3 (step 0.05) | 1 |
-| `chReal` | Real human (`models/human.glb`: MakeHuman CC0 mesh, skin normal/roughness maps, eye clearcoat, 53-bone rig, idle/walk/run/fly clips) — 1 = human (default), 0 = primitive robot | check | 0 / 1 | 1 |
+| `chReal` | Real human (`models/human.glb`: MakeHuman CC0 mesh, skin normal/roughness maps, cloth roughness map, eye clearcoat, 53-bone rig, idle/walk/run/fly clips) — 1 = human (default), 0 = primitive robot | check | 0 / 1 | 1 |
 | `t3dRefl` | Floor reflection — planar three.js Reflector on the dais top, alpha-blended over the stone (wet-stone mirror) | range | 0 – 1 (step 0.01) | 0.55 |
 | `t3dReflRes` | Reflection resolution (render-target size; 256 is the software-GL-safe default) | select | 256 / 512 / 1024 | 256 |
 | `t3dEnv` | Environment reflections — scales `envMapIntensity` on stone, bronze, ground, gold, suit and every human material | range | 0 – 3 (step 0.01) | 1 |
@@ -724,17 +727,18 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
   3 Venom, 4 Iron Armour); `exportFrames()` defaults to JPEG, not PNG; `renderAt(t)` does
   seek the media; the `setFx` key list is now complete (176 keys, 27 keyable).
 - **v32.0**: the three.js character is a **real human** by default (`fx.chReal` = 1): `models/human.glb` — MakeHuman
-  CC0 hm08 base mesh with skin, eyes, brows, lashes, teeth, short hair, shirt, jeans and shoes (9 textures, ~3.8 MB),
+  CC0 hm08 base mesh with skin, eyes, brows, lashes, teeth, short hair, shirt, jeans and shoes (9 textures, 3.8 MB then, 5.1 MB with the v33.0 detail maps),
   a 53-bone MakeHuman game_engine skeleton with MPFB weights, and four clips `idle`, `walk`, `run`, `fly` that follow
   `t3dAnim` (0/1/2/3) with a 0.28 s crossfade. `chReal` = 0 brings the old primitive robot back. `state().human`
-  reports `{on, ready, clips}`. 177 fx keys, 28 keyable.
+  reports `{on, want, ready, ragdoll, clips}`. 177 fx keys, 28 keyable.
 - **v33.0** — realism and physics pass. (1) **Reflections**: a three.js `Reflector` plane 1 mm above the dais
   top (alpha-blended over the stone by `t3dRefl`, custom shader uniform `uStrength`), `t3dReflRes` render-target
   size, `t3dWet` lowering the stone roughness, `t3dEnv` scaling `envMapIntensity` on the stone, bronze, ground,
   gold, suit and human materials, and a cool fill light. Materials upgraded: bronze → `MeshPhysicalMaterial`
   with clearcoat, gold/suit clearcoat raised, stone/ground glossier so the braziers reflect. (2) **Human detail**:
   `models/human.glb` (now 5.1 MB) carries a skin normal map, skin roughness map, cloth roughness map and a
-  `KHR_materials_clearcoat` eye cornea; the loader sets per-material `envMapIntensity`/`normalScale`. (3) **Physics**:
+  `KHR_materials_clearcoat` eye cornea; the loader sets per-material `envMapIntensity`/`normalScale`; a soft
+  contact-shadow decal grounds the feet on the mirror; defaults `t3dRefl` 0.42, `t3dEnv` 0.9. (3) **Physics**:
   `chRagdoll` turns the human into a cannon-es ragdoll (15 bodies, 14 cone-twist joints, a static plane at the dais
   top y = 0.22, pelvis-driven); API `CGI.ragdoll(on)`, `CGI.ragdollBlast(x, y, z, power)`, `CGI.ragdollInfo()`;
   `state().human.ragdoll` reports it. (4) Fixes: the human clip pose is now a pure function of `t`
