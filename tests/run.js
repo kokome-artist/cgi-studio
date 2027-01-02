@@ -93,7 +93,7 @@ function readExpectations() {
 }
 
 // fx keys added in v34 and their expected default (also the initial current value)
-const NEW_FX = { t3dShadows: 1, t3dFog: 0.016, t3dVol: 0.5, t3dMoon: 1, t3dGrid: 0 };
+const NEW_FX = { t3dShadows: 1, t3dFog: 0.012, t3dVol: 0.5, t3dMoon: 1, t3dGrid: 0 };
 // human.glb clips that must be wired up
 const HUMAN_CLIPS = ['idle', 'walk', 'run', 'fly'];
 const PHYSICS_RESET_N = 6;
