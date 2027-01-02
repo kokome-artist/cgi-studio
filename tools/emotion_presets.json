@@ -944,5 +944,69 @@
     "mix": 0.08
    }
   }
+ ],
+ "anchor": [
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -18,
+    "ratio": 3,
+    "attack": 6,
+    "release": 120
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 80,
+    "hi": 12000
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 3,
+    "amount": 0.1
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.22,
+    "mix": 0.035
+   }
+  }
+ ],
+ "anchor_hype": [
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -16,
+    "ratio": 4,
+    "attack": 5,
+    "release": 110
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 4,
+    "amount": 0.18
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 90,
+    "hi": 12000
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.28,
+    "mix": 0.045
+   }
+  }
  ]
 }

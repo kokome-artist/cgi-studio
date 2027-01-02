@@ -232,9 +232,68 @@ def draw_sticker(frame, text, pop=1.0):
     d.text((x0 + pad_x, y0 + pad_y - size * 0.12), text, font=f, fill=(12, 12, 14))
 
 
+
+
+_photo_cache = {}
+
+
+def _load_photo(path, want_w=1400):
+    key = (path, want_w)
+    if key in _photo_cache:
+        return _photo_cache[key]
+    im = Image.open(path).convert("RGB")
+    if im.width < want_w:
+        im = im.resize((want_w, int(im.height * want_w / im.width)), Image.LANCZOS)
+    _photo_cache[key] = im
+    return im
+
+
+def draw_footage(photo_path, t_local, dur, headline, source, tag, beat_no, progress):
+    """The 900 px band with the real reference photo: a slow Ken Burns push and a lower third."""
+    img = card_background().copy()
+    if photo_path and os.path.exists(photo_path):
+        im = _load_photo(photo_path)
+        u = min(1.0, max(0.0, t_local / max(1e-3, dur)))
+        zoom = 1.10 - 0.08 * u                       # 1.10 -> 1.02
+        cw = int(im.width / zoom)
+        ch = int(im.height / zoom)
+        cx = (im.width - cw) // 2 + int((u - 0.5) * cw * 0.04)
+        cy = (im.height - ch) // 2 - int((u - 0.5) * ch * 0.03)
+        cx = max(0, min(im.width - cw, cx))
+        cy = max(0, min(im.height - ch, cy))
+        crop = im.crop((cx, cy, cx + cw, cy + ch)).resize((W, CARD_H), Image.LANCZOS)
+        img.paste(crop, (0, 0))
+        # darken the top and bottom so the text stays readable
+        ov = Image.new("RGBA", (W, CARD_H), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov)
+        for y in range(0, 150):
+            od.line([(0, y), (W, y)], fill=(6, 8, 12, int(150 * (1 - y / 150))))
+        for y in range(CARD_H - 300, CARD_H):
+            k = (y - (CARD_H - 300)) / 300
+            od.line([(0, y), (W, y)], fill=(6, 8, 12, int(215 * k)))
+        img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
+    d = ImageDraw.Draw(img, "RGBA")
+    f = _font(FONT_BOLD, 40)
+    tw = int(d.textlength(tag, font=f))
+    d.rounded_rectangle([60, 58, 60 + tw + 56, 126], 16, fill=(226, 54, 54))
+    d.text((88, 68), tag, font=f, fill=(255, 255, 255))
+    d.text((W - 210, 62), "%02d" % beat_no, font=_font(FONT_BOLD, 44), fill=(240, 242, 248))
+    hf = _font(FONT_BOLD, 46)
+    lines = wrap(d, headline, hf, W - 120)[:2]
+    y = CARD_H - 150 - 52 * len(lines)
+    for ln in lines:
+        d.text((60, y), ln, font=hf, fill=(245, 247, 252))
+        y += 52
+    d.line([(60, CARD_H - 96), (60 + int(560 * progress), CARD_H - 96)], fill=RED, width=8)
+    d.text((60, CARD_H - 72), source, font=_font(FONT_REG, 26), fill=(178, 186, 202))
+    d.text((W - 330, CARD_H - 72), "Photo: Wikimedia Commons", font=_font(FONT_REG, 22),
+           fill=(150, 158, 176))
+    return img
+
+
 # ---------------------------------------------------------------- render
 def render(plan, audio, out, ass_file=None, fps=30, title=None, source=None, tag=None,
-           captions=None):
+           captions=None, photos=None):
     x = load_wav(audio)
     env = envelope(x, fps)
     total = len(x) / SR
@@ -265,7 +324,12 @@ def render(plan, audio, out, ass_file=None, fps=30, title=None, source=None, tag
         prog = min(1.0, max(0.0, (t - beats[0]["start"]) / max(1e-3, beats[-1]["end"])))
         blink = 1.0 if (t % 3.7) < 0.12 else 0.0
         host = draw_host(float(env[i]) if i < len(env) else 0.0, blink, t)
-        card = draw_card(title, source, tag, prog, t, b["i"] + 1)
+        photo = (photos or {}).get(b["i"])
+        if photo:
+            card = draw_footage(photo, t - b["start"], b["seconds"], title, source, tag,
+                                b["i"] + 1, prog)
+        else:
+            card = draw_card(title, source, tag, prog, t, b["i"] + 1)
         frame = Image.new("RGB", (W, H))
         frame.paste(host, (0, 0))
         frame.paste(card, (0, HOST_H))
