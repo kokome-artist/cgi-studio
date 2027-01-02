@@ -1,6 +1,6 @@
 # AI Agent Playbook — CGI Studio v34.0
 
-Practical playbook for an AI agent that has just cloned this repo. `AGENTS.md` is the authoritative reference (220 fx keys, 87 methods, 67 keyable params, 21 SFX generators); this file is the *working method*. Every name and key below comes from `AGENTS.md` — do not invent any.
+Practical playbook for an AI agent that has just cloned this repo. `AGENTS.md` is the authoritative reference (230 fx keys, 89 methods, 77 keyable params, 21 SFX generators); this file is the *working method*. Every name and key below comes from `AGENTS.md` — do not invent any.
 
 ## 0. What this repo is
 
@@ -57,7 +57,7 @@ Walk these in order and stop when the frame reads well:
 - **Human clips** — `t3dAnim` 0 idle · 1 walk · 2 run · 3 fly; speed `t3dClipSpeed` (0–3).
 - **Character tuning** — `charOn`, `charRotY`, `charRotX`, `charScale`, `charX`, `charY`, `charPose`, `charElbow`, `charStride`, `charWeapon` (1 mace, 2 staff), `charAura`, `charShadow`, `charProps`, `charColor`. `CGI.charPreset(i)` is **0-based** (1 Hero, 2 Spider-Man, 3 Venom, 4 Iron Armour; 0 = Custom returns `false`).
 - **Keyframes, not one ramp** — `CGI.setKey(key, t, value, ease)` with `ease` = `linear` | `ease` | `hold`; two-key shortcut `CGI.setRamp(key, on, toValue)` spans 0 → duration; read with `CGI.getKeys()`, drop with `CGI.clearKeys(key)` (all with no argument).
-- The 3D orbit, light, height, animation mode, colours, opacity, reflection, environment and wet gloss are keyable; the 67 keyable params are `CGI.describe().keyable`. `renderThree()` reads the **effective** (keyframed) fx, so what you key is what renders.
+- The 3D orbit, light, height, animation mode, colours, opacity, reflection, environment and wet gloss are keyable; the 77 keyable params are `CGI.describe().keyable`. `renderThree()` reads the **effective** (keyframed) fx, so what you key is what renders.
 
 ```js
 CGI.setKey('t3dYaw', 0, 0.6);   CGI.setKey('t3dYaw', 6, 2.2, 'ease');

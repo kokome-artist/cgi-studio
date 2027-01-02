@@ -2,7 +2,7 @@
 
 CGI Studio is a plain page with a scripting surface on `window.CGI`. Any browser agent
 (Playwright, Puppeteer, an MCP browser tool, a human in devtools) can operate it.
-This document covers **v37.1** (the page stamps `v37.1 · 2027-01-02`; `CGI.version` and
+This document covers **v38.0** (the page stamps `v38.0 · 2027-01-02`; `CGI.version` and
 `CGI.state().version` both read `35.0`).
 
 ## Load it
@@ -14,7 +14,7 @@ await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///
 ## Typical recipe
 
 ```js
-// 0. ask the page what it can do (221 fx keys, 87 methods, 68 keyable params, 21 SFX generators)
+// 0. ask the page what it can do (230 fx keys, 89 methods, 77 keyable params, 21 SFX generators)
 const d = await page.evaluate(() => CGI.describe());
 
 // 1. bring in media (URL or File) — the promise resolves once the clip is really loaded
@@ -71,7 +71,7 @@ await page.evaluate(() => CGI.freeze(false));   // hand the loop back
 
 ## The API, grouped by purpose
 
-All 87 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
+All 89 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
 
 **Introspection, state and timing**
 - `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 189 entries of `{key, type, group, min, max, step, options, default, current}`.
@@ -726,6 +726,10 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
   `exportCharacter`/`makerExport` do not.
 - `renderAt` leaves the renderer frozen — always `await` it and call `freeze(false)` before
   returning to live playback.
+
+## v38.0 — wave 3 (sky, fog, spray, AO, SSR, AA, speed lines)
+
+New fx keys (9): `aa` (supersampling 0..1), `ssao` (screen-space ambient occlusion), `ssr` (reflection probe env for cars/wet road), `fxSpray` (water spray + puddle ripples, default 1), `vfog`, `vfogHeight` (volumetric ground fog), `speedlines`, `impactFrame`, `t3dHaze` (sun-aware aerial perspective, default 0.5). New methods: `CGI.ssaoInfo()`, `CGI.probeInfo()`. `flare` now follows the sun. Street props: manholes, drains, fire escapes, meters, cones, bus stop.
 
 ## v37.0 — realism pass (merged from 20 tested patches)
 

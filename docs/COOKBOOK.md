@@ -1,7 +1,7 @@
 # CGI Studio cookbook — copy-paste recipes
 
 Recipes for driving `window.CGI` from an AI agent (Playwright / Puppeteer / MCP browser). Every key and
-method below is from `AGENTS.md` (CGI Studio **v37.0** — 220 fx keys, 87 methods, 67 keyable params,
+method below is from `AGENTS.md` (CGI Studio **v38.0** — 230 fx keys, 89 methods, 77 keyable params,
 21 SFX generators). When in doubt, ask the page: `CGI.describe()`.
 Load the page first: `await page.goto('https://kokome-artist.github.io/cgi-studio/');`
 

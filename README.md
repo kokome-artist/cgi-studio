@@ -20,7 +20,7 @@ Five steps. Commands are examples — adapt paths to your checkout.
    A local server is the safe choice: `file://` blocks `models/*.glb` fetches in most browsers.
    In a headless browser, `page.goto('http://localhost:8000/index.html')` and allow downloads
    so exports land in the download folder.
-2. **Read `AGENTS.md`.** That is the contract: the 87 methods, the **220** `setFx` keys with
+2. **Read `AGENTS.md`.** That is the contract: the 89 methods, the **230** `setFx` keys with
    their ranges and defaults, the **35** keyable parameters, the 21 SFX generators, the async
    semantics (`renderAt`, `loadMedia`, `exportVideo` are Promises) and the limits worth knowing.
    `CGI.describe()` returns the same schema at runtime — trust it over any doc on disagreement.
@@ -34,7 +34,7 @@ Five steps. Commands are examples — adapt paths to your checkout.
    run it again. That edit-run loop is the workflow.
 5. **Make your video.** Build your own scene from the recipes:
    ```js
-   const d = await page.evaluate(() => CGI.describe());          // 220 fx keys, 87 methods
+   const d = await page.evaluate(() => CGI.describe());          // 230 fx keys, 89 methods
    await page.evaluate(() => CGI.setFx({ t3dOn: 1, t3dRefl: 0.6, t3dWet: 0.7, bloom: 0.4 }));
    await page.evaluate(() => { CGI.setKey('t3dYaw', 0, 0.4); CGI.setKey('t3dYaw', 6, 1.9, 'ease'); });
    await page.evaluate(() => CGI.sfxAdd('metalClash', 1.5, { gain: -3, pan: 0.2 }));
@@ -110,7 +110,7 @@ is corrected rather than rejected, so read the `errors` array.
 | `index.html` | The entire editor and the `window.CGI` API. Read it when a doc is silent — it is the source of truth. |
 | `models/human.glb` | MakeHuman CC0 human, 53-bone rig, idle/walk/run/fly clips, skin and cloth detail maps. |
 | `models/RobotExpressive.glb` | CC0 demo robot from the three.js examples; the default glTF clip demo. |
-| `AGENTS.md` | The API contract: 87 methods, 220 fx keys with ranges and defaults, 67 keyable params, 21 SFX generators, async semantics, limits. |
+| `AGENTS.md` | The API contract: 89 methods, 230 fx keys with ranges and defaults, 77 keyable params, 21 SFX generators, async semantics, limits. |
 | `SKILL.md` | The task-level skill: how to go from a request to a finished video, in the order a shot is built. |
 | `docs/AI_PLAYBOOK.md` | The agent playbook — shot planning, camera blocking, beat timing, scoring, delivery. |
 | `docs/COOKBOOK.md` | Finished, copyable shot recipes with the exact `setFx` / `setKey` / `sfxAdd` calls. |

@@ -1,8 +1,8 @@
 # Making a realistic 3D-style video with CGI Studio
 
-A recipe for an agent (or a person) driving this editor end to end, for CGI Studio v35.0.
+A recipe for an agent (or a person) driving this editor end to end, for CGI Studio v38.0.
 
-Start with `CGI.describe()` — it returns the live schema (`fx`: 189 keys with type, range
+Start with `CGI.describe()` — it returns the live schema (`fx`: 230 keys with type, range
 and default; `methods`: 83; `keyable`: 37; `sfx`: 21 generators with their parameters).
 Everything below is a shortcut through that list.
 

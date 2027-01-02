@@ -46,7 +46,7 @@ prototyped as a v37 patch · **roadmap** = not yet (extend it, see `AGENTS_GUIDE
 | Technique | What it does | In CGI Studio | Status |
 | --- | --- | --- | --- |
 | Subdivision surfaces | Smooths low-poly meshes into rounded shapes | Boulders `IcosahedronGeometry(…, 2)` + welded displacement; LatheGeometry bowls | shipped |
-| Ray tracing | True traced reflections/refractions/GI | Not possible in WebGL here — use planar reflections + env map instead | roadmap |
+| Ray tracing | True traced reflections/refractions/GI | Not possible in WebGL here — use planar reflections + env map instead | partial |
 | Procedural terrain | Noise-shaped ground, hills, park | Street is flat; far skyline boxes + fog hide the edge | shipped |
 | Atmospheric scattering | Physical sky (Rayleigh/Mie), sun glow, horizon haze | Sky dome canvas (`skyDay`); fog colour matches | shipped |
 | Volumetric clouds | Depth-aware clouds, silver lining | Cloud ellipses on the sky canvas; `skyDayTex` | shipped |
@@ -56,7 +56,7 @@ prototyped as a v37 patch · **roadmap** = not yet (extend it, see `AGENTS_GUIDE
 | Bounced light | Light bouncing off the ground into shadows | Hemisphere light + env map (`t3dEnv`) + fill light | shipped |
 | Bump map | Micro-surface relief without geometry | Normal maps on the human (skin/cloth); road/facade normal maps | shipped |
 | Reflections | Mirror-like surfaces | Arena wet-stone dais: `t3dRefl`, `t3dWet`, `t3dReflMode` (0 blend, 1 fresnel), `t3dReflRes` | shipped |
-| Water spray | Splashes, spray, puddles | Not yet — puddle mask + spray particles | roadmap |
+| Water spray | Splashes, spray, puddles | Not yet — puddle mask + spray particles | shipped |
 | Haze | Aerial perspective, depth cue | `t3dFog` (FogExp2; density scaled ×0.25 in the city), fog colour per world | shipped |
 | Lofting | Sweeping a profile along a path (car bodies, tapered shapes) | LatheGeometry bowl; tapered cape (vertex-built); most props are boxes/cylinders | shipped |
 | Clearcoat | Thin glossy coat (car paint, eyes, wet surfaces) | Eye clearcoat 1.0 on the human; cars are plain standard material | shipped |
@@ -112,7 +112,11 @@ prototyped as a v37 patch · **roadmap** = not yet (extend it, see `AGENTS_GUIDE
 
 All of the v37 wave-1 and wave-2 patches are merged into `index.html` (v37.0): atmospheric sky, clouds (`t3dClouds`), terrain (`t3dTerrain`), PBR + normal maps, wet-road reflections (`t3dWet`), contact shadows, debris particles (`fxDebris`), depth of field (`dof`, `dofFocus`), motion blur (`mblur`), god rays (`godrays`), instancing, subdivision, lofted cars, clearcoat, emissive bloom, bounced light + daylight IBL, soft shadows (`t3dShadowSoft`), fight poses (`ch2Pose`, `ch3Pose`), body kit, daylight LUT (`lutStrength`).
 
-## 6. When the client asks for something the editor doesn't have yet
+## 6. Wave 3 — v38.0
+
+Added: volumetric fog (`vfog`, `vfogHeight`), water spray + puddle ripples (`fxSpray`), screen-space AO (`ssao`), reflection probe (`ssr`), supersampling (`aa`), speed lines / impact frame (`speedlines`, `impactFrame`), sun flare, sun-aware haze (`t3dHaze`), street props, cape cloth (`cloth`).
+
+## 7. When the client asks for something the editor doesn't have yet
 
 The v37 realism wave is prototyping the gaps above (sky scattering, volumetric clouds, road planar
 reflections, PBR + normal maps, contact shadows, debris particles, motion blur, depth of field,

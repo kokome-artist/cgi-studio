@@ -79,7 +79,7 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v37.1 · 2027-01-02</div>
+<div id="stamp">v38.0 · 2027-01-02</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <!-- v36: procedural hero textures (canvas generators, no external images) -->
@@ -1441,7 +1441,7 @@
 (() => {
 "use strict";
 
-const VERSION = '37.1';
+const VERSION = '38.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -1497,11 +1497,13 @@ const fx = {
   layerOrder:0,
   speed:1, ca:0, distort:0, xDissolve:0.6,
   sharpen:0, halation:0, streak:0, rays:0, godrays:0, trail:0,
-  dof:0, dofFocus:0.54, mblur:0,
+  aa:0,                                  // v38: supersample factor for the three.js scene = 1 + aa
+  speedlines:0, impactFrame:0,
+  dof:0, dofFocus:0.54, mblur:0, ssao:0,
   sfxOn:1, sfxMaster:0, sfxClip:0.8,
   mkShape:0, mkX:0, mkY:0.5, mkZ:0, mkSize:0.6, mkColor:'#c8402f',
-  t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5, t3dRefl:0.45, t3dReflRes:256, t3dReflMode:0, t3dEnv:0.9, t3dWet:0.45, t3dShadows:1, t3dShadowSoft:0.5, t3dFog:0.016, t3dVol:0.5, t3dMoon:1, t3dQuality:1, t3dWorld:0, t3dSun:1, t3dClouds:0, t3dTerrain:1,
-  chReal:1, chRagdoll:0, t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:0, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1, t3dShake:0, ch2On:0, ch2X:2.4, ch2Y:0, ch2Z:-1.4, ch2Yaw:-1.2, ch2Anim:0, ch2Pose:0, ch2Scale:1, ch3On:0, ch3X:-2.6, ch3Y:0, ch3Z:1.6, ch3Yaw:1.2, ch3Anim:0, ch3Pose:0, ch3Scale:1, fxHeat:0, fxShock:0, fxFlash:0, fxTrail:0, fxDebris:0, cloth:1,
+  t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5, t3dRefl:0.45, t3dReflRes:256, t3dReflMode:0, t3dEnv:0.9, t3dWet:0.45, ssr:0, t3dShadows:1, t3dShadowSoft:0.5, t3dFog:0.016, t3dVol:0.5, t3dMoon:1, t3dQuality:1, t3dWorld:0, t3dSun:1, t3dClouds:0, t3dTerrain:1, t3dHaze:0.5,
+  chReal:1, chRagdoll:0, t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:0, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1, t3dShake:0, ch2On:0, ch2X:2.4, ch2Y:0, ch2Z:-1.4, ch2Yaw:-1.2, ch2Anim:0, ch2Pose:0, ch2Scale:1, ch3On:0, ch3X:-2.6, ch3Y:0, ch3Z:1.6, ch3Yaw:1.2, ch3Anim:0, ch3Pose:0, ch3Scale:1, fxHeat:0, fxShock:0, fxFlash:0, fxTrail:0, fxDebris:0, fxSpray:1, vfog:0, vfogHeight:0.5, cloth:1,
   physOn:1, physGravity:9.82, physRestitution:0.35, physChar:1,
   paintOn:0, paintOpacity:1, paintBrush:22, paintColor:'#ffffff', paintErase:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
@@ -1517,6 +1519,7 @@ const KF_DEFS = [
   {k:'mblur', label:'Motion blur', min:0, max:1},
   {k:'dof', label:'Depth of field', min:0, max:1},
   {k:'dofFocus', label:'DOF focus', min:0, max:1},
+  {k:'ssao', label:'Ambient occlusion', min:0, max:1},
   {k:'glitch', label:'Glitch', min:0, max:1},
   {k:'vignette', label:'Vignette', min:0, max:1},
   {k:'textY', label:'Text height', min:0.1, max:0.95},
@@ -1528,10 +1531,13 @@ const KF_DEFS = [
   {k:'maskX', label:'Mask X', min:0, max:1},
   {k:'maskFeather', label:'Mask feather', min:0, max:1},
   {k:'sharpen', label:'Sharpen', min:0, max:1},
+  {k:'aa', label:'Anti-alias', min:0, max:1},
   {k:'halation', label:'Halation', min:0, max:1},
   {k:'streak', label:'Anamorphic streak', min:0, max:1},
   {k:'rays', label:'Light rays', min:0, max:1},
   {k:'godrays', label:'God rays (sun shafts)', min:0, max:1},
+  {k:'speedlines', label:'Speed lines', min:0, max:1},
+  {k:'impactFrame', label:'Impact frame', min:0, max:1},
   {k:'trail', label:'Motion trail', min:0, max:0.95},
   {k:'t3dYaw', label:'3D orbit yaw', min:-3.14, max:3.14},
   {k:'t3dPitch', label:'3D orbit pitch', min:-0.2, max:1.2},
@@ -1545,6 +1551,7 @@ const KF_DEFS = [
   {k:'t3dReflMode', label:'Mirror mode', min:0, max:1},
   {k:'t3dEnv', label:'Environment reflections', min:0, max:3},
   {k:'t3dWet', label:'Wet floor gloss', min:0, max:1},
+  {k:'ssr', label:'SSR reflections (probe)', min:0, max:1},
   {k:'t3dShadows', label:'Shadows', min:0, max:1},
   {k:'t3dShadowSoft', label:'Shadow softness', min:0, max:1},
   {k:'t3dFog', label:'Fog density', min:0, max:0.06},
@@ -1556,9 +1563,11 @@ const KF_DEFS = [
   {k:'t3dSun', label:'Sun strength', min:0, max:3},
   {k:'t3dClouds', label:'Clouds (day sky)', min:0, max:1},
   {k:'t3dTerrain', label:'Terrain (0 flat, 1 hills)', min:0, max:1},
+  {k:'t3dHaze', label:'Haze / aerial perspective', min:0, max:1},
   {k:'ch2On', label:'Hero 2 (Superman)', min:0, max:1}, {k:'ch2X', label:'Hero 2 X', min:-30, max:30}, {k:'ch2Y', label:'Hero 2 Y', min:-1, max:12}, {k:'ch2Z', label:'Hero 2 Z', min:-30, max:30}, {k:'ch2Yaw', label:'Hero 2 yaw', min:-6.3, max:6.3}, {k:'ch2Anim', label:'Hero 2 clip', min:0, max:3}, {k:'ch2Pose', label:'Hero 2 fight pose', min:0, max:6}, {k:'ch2Scale', label:'Hero 2 scale', min:0.5, max:2}, {k:'cloth', label:'Cape cloth', min:0, max:1},
   {k:'ch3On', label:'Hero 3 (Hulk)', min:0, max:1}, {k:'ch3X', label:'Hero 3 X', min:-30, max:30}, {k:'ch3Y', label:'Hero 3 Y', min:-1, max:12}, {k:'ch3Z', label:'Hero 3 Z', min:-30, max:30}, {k:'ch3Yaw', label:'Hero 3 yaw', min:-6.3, max:6.3}, {k:'ch3Anim', label:'Hero 3 clip', min:0, max:3}, {k:'ch3Pose', label:'Hero 3 fight pose', min:0, max:6}, {k:'ch3Scale', label:'Hero 3 scale', min:0.5, max:2},
-  {k:'fxHeat', label:'Heat vision', min:0, max:1}, {k:'fxShock', label:'Shockwave', min:0, max:1}, {k:'fxFlash', label:'Impact flash', min:0, max:1}, {k:'fxTrail', label:'Flight trail', min:0, max:1}, {k:'fxDebris', label:'Impact debris', min:0, max:1},
+  {k:'fxHeat', label:'Heat vision', min:0, max:1}, {k:'fxShock', label:'Shockwave', min:0, max:1}, {k:'fxFlash', label:'Impact flash', min:0, max:1}, {k:'fxTrail', label:'Flight trail', min:0, max:1}, {k:'fxDebris', label:'Impact debris', min:0, max:1}, {k:'fxSpray', label:'Water spray', min:0, max:1},
+  {k:'vfog', label:'Volumetric ground fog', min:0, max:1}, {k:'vfogHeight', label:'Fog height (0 low, 1 tall)', min:0, max:1},
 ];
 const KF_BY_KEY = {};
 KF_DEFS.forEach(d => { KF_BY_KEY[d.k] = d; });
@@ -1659,12 +1668,16 @@ const CONTROLS = [
     {k:'mblur', label:'Motion blur', type:'range', min:0, max:1, step:0.01},
     {k:'dof', label:'Depth of field', type:'range', min:0, max:1, step:0.01},
     {k:'dofFocus', label:'DOF focus (0 = near, 1 = far)', type:'range', min:0, max:1, step:0.005},
+    {k:'ssao', label:'Ambient occlusion (SSAO)', type:'range', min:0, max:1, step:0.01},
     {k:'bloom', label:'Bloom', type:'range', min:0, max:1.5, step:0.01},
     {k:'halation', label:'Halation (film glow)', type:'range', min:0, max:1, step:0.01},
     {k:'streak', label:'Anamorphic streak', type:'range', min:0, max:1, step:0.01},
     {k:'rays', label:'Light rays', type:'range', min:0, max:1, step:0.01},
     {k:'godrays', label:'God rays (sun shafts)', type:'range', min:0, max:1, step:0.01},
+    {k:'speedlines', label:'Speed lines (manga)', type:'range', min:0, max:1, step:0.01},
+    {k:'impactFrame', label:'Impact frame (flash / invert)', type:'range', min:0, max:1, step:0.01},
     {k:'sharpen', label:'Sharpen', type:'range', min:0, max:1, step:0.01},
+    {k:'aa', label:'Anti-alias (supersample)', type:'range', min:0, max:1, step:0.05},
     {k:'trail', label:'Motion trail', type:'range', min:0, max:0.95, step:0.01},
     {k:'edge', label:'Outline', type:'range', min:0, max:2, step:0.01},
     {k:'pixelate', label:'Pixelate', type:'range', min:0, max:40, step:1},
@@ -1734,9 +1747,11 @@ const CONTROLS = [
     {k:'t3dSun', label:'Sun strength', type:'range', min:0, max:3, step:0.05},
     {k:'t3dClouds', label:'Clouds (day sky)', type:'range', min:0, max:1, step:0.01},
     {k:'t3dTerrain', label:'Terrain (hills, park, tree line)', type:'range', min:0, max:1, step:0.01},
+    {k:'t3dHaze', label:'Haze / aerial perspective (day)', type:'range', min:0, max:1, step:0.01},
     {k:'ch2On', label:'Hero 2 · Superman', type:'check'}, {k:'ch2X', label:'Superman X', type:'range', min:-20, max:20, step:0.05}, {k:'ch2Y', label:'Superman Y', type:'range', min:0, max:8, step:0.05}, {k:'ch2Z', label:'Superman Z', type:'range', min:-20, max:20, step:0.05}, {k:'ch2Yaw', label:'Superman yaw', type:'range', min:-3.14, max:3.14, step:0.01}, {k:'ch2Anim', label:'Superman clip', type:'select', options:[['0','idle'],['1','walk'],['2','run'],['3','fly']]}, {k:'ch2Pose', label:'Superman fight pose', type:'select', options:[['0','none'],['1','punch'],['2','guard'],['3','roar'],['4','fly-forward'],['5','grab'],['6','hit-recoil']]}, {k:'ch2Scale', label:'Superman scale', type:'range', min:0.6, max:1.8, step:0.01}, {k:'cloth', label:'Cape cloth', type:'range', min:0, max:1, step:0.01},
     {k:'ch3On', label:'Hero 3 · Hulk', type:'check'}, {k:'ch3X', label:'Hulk X', type:'range', min:-20, max:20, step:0.05}, {k:'ch3Y', label:'Hulk Y', type:'range', min:0, max:8, step:0.05}, {k:'ch3Z', label:'Hulk Z', type:'range', min:-20, max:20, step:0.05}, {k:'ch3Yaw', label:'Hulk yaw', type:'range', min:-3.14, max:3.14, step:0.01}, {k:'ch3Anim', label:'Hulk clip', type:'select', options:[['0','idle'],['1','walk'],['2','run'],['3','fly']]}, {k:'ch3Pose', label:'Hulk fight pose', type:'select', options:[['0','none'],['1','punch'],['2','guard'],['3','roar'],['4','fly-forward'],['5','grab'],['6','hit-recoil']]}, {k:'ch3Scale', label:'Hulk scale', type:'range', min:0.6, max:2.2, step:0.01},
-    {k:'fxHeat', label:'Heat vision', type:'range', min:0, max:1, step:0.01}, {k:'fxShock', label:'Shockwave', type:'range', min:0, max:1, step:0.01}, {k:'fxFlash', label:'Impact flash', type:'range', min:0, max:1, step:0.01}, {k:'fxTrail', label:'Flight trail', type:'range', min:0, max:1, step:0.01}, {k:'fxDebris', label:'Impact debris', type:'range', min:0, max:1, step:0.01},
+    {k:'fxHeat', label:'Heat vision', type:'range', min:0, max:1, step:0.01}, {k:'fxShock', label:'Shockwave', type:'range', min:0, max:1, step:0.01}, {k:'fxFlash', label:'Impact flash', type:'range', min:0, max:1, step:0.01}, {k:'fxTrail', label:'Flight trail', type:'range', min:0, max:1, step:0.01}, {k:'fxDebris', label:'Impact debris', type:'range', min:0, max:1, step:0.01}, {k:'fxSpray', label:'Water spray', type:'range', min:0, max:1, step:0.01},
+    {k:'vfog', label:'Volumetric ground fog', type:'range', min:0, max:1, step:0.01}, {k:'vfogHeight', label:'Fog height (low mist - tall haze)', type:'range', min:0, max:1, step:0.01},
   ]}
 ];
 
@@ -1803,9 +1818,11 @@ CONTROLS.push({title:'3D Scene (three.js)', items:[
   {k:'t3dReflMode', label:'Mirror mode (0 blend, 1 wet fresnel)', type:'select', options:[['0','alpha blend'],['1','wet fresnel']]},
   {k:'t3dEnv', label:'Environment reflections', type:'range', min:0, max:3, step:0.01},
   {k:'t3dWet', label:'Wet floor gloss', type:'range', min:0, max:1, step:0.01},
+  {k:'ssr', label:'SSR reflections (street probe: cars, glass, wet road)', type:'range', min:0, max:1, step:0.01},
   {k:'t3dShadows', label:'Shadows (key + braziers)', type:'check'},
   {k:'t3dShadowSoft', label:'Daylight shadow softness (0 hard - 1 soft)', type:'range', min:0, max:1, step:0.01},
   {k:'t3dFog', label:'Fog density', type:'range', min:0, max:0.06, step:0.002},
+  {k:'t3dHaze', label:'Haze / aerial perspective (day)', type:'range', min:0, max:1, step:0.01},
   {k:'t3dVol', label:'Light shafts', type:'range', min:0, max:1, step:0.01},
   {k:'t3dMoon', label:'Moon light', type:'range', min:0, max:2, step:0.01},
   {k:'t3dShake', label:'Handheld shake', type:'range', min:0, max:1, step:0.01},
@@ -3158,6 +3175,128 @@ function streakPass(d, W, H, amt){
   }
 }
 
+/* v38 — anime speed lines: radial manga streaks drawn from the frame edge in toward the centre.
+   Deterministic: every line's angle, inner radius, width and strength come from a hash of the
+   frame index (t * 30) and t, so a re-render of the same t is bit-identical and a moving t flickers
+   the way hand-drawn speed lines do. The inner radius starts 30..76 % of the corner distance out,
+   so the centre of the frame always stays clean.  amt = the `speedlines` key, 0..1. */
+function fxHash(a, b){
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+const SL_BINS = 4096;                                   // angular resolution of the per-angle line table
+const SL_TAU = Math.PI * 2;
+
+function speedlinesPass(d, W, H, amt, t){
+  const cx = W * 0.5, cy = H * 0.5;
+  const maxR = Math.hypot(cx, cy) || 1;
+  const frame = Math.round((+t || 0) * 30);
+  const tq = Math.round((+t || 0) * 1000);
+  const r0tab = new Float32Array(SL_BINS).fill(1e9);
+  const aTab  = new Float32Array(SL_BINS);
+  const N = Math.round(70 + amt * 80);                  // denser as the key rises
+  for (let i = 0; i < N; i++){
+    const h  = fxHash(frame * 2654435761 + i * 40503, tq + i * 7919);
+    const ang = (h / 4294967296) * SL_TAU;
+    const h2 = fxHash(h, 17 + i);
+    const hw = (0.7 + (h2 / 4294967296) * 2.4) / maxR;  // half width in angle → ~0.7..3.1 px at the corners
+    const r0 = maxR * (0.30 + ((h2 >>> 8) / 16777216) * 0.46);
+    const amp = 0.55 + ((h2 >>> 16) / 16777216) * 0.45;
+    const b0 = Math.floor(((ang - hw) / SL_TAU) * SL_BINS);
+    const b1 = Math.ceil(((ang + hw) / SL_TAU) * SL_BINS);
+    const mid = (b0 + b1) * 0.5, half = Math.max(0.5, (b1 - b0) * 0.5);
+    for (let b = b0; b <= b1; b++){
+      const bb = ((b % SL_BINS) + SL_BINS) % SL_BINS;
+      const edge = 1 - Math.min(1, Math.abs(b - mid) / half);          // soften across the streak's own width
+      const a = amp * (0.35 + 0.65 * edge);
+      if (a > aTab[bb]){ aTab[bb] = a; r0tab[bb] = Math.min(r0tab[bb], r0); }
+    }
+  }
+  const feather = maxR * 0.10;
+  for (let y = 0; y < H; y++){
+    const dy = y - cy;
+    for (let x = 0; x < W; x++){
+      const dx = x - cx;
+      const r = Math.hypot(dx, dy);
+      if (r < maxR * 0.29) continue;                                    // clean centre
+      let th = Math.atan2(dy, dx); if (th < 0) th += SL_TAU;
+      const bin = Math.min(SL_BINS - 1, (th / SL_TAU * SL_BINS) | 0);
+      const r0 = r0tab[bin];
+      if (r >= r0){
+        const a = aTab[bin] * amt * Math.min(1, (r - r0) / feather);
+        if (a > 0.002){
+          const i = (y * W + x) * 4;
+          d[i]   += (255 - d[i])   * a;
+          d[i+1] += (255 - d[i+1]) * a;
+          d[i+2] += (255 - d[i+2]) * a;
+        }
+      }
+    }
+  }
+}
+
+/* v38 — impact frame: a brief high-contrast, invert-ish punch with a white radial burst and an
+   ink-dark ring. Same hash-of-frame-index + t seeding as the speed lines.  amt = the `impactFrame` key. */
+function impactFramePass(d, W, H, amt, t){
+  const cx = W * 0.5, cy = H * 0.5;
+  const maxR = Math.hypot(cx, cy) || 1;
+  const frame = Math.round((+t || 0) * 30);
+  const tq = Math.round((+t || 0) * 1000);
+  // 1 — pull the frame toward its negative, then crush the contrast
+  const inv = amt * 0.55, con = 1 + amt * 2.2;
+  for (let i = 0; i < d.length; i += 4){
+    for (let c = 0; c < 3; c++){
+      let v = d[i + c];
+      v = v + (255 - v) * inv;
+      v = (v - 128) * con + 128;
+      d[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+  }
+  // 2 — white radial burst: spiky white core + dark ring
+  const aTab = new Float32Array(SL_BINS);
+  for (let i = 0; i < 44; i++){
+    const h  = fxHash(frame * 2654435761 + i * 2246822519, tq + i * 3266489917);
+    const ang = (h / 4294967296) * SL_TAU;
+    const h2 = fxHash(h, 91 + i);
+    const hw = (1.5 + (h2 / 4294967296) * 6) / maxR;
+    const amp = 0.35 + ((h2 >>> 8) / 16777216) * 0.65;
+    const b0 = Math.floor(((ang - hw) / SL_TAU) * SL_BINS);
+    const b1 = Math.ceil(((ang + hw) / SL_TAU) * SL_BINS);
+    const mid = (b0 + b1) * 0.5, half = Math.max(0.5, (b1 - b0) * 0.5);
+    for (let b = b0; b <= b1; b++){
+      const bb = ((b % SL_BINS) + SL_BINS) % SL_BINS;
+      const a = amp * (1 - Math.min(1, Math.abs(b - mid) / half));
+      if (a > aTab[bb]) aTab[bb] = a;
+    }
+  }
+  for (let y = 0; y < H; y++){
+    const dy = y - cy;
+    for (let x = 0; x < W; x++){
+      const dx = x - cx;
+      const r = Math.hypot(dx, dy) / maxR;
+      let th = Math.atan2(dy, dx); if (th < 0) th += SL_TAU;
+      const bin = Math.min(SL_BINS - 1, (th / SL_TAU * SL_BINS) | 0);
+      const core = Math.max(0, 1 - r / 0.55);
+      const c3 = core * core * core;
+      const spike = aTab[bin] * Math.max(0, 1 - r * 1.05);
+      const ring = Math.exp(-((r - 0.82) * (r - 0.82)) / 0.012);
+      let a = amt * (c3 * 1.25 + spike * 0.9);
+      if (a > 1) a = 1;
+      const dk = 1 - amt * ring * 0.65;
+      const i = (y * W + x) * 4;
+      d[i]   = (d[i]   + (255 - d[i])   * a) * dk;
+      d[i+1] = (d[i+1] + (255 - d[i+1]) * a) * dk;
+      d[i+2] = (d[i+2] + (255 - d[i+2]) * a) * dk;
+    }
+  }
+}
+
+/* v38 — the two Canvas2D-only passes above, grouped so the GPU (GL) path can run them too */
+function post2DPasses(d, W, H, t){
+  if (F.speedlines > 0.001) speedlinesPass(d, W, H, F.speedlines, t);
+  if (F.impactFrame > 0.001) impactFramePass(d, W, H, F.impactFrame, t);
+}
 /* v37 — screen-space crepuscular god rays: radial blur toward the sun's screen position,
    sampling a bright-pass copy of the frame (same maths as the uGod block in GL_FRAG) */
 function godraysPass(d, W, H, amt, sunX, sunY){
@@ -3410,7 +3549,7 @@ function vignettePass(d, W, H, amt){
 function applyFx(id, W, H, t){
   const d = id.data;
   const anyPixel = F.blur || F.bloom || F.edge || F.pixelate || F.glitch || F.sharpen || F.halation || F.ca || F.distort || (lut && F.lutOn) ||
-                   F.streak || F.rays || F.godrays || F.chromaOn || F.scanlines || F.grain || F.vignette ||
+                   F.streak || F.rays || F.godrays || F.speedlines || F.impactFrame || F.chromaOn || F.scanlines || F.grain || F.vignette ||
                    F.exposure || F.contrast || F.saturation || F.temperature ||
                    F.tint || F.gamma !== 1 || F.posterize || F.invert;
   if (!anyPixel) return;
@@ -3431,6 +3570,7 @@ function applyFx(id, W, H, t){
     const SUN = sunScreenUV();
     if (SUN && SUN.gain > 0) godraysPass(d, W, H, F.godrays * SUN.gain, SUN.u * W, (1 - SUN.v) * H);
   }
+  post2DPasses(d, W, H, t);                        // v38 speedlines + impactFrame
   if (F.sharpen > 0.001) sharpenPass(d, W, H, F.sharpen);
   if (F.edge > 0) edgePass(d, W, H, F.edge);
   if (F.chromaOn) chromaPass(d, W, H);
@@ -4695,6 +4835,161 @@ function loopSubdivide(THREE, geo, iters){
 async function initThree(){
   try {
     const THREE = await import('three');
+    // ==== v38: sun-aware aerial perspective ======================================================
+    // three runs <fog_fragment> AFTER <tonemapping_fragment> and <colorspace_fragment>, i.e. in
+    // display (sRGB) space. So the haze colour is produced by evaluating the *sky dome's own*
+    // radiance function on the view ray and pushing the result through the same ACES + sRGB steps
+    // the dome goes through. The fog tint is therefore exactly the colour the sky dome shows in
+    // that direction: the horizon haze band, its warm sun-azimuth lobe and the forward-scatter halo
+    // all come from the sky shader, not from a constant.
+    const CGI_SKY_GLSL = `
+      const float CGI_PI = 3.141592653589793;
+      vec3 cgiSkyRadiance(vec3 direction, vec3 sunDir, vec3 betaR, vec3 betaM, float sunE, float sunfade, float mieG,
+                          float exposure, float hazeAmt, float hazeFalloff, float hazeWarm, vec3 hazeColor, vec3 hazeSun,
+                          float sunGlow, float sunDisc, float veilAmt, float veilPow, vec3 veilColor){
+        vec3 up = vec3(0.0, 1.0, 0.0);
+        float zenithAngle = acos(max(0.0, dot(up, direction)));
+        float inverse = 1.0 / (cos(zenithAngle) + 0.15 * pow(93.885 - ((zenithAngle * 180.0) / CGI_PI), -1.253));
+        vec3 Fex = exp(-(betaR * (8.4E3 * inverse) + betaM * (1.25E3 * inverse)));
+        float cosTheta = dot(direction, sunDir);
+        vec3 betaRTheta = betaR * (0.05968310365946075 * (1.0 + pow(cosTheta * 0.5 + 0.5, 2.0)));
+        vec3 betaMTheta = betaM * (0.07957747154594767 * ((1.0 - mieG * mieG) / pow(1.0 - 2.0 * mieG * cosTheta + mieG * mieG, 1.5)));
+        vec3 ratio = (betaRTheta + betaMTheta) / (betaR + betaM + vec3(1e-9));
+        vec3 Lin = pow(sunE * ratio * (1.0 - Fex), vec3(1.5));
+        Lin *= mix(vec3(1.0), pow(sunE * ratio * Fex, vec3(0.5)), clamp(pow(1.0 - dot(up, sunDir), 5.0), 0.0, 1.0));
+        vec3 L0 = vec3(0.1) * Fex;
+        float sundisk = smoothstep(0.999956676946448443553574619906976478926848692873900859324, 0.999956676946448443553574619906976478926848692873900859324 + 0.00002, cosTheta);
+        L0 += (sunE * 19000.0 * sunDisc * Fex) * sundisk;
+        vec3 texColor = (Lin + L0) * 0.04 + vec3(0.0, 0.0003, 0.00075);
+        vec3 retColor = pow(texColor, vec3(1.0 / (1.2 + (1.2 * sunfade))));
+        // horizon haze: the sky dissolves into the haze tint at the horizon, warmed toward the sun azimuth
+        float elev = clamp(direction.y, 0.0, 1.0);
+        float band = pow(1.0 - elev, hazeFalloff);
+        vec2 flatDir = normalize(direction.xz + vec2(1e-5));
+        vec2 flatSun = normalize(sunDir.xz + vec2(1e-5));
+        float azim = pow(clamp(dot(flatDir, flatSun), 0.0, 1.0), 2.0);
+        vec3 hazeTint = mix(hazeColor, hazeSun, azim * hazeWarm);
+        retColor = mix(retColor, hazeTint, clamp(band * hazeAmt, 0.0, 1.0));
+        // v38 distance veil: a wider, bluer low-altitude band that the far skyline fogs into
+        retColor = mix(retColor, veilColor, clamp(pow(1.0 - elev, veilPow) * veilAmt, 0.0, 1.0));
+        // forward-scatter glow around the sun
+        float halo = pow(clamp(cosTheta, 0.0, 1.0), 9.0);
+        retColor += hazeSun * (halo * halo * 0.10 * sunGlow * (sunE / 440.0));
+        return retColor * exposure;
+      }`;
+    // Shared uniform values. Plain {x,y,z} objects: UniformsUtils.clone() copies a uniform *by
+    // reference* for these, so one write per frame reaches every fogged material in the scene.
+    const HZ = {
+      sunDir:    {x: -0.545, y: 0.741, z: 0.392},
+      betaR:     {x: 5.804542996261093E-6, y: 1.3562911419845635E-5, z: 3.0265902468824876E-5},
+      betaM:     {x: 1e-7, y: 1e-7, z: 1e-7},
+      hazeColor: {x: 0.43, y: 0.60, z: 0.81},
+      hazeSun:   {x: 1.00, y: 0.79, z: 0.57},
+      veilColor: {x: 0.35, y: 0.53, z: 0.84},
+      cloudCol:  {x: 1.00, y: 0.956, z: 0.888},   // linear 0xfffaf2, the cloud deck's lit colour
+      S1: {x: 441, y: 1, z: 0.82, w: 0.30},   // sunE | sunfade | mieDirectionalG | sky exposure
+      S2: {x: 1, y: 12, z: 0.45, w: 1},       // haze | hazeFalloff | hazeWarm | sunGlow
+      S3: {x: 0, y: 3.2, z: 0.95, w: 0},      // veilAmt | veilPow | toneMappingExposure
+      A:  {x: 0, y: 18, z: 0.028, w: 0.6},    // strength | far start (m) | far ramp (1/m) | near density gain
+      B:  {x: 0.85, y: 0.25, z: 0, w: 0}      // far amount | far blue mix | cloud cover (set per frame)
+    };
+    const HZ_UNI = {hzSunDir: {value: HZ.sunDir}, hzBetaR: {value: HZ.betaR}, hzBetaM: {value: HZ.betaM},
+      hzHazeColor: {value: HZ.hazeColor}, hzHazeSun: {value: HZ.hazeSun}, hzVeilColor: {value: HZ.veilColor}, hzCloudCol: {value: HZ.cloudCol},
+      hzS1: {value: HZ.S1}, hzS2: {value: HZ.S2}, hzS3: {value: HZ.S3}, hzA: {value: HZ.A}, hzB: {value: HZ.B}};
+    // Register on every fogged ShaderLib entry so every built-in material picks the uniforms up.
+    for (const k in THREE.ShaderLib){
+      const u = THREE.ShaderLib[k] && THREE.ShaderLib[k].uniforms;
+      if (u && u.fogColor) for (const h in HZ_UNI) if (!u[h]) u[h] = HZ_UNI[h];
+    }
+    // ---- fog chunks: sun-aware tint + distance-graded density ------------------------------
+    THREE.ShaderChunk.fog_pars_vertex = `
+#ifdef USE_FOG
+	varying float vFogDepth;
+	varying vec3 vFogViewPos;   // v38: view-space position, for the sun-aware, distance-graded haze
+#endif`;
+    THREE.ShaderChunk.fog_vertex = `
+#ifdef USE_FOG
+	vFogDepth = - mvPosition.z;
+	vFogViewPos = mvPosition.xyz;
+#endif`;
+    THREE.ShaderChunk.fog_pars_fragment = `
+#ifdef USE_FOG
+	uniform vec3 fogColor;
+	varying float vFogDepth;
+	varying vec3 vFogViewPos;
+	#ifdef FOG_EXP2
+		uniform float fogDensity;
+	#else
+		uniform float fogNear;
+		uniform float fogFar;
+	#endif
+	uniform vec3 hzSunDir; uniform vec3 hzBetaR; uniform vec3 hzBetaM;
+	uniform vec3 hzHazeColor; uniform vec3 hzHazeSun; uniform vec3 hzVeilColor; uniform vec3 hzCloudCol;
+	uniform vec4 hzS1; uniform vec4 hzS2; uniform vec4 hzS3; uniform vec4 hzA; uniform vec4 hzB;
+	${CGI_SKY_GLSL}
+	// the dome's ACES + sRGB steps, so the fog tint lands on the exact pixel colour the dome shows
+	vec3 hzToScreen(vec3 c, float ex){
+		c *= ex / 0.6;
+		const mat3 HZ_IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+		const mat3 HZ_OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+		c = HZ_IN * c;
+		vec3 a = c * (c + 0.0245786) - 0.000090537;
+		vec3 b = c * (0.983729 * c + 0.4329510) + 0.238081;
+		c = clamp(HZ_OUT * (a / b), 0.0, 1.0);
+		return mix(pow(c, vec3(0.41666)) * 1.055 - vec3(0.055), c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
+	}
+#endif`;
+    THREE.ShaderChunk.fog_fragment = `
+#ifdef USE_FOG
+	#ifdef FOG_EXP2
+		float hzBase = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+	#else
+		float hzBase = smoothstep( fogNear, fogFar, vFogDepth );
+	#endif
+	if ( hzA.x > 0.0005 ) {
+		float hzDist = length( vFogViewPos );
+		// world-space view ray: vFogViewPos is view space, so rotate it back with viewMatrix^T
+		vec3 hzDir = normalize( vec3( dot( viewMatrix[0].xyz, vFogViewPos ), dot( viewMatrix[1].xyz, vFogViewPos ), dot( viewMatrix[2].xyz, vFogViewPos ) ) + vec3( 1e-6 ) );
+		hzDir.y = abs( hzDir.y );   // rays below the horizon scatter the sky above it: mirror, so the far ground does not fog to the dark horizon band
+		float hzSk = pow( clamp( hzA.x, 0.0, 1.0 ), 0.65 );
+		float hzNear = ( 1.0 - exp( - fogDensity * hzA.w * fogDensity * hzA.w * hzDist * hzDist ) ) * hzSk;
+		float hzFar = hzB.x * ( 1.0 - exp( - pow( max( hzDist - hzA.y, 0.0 ) * hzA.z, 2.0 ) ) ) * hzSk;
+		if ( hzNear + hzFar > 0.001 ) {
+			vec3 hzTint = hzToScreen( cgiSkyRadiance( hzDir, hzSunDir, hzBetaR, hzBetaM, hzS1.x, hzS1.y, hzS1.z, hzS1.w,
+				hzS2.x, hzS2.y, hzS2.z, hzHazeColor, hzHazeSun, hzS2.w, 0.0, hzS3.x, hzS3.y, hzVeilColor ), hzS3.z );
+			// the cloud deck sits in front of the dome, so the sky a silhouette is seen against is the
+			// dome plus the deck; lift the tint by the same amount or the far rim reads as a dark cut-out
+			hzTint = mix( hzTint, hzToScreen( hzCloudCol, hzS3.z ), clamp( hzB.z * smoothstep( 0.0, 0.08, hzDir.y ), 0.0, 1.0 ) );
+			vec3 hzFarTint = mix( hzTint, hzToScreen( hzVeilColor * hzS1.w, hzS3.z ), hzB.y );
+			gl_FragColor.rgb = mix( gl_FragColor.rgb, hzTint, clamp( hzNear, 0.0, 1.0 ) );
+			gl_FragColor.rgb = mix( gl_FragColor.rgb, hzFarTint, clamp( hzFar, 0.0, 1.0 ) );
+		}
+	} else {
+		gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, hzBase );
+	}
+#endif`;
+    // Per-frame sync: the dome's scattering state -> the shared fog uniforms (one write, all materials)
+    function hazeSync(sku, E){
+      const sun = sku.sunPosition.value;
+      const sunE = 1000.0 * Math.max(0, 1 - Math.exp(-((1.6110731556870734 - Math.acos(Math.max(-1, Math.min(1, sun.y)))) / 1.5)));
+      const sunfade = 1 - Math.max(0, Math.min(1, 1 - Math.exp(sun.y / 450000.0)));
+      const rc = sku.rayleigh.value - (1.0 * (1.0 - sunfade));
+      const mc = (0.2 * sku.turbidity.value) * 10e-18, mie = 0.434 * mc * sku.mieCoefficient.value;
+      const TOTR = [5.804542996261093E-6, 1.3562911419845635E-5, 3.0265902468824876E-5];
+      const MIEC = [1.8399918514433978E14, 2.7798023919660528E14, 4.0790479543861094E14];
+      HZ.sunDir.x = sun.x; HZ.sunDir.y = sun.y; HZ.sunDir.z = sun.z;
+      HZ.betaR.x = TOTR[0] * rc; HZ.betaR.y = TOTR[1] * rc; HZ.betaR.z = TOTR[2] * rc;
+      HZ.betaM.x = MIEC[0] * mie; HZ.betaM.y = MIEC[1] * mie; HZ.betaM.z = MIEC[2] * mie;
+      const hc = sku.hazeColor.value, hs = sku.hazeSun.value, hv = sku.hazeVeil.value;
+      HZ.hazeColor.x = hc.r; HZ.hazeColor.y = hc.g; HZ.hazeColor.z = hc.b;
+      HZ.hazeSun.x = hs.r; HZ.hazeSun.y = hs.g; HZ.hazeSun.z = hs.b;
+      HZ.veilColor.x = hv.r; HZ.veilColor.y = hv.g; HZ.veilColor.z = hv.b;
+      HZ.S1.x = sunE; HZ.S1.y = sunfade; HZ.S1.z = sku.mieDirectionalG.value; HZ.S1.w = sku.exposure.value;
+      HZ.S2.x = sku.haze.value; HZ.S2.y = sku.hazeFalloff.value; HZ.S2.z = sku.hazeWarm.value; HZ.S2.w = sku.sunGlow.value;
+      HZ.S3.x = sku.hazeVeilAmt.value; HZ.S3.y = sku.hazeVeilPow.value; HZ.S3.z = T.renderer.toneMappingExposure;
+      HZ.B.z = Math.min(0.92, 1.02 * Math.max(0, Math.min(1, +E.t3dClouds || 0)));   // cloud deck coverage
+      HZ.A.x = Math.max(0, Math.min(1, +E.t3dHaze || 0));      // 0 = off -> plain FogExp2 path
+    }
     let GLTFLoader = null, GLTFExporter = null;
     try {
       const mod = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
@@ -5397,6 +5692,7 @@ async function initThree(){
     const city = new THREE.Group(); city.visible = false; scene.add(city);
     (function buildCity(){
       let cs = 20270102;
+      const probeMats = [];   // v38: materials that receive the street reflection probe (fx.ssr)
       const crnd = () => (cs = (cs * 1664525 + 1013904223) >>> 0) / 4294967296;
       const c2 = (w, h, draw, rep) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) t.repeat.set(rep[0], rep[1]); return t; };
       // v37: InstancedMesh helper — one draw call per (geometry, material) repeat group.
@@ -5492,6 +5788,7 @@ async function initThree(){
       const roadMat = new THREE.MeshStandardMaterial({map: roadTex, roughness: 1.0, metalness: 0.0, color: 0x5f646d,
         normalMap: roadNrm, normalScale: new THREE.Vector2(1.25, 1.25), roughnessMap: roadORM, aoMap: roadORM, aoMapIntensity: 0.9});
       regEnv(roadMat, 0.95);
+      probeMats.push(roadMat);          // v38: wet asphalt (puddles reflect the street, not the sky gradient)
       // v37: puddle mask — one 256^2 fbm canvas shared by the asphalt darkening (below) and the road Reflector.
       //   R = puddle coverage 0..1 (0 = dry asphalt, 1 = standing water), G = independent ripple noise.
       const puddleTex = (() => {
@@ -5522,20 +5819,24 @@ async function initThree(){
       })();
       // v37: t3dWet, written every frame by renderThree(); 0 leaves the asphalt exactly as v36
       const roadWet = {value: 0};
+      // v38: shock-ripple uniforms — shared objects, written every frame by renderThree()
+      const roadShock = {origin: {value: new THREE.Vector2(0, 0)}, phase: {value: 0}, on: {value: 0}};
       const PUDDLE_UV = 'vec2( 3.5, 20.0 )';                 // ~4.0 m x ~7.5 m tiles, elongated along the 14 x 150 m road
       // puddle darkening: wet asphalt goes darker + glossier only where the mask says water stands
       roadMat.onBeforeCompile = (sh) => {
         sh.uniforms.tPuddle = {value: puddleTex};
         sh.uniforms.uWet = roadWet;
+        sh.uniforms.uShockO = roadShock.origin; sh.uniforms.uShock = roadShock.phase; sh.uniforms.uShockOn = roadShock.on;
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec2 vPuddleUv;')
-          .replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvPuddleUv = uv;');
+          .replace('#include <common>', '#include <common>\nvarying vec2 vPuddleUv;\nvarying vec3 vRoadWPosS;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvPuddleUv = uv;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvRoadWPosS = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
         sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec2 vPuddleUv;\nuniform sampler2D tPuddle;\nuniform float uWet;')
-          .replace('#include <map_fragment>', '#include <map_fragment>\n\tfloat pudM = smoothstep( 0.62, 0.92, texture2D( tPuddle, vPuddleUv * ' + PUDDLE_UV + ' ).r ) * clamp( uWet, 0.0, 1.0 );\n\tdiffuseColor.rgb *= mix( 1.0, 0.45, pudM );')
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, 0.05, pudM );');
+          .replace('#include <common>', '#include <common>\nvarying vec2 vPuddleUv;\nvarying vec3 vRoadWPosS;\nuniform sampler2D tPuddle;\nuniform float uWet;\nuniform vec2 uShockO;\nuniform float uShock;\nuniform float uShockOn;')
+          .replace('#include <map_fragment>', '#include <map_fragment>\n\tfloat pudM = smoothstep( 0.62, 0.92, texture2D( tPuddle, vPuddleUv * ' + PUDDLE_UV + ' ).r ) * clamp( uWet, 0.0, 1.0 );\n\tdiffuseColor.rgb *= mix( 1.0, 0.45, pudM );\n\tfloat skD = length( vRoadWPosS.xz - uShockO );\n\tfloat skW = skD - ( 3.0 + 11.0 * uShock );\n\tfloat skB = exp( - skW * skW * 0.55 ) * uShockOn * ( 1.0 - 0.75 * uShock );\n\tfloat skRip = sin( skW * 5.5 ) * skB;\n\tdiffuseColor.rgb *= 1.0 + 0.55 * skRip * ( 0.25 + 0.75 * pudM );')
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, 0.05, pudM );\n\troughnessFactor = mix( roughnessFactor, 0.035, clamp( skB * 0.85, 0.0, 1.0 ) );');
       };
-      roadMat.customProgramCacheKey = () => 'roadPuddle37';
+      roadMat.customProgramCacheKey = () => 'roadPuddle38';
       // ---- V37 vertex displacement detail -------------------------------------------------
       // deterministic value noise in world metres — shared by the ground and the prop passes
       const dHash = (i, j) => { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + 20270102) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -5588,6 +5889,9 @@ async function initThree(){
               uniforms: Object.assign({}, rs.uniforms, {
                 uStrength:    {value: 0},                             // = t3dWet * 0.6, written every frame
                 tPuddle:      {value: puddleTex},
+                uShockO:      roadShock.origin,                       // v38: shock ripple — origin xz / phase / enable
+                uShock:       roadShock.phase,
+                uShockOn:     roadShock.on,
                 resolution:   {value: new THREE.Vector2(RRT, RRT)},
                 ripple:       {value: 2.5},                           // wet unevenness, in reflection texels
                 blur:         {value: 2.2},                           // roughness blur, in reflection texels (5-tap)
@@ -5598,15 +5902,21 @@ async function initThree(){
                 .replace('vUv = textureMatrix * vec4( position, 1.0 );', 'vUv = textureMatrix * vec4( position, 1.0 );\n\t\t\tvPuddleUv = uv;\n\t\t\tvec4 rwp = modelMatrix * vec4( position, 1.0 );\n\t\t\tvRoadWPos = rwp.xyz;\n\t\t\tgl_Position = projectionMatrix * viewMatrix * rwp;')
                 .replace('gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );', ''),
               fragmentShader: rs.fragmentShader
-                .replace('uniform vec3 color;', 'uniform vec3 color;\n\t\tuniform float uStrength;\n\t\tuniform sampler2D tPuddle;\n\t\tuniform vec2 resolution;\n\t\tuniform float ripple;\n\t\tuniform float blur;\n\t\tuniform vec2 puddleScale;\n\t\tvarying vec2 vPuddleUv;\n\t\tvarying vec3 vRoadWPos;')
+                .replace('uniform vec3 color;', 'uniform vec3 color;\n\t\tuniform float uStrength;\n\t\tuniform sampler2D tPuddle;\n\t\tuniform vec2 resolution;\n\t\tuniform float ripple;\n\t\tuniform float blur;\n\t\tuniform vec2 puddleScale;\n\t\tuniform vec2 uShockO;\n\t\tuniform float uShock;\n\t\tuniform float uShockOn;\n\t\tvarying vec2 vPuddleUv;\n\t\tvarying vec3 vRoadWPos;')
                 .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
                   'vec2 texel = 1.0 / resolution;\n'
                 + 'vec2 puv = vPuddleUv * puddleScale;\n'
                 + 'float pud = texture2D( tPuddle, puv ).r;\n'
                 + 'float mask = smoothstep( 0.62, 0.92, pud );\n'
+                + 'float skD = length( vRoadWPos.xz - uShockO );\n'
+                + 'float skW = skD - ( 3.0 + 11.0 * uShock );\n'
+                + 'float skB = exp( - skW * skW * 0.5 ) * uShockOn * ( 1.0 - 0.7 * uShock );\n'
+                + 'vec2 skDir = ( skD > 0.001 ) ? ( vRoadWPos.xz - uShockO ) / skD : vec2( 0.0 );\n'
+                + 'float skRip = sin( skW * 6.0 ) * skB;\n'
                 + 'float nz = texture2D( tPuddle, puv * 2.7 + vec2( 0.37, 0.11 ) ).g - 0.5;\n'
                 + 'vec2 uv = vUv.xy / vUv.w;\n'
                 + 'uv += vec2( nz, nz * 0.7 ) * ripple * texel * mix( 1.0, 0.35, mask );\n'
+                + 'uv += skDir * skRip * 12.0 * texel;\n'
                 + 'float b = blur * mix( 1.0, 0.28, mask );\n'
                 + 'vec3 refl = texture2D( tDiffuse, uv ).rgb\n'
                 + '          + texture2D( tDiffuse, uv + vec2( texel.x * b, 0.0 ) ).rgb\n'
@@ -5615,7 +5925,7 @@ async function initThree(){
                 + '          + texture2D( tDiffuse, uv - vec2( 0.0, texel.y * b ) ).rgb;\n'
                 + 'refl *= 0.2;\n'
                 + 'float fr = pow( 1.0 - clamp( dot( normalize( cameraPosition - vRoadWPos ), vec3( 0.0, 1.0, 0.0 ) ), 0.0, 1.0 ), 3.0 );\n'
-                + 'gl_FragColor = vec4( refl * color * 0.85, uStrength * mask * ( 0.42 + 0.58 * fr ) );')
+                + 'gl_FragColor = vec4( refl * color * 0.85, clamp( uStrength * mask * ( 0.42 + 0.58 * fr ) + skB * mask * 0.30, 0.0, 1.0 ) );')
             }
           });
           roadRefl.rotation.x = -Math.PI / 2; roadRefl.position.set(0, 0.018, 0);
@@ -5898,6 +6208,7 @@ async function initThree(){
       // parked cars — v37: lofted bodies (ExtrudeGeometry of a side-profile Shape) instead of boxes
       const carGlassMat = new THREE.MeshPhysicalMaterial({color: 0x22303c, roughness: 0.06, metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.6, transparent: true, opacity: 0.8});   // clearcoat glass
       envMats.push([carGlassMat, 1.6]);
+      probeMats.push(carGlassMat);      // v38: car glass
       const carTyreMat  = new THREE.MeshStandardMaterial({color: 0x0e0f12, roughness: 0.88});
       const carHubMat   = new THREE.MeshStandardMaterial({color: 0xb4b8be, roughness: 0.32, metalness: 0.85});
       const carHeadMat  = new THREE.MeshStandardMaterial({color: 0xfff7e0, emissive: 0xfff0c4, emissiveIntensity: 6.0, roughness: 0.25});
@@ -5948,6 +6259,7 @@ async function initThree(){
         // v37: clearcoat paint (MeshPhysicalMaterial) + clearcoat glass + emissive lamps, on the lofted body
         const paint = new THREE.MeshPhysicalMaterial({color: col, metalness: 0.5, roughness: 0.3, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 2.0});
         envMats.push([paint, 2.0]);            // registered so fx.t3dEnv drives envMapIntensity
+        probeMats.push(paint);                 // v38: car paint
         const body = new THREE.Mesh(carBodyGeo, paint);
         body.castShadow = true; body.receiveShadow = true; g.add(body);
         const glass = new THREE.Mesh(carGlassGeo, carGlassMat); g.add(glass);
@@ -6037,6 +6349,156 @@ async function initThree(){
       const heroBlob3 = csAdd('hero3', 0.75, 0, CS_ROAD, 0, 1.9, 1.9);
       heroBlob2.visible = heroBlob3.visible = false;
       city.userData.heroBlobs = [heroBlob2, heroBlob3];
+      // ==== v38: street-level detail props ====
+      // manhole covers (road), storm drains (kerb), fire-escape ladders (brick facades),
+      // parking meters, traffic cones, bus-stop sign + bench.
+      // Shared geometry (UBOX / one unit cylinder / one cone) + shared materials, one InstancedMesh
+      // per (geometry, material) pair: 9 draw calls for 250 pieces.
+      {
+        const C_ROAD = 0.01, C_WALK = 0.14;                       // road plane / sidewalk top (v37 convention)
+        const roadY = (x, z) => C_ROAD + roadH(x, z);              // true road surface: plane + displacement
+        let vs = 0x51F8E0;                                        // private PRNG: must not shift crnd()/nrnd() streams
+        const vrnd = () => (vs = (vs * 1664525 + 1013904223) >>> 0) / 4294967296;
+        // ---- shared materials ----
+        const mSteel = regEnv(new THREE.MeshStandardMaterial({color: 0x3d4147, roughness: 0.52, metalness: 0.78}), 1.0);
+        const mWood  = regEnv(new THREE.MeshStandardMaterial({color: 0x5b4630, roughness: 0.86, metalness: 0.0}), 0.5);
+        const mRub   = new THREE.MeshStandardMaterial({color: 0x2a2a2c, roughness: 0.9, metalness: 0.05});
+        // ---- canvas textures (all generated here, shared across the instances of a prop) ----
+        const manholeTex = c2(256, 256, (g, w, h) => {
+          g.fillStyle = '#4c4f54'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 2600; i++){ const v = 52 + vrnd() * 46 | 0; g.fillStyle = `rgba(${v},${v},${v},0.5)`; g.fillRect(vrnd() * w, vrnd() * h, 2, 2); }
+          const cx = w / 2, cy = h / 2;
+          g.strokeStyle = '#2a2d31'; g.lineWidth = 11; g.beginPath(); g.arc(cx, cy, 117, 0, 6.2832); g.stroke();
+          g.strokeStyle = '#73787e'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, 107, 0, 6.2832); g.stroke();
+          g.save(); g.translate(cx, cy);
+          for (let r = 0; r < 4; r++){                             // concentric tread rings
+            g.strokeStyle = r % 2 ? '#2f3237' : '#62666c'; g.lineWidth = 7;
+            g.beginPath(); g.arc(0, 0, 30 + r * 21, 0, 6.2832); g.stroke();
+          }
+          g.strokeStyle = '#2b2e33'; g.lineWidth = 7;              // radial tread bars
+          for (let i = 0; i < 16; i++){ const a = i / 16 * 6.2832;
+            g.beginPath(); g.moveTo(Math.cos(a) * 32, Math.sin(a) * 32); g.lineTo(Math.cos(a) * 100, Math.sin(a) * 100); g.stroke(); }
+          g.fillStyle = '#3a3d42'; g.beginPath(); g.arc(0, 0, 27, 0, 6.2832); g.fill();
+          g.strokeStyle = '#787d83'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 27, 0, 6.2832); g.stroke();
+          g.restore();
+          g.fillStyle = '#8c9198'; g.font = 'bold 19px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText('SEWER', cx, cy - 74);
+          g.fillStyle = '#101216';                                  // the two pick-holes
+          g.beginPath(); g.arc(cx - 62, cy + 66, 8, 0, 6.2832); g.fill();
+          g.beginPath(); g.arc(cx + 62, cy + 66, 8, 0, 6.2832); g.fill();
+        });
+        const drainTex = c2(128, 128, (g, w, h) => {
+          g.fillStyle = '#101215'; g.fillRect(0, 0, w, h);         // the void under the bars
+          for (let x = 6; x < w - 4; x += 16){ g.fillStyle = '#8f959b'; g.fillRect(x, 6, 8, h - 12); }   // bars run along z
+          g.fillStyle = '#6d737a'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 6, w, 6); g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h);
+          g.fillStyle = 'rgba(120,126,132,0.55)'; g.fillRect(0, 0, w, 2);
+        });
+        const coneTex = c2(64, 128, (g, w, h) => {
+          g.fillStyle = '#d9541b'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 700; i++){ g.fillStyle = `rgba(0,0,0,${0.03 + vrnd() * 0.06})`; g.fillRect(vrnd() * w, vrnd() * h, 2, 2); }
+          g.fillStyle = '#e8e6e0'; g.fillRect(0, h * 0.30, w, h * 0.15); g.fillRect(0, h * 0.56, w, h * 0.12);
+        });
+        const signTex = c2(128, 160, (g, w, h) => {
+          g.fillStyle = '#12386e'; g.fillRect(0, 0, w, h);
+          g.strokeStyle = '#e9eef5'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+          g.fillStyle = '#e9eef5';                                  // bus pictogram
+          g.fillRect(30, 22, 68, 42); g.fillStyle = '#12386e';
+          g.fillRect(37, 29, 24, 18); g.fillRect(67, 29, 24, 18);
+          g.fillStyle = '#e9eef5'; g.fillRect(34, 66, 12, 9); g.fillRect(82, 66, 12, 9);
+          g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e9eef5';
+          g.fillText('BUS', w / 2, 112); g.font = 'bold 18px sans-serif'; g.fillText('STOP', w / 2, 138);
+        });
+        const mCast  = regEnv(new THREE.MeshStandardMaterial({map: manholeTex, color: 0xaeb3ba, roughness: 0.66, metalness: 0.62}), 1.0);
+        const mGrate = regEnv(new THREE.MeshStandardMaterial({map: drainTex, color: 0xb4b8be, roughness: 0.60, metalness: 0.72}), 1.0);
+        const mCone  = new THREE.MeshStandardMaterial({map: coneTex, color: 0xffffff, roughness: 0.62, metalness: 0.0});
+        const mSign  = new THREE.MeshStandardMaterial({map: signTex, roughness: 0.55, metalness: 0.10, side: THREE.DoubleSide});
+        // ---- instance lists ----
+        const mhItems = [], drItems = [], boxItems = [], cylItems = [], coneItems = [], rubItems = [], signItems = [], woodItems = [], csItems = [];
+        const bx = (x, y, z, sx, sy, sz, arr) => (arr || boxItems).push({p: [x, y, z], s: [sx, sy, sz]});
+        const cy = (x, y, z, r, hh) => cylItems.push({p: [x, y, z], s: [r, hh, r]});
+        const cs = (x, y, z, sx, sz) => csItems.push({p: [x, y, z], s: [sx, 1, sz]});
+        // ---- 1. manhole covers: cylinder disc with a tread texture, sunk 2 cm into the asphalt ----
+        for (const [x, z] of [[-1.9, 3.4], [2.6, -6.2], [-3.1, -12.5]]){
+          const y = roadY(x, z);
+          mhItems.push({p: [x, y, z]});                            // 0.04 tall disc: top +20 mm, base -20 mm
+          cs(x, y + 0.006, z, 1.15, 1.15);
+        }
+        // ---- 2. storm drains: bar-grate box let into the gutter, top flush with the sagging road ----
+        // (all three stay inside r < 12 from the origin: beyond that the terrain ring sits at y = 0 and
+        //  covers the sagging gutter, so a drain out there would be buried)
+        for (const [x, z] of [[-6.52, 5.2], [-6.52, -7.6], [6.52, -8.2]]){
+          const y = roadY(x, z);
+          drItems.push({p: [x, y - 0.042, z], s: [0.46, 0.10, 1.0]});   // top at y + 0.008
+          cs(x, y + 0.008, z, 0.7, 1.25);
+        }
+        // ---- 3. fire-escape ladders on the brick facades (brick = facade variant 0) ----
+        // brick blocks: (sgn -1: z -54 h14 w10, z 11 h30 w10)  (sgn +1: z -11 h30 w13.2, z 55 h14 w13.2)
+        const FE = [[-1, -52.4], [-1, -55.6], [-1, 8.6], [-1, 13.4], [1, -13.6], [1, -8.4], [1, 53.6]];
+        const PLAT = 5.40;                                        // landing height above the sidewalk
+        for (const [sg, zc] of FE){
+          const fx = sg * 10.5, out = -sg;                         // facade plane + outward (street) direction
+          const rx = fx + out * 0.30;                              // ladder rails stand 0.30 m off the wall
+          const yb = C_WALK - 0.06, yt = PLAT;                     // foot sunk 6 cm below the sidewalk top
+          bx(rx, (yb + yt) / 2, zc - 0.22, 0.055, yt - yb, 0.055);
+          bx(rx, (yb + yt) / 2, zc + 0.22, 0.055, yt - yb, 0.055);
+          for (let ry = C_WALK + 0.42; ry < PLAT - 0.15; ry += 0.30) bx(rx, ry, zc, 0.05, 0.045, 0.44);   // 16 rungs
+          bx(fx + out * 0.52, PLAT + 0.04, zc, 1.04, 0.07, 1.70);                                          // landing
+          bx(fx + out * 0.52, PLAT - 0.07, zc - 0.55, 1.00, 0.06, 0.06);                                   // brackets
+          bx(fx + out * 0.52, PLAT - 0.07, zc + 0.55, 1.00, 0.06, 0.06);
+          bx(fx + out * 1.02, PLAT + 0.95, zc, 0.05, 0.05, 1.70);                                          // guard rail
+          bx(fx + out * 1.02, PLAT + 0.50, zc - 0.82, 0.05, 0.90, 0.05);
+          bx(fx + out * 1.02, PLAT + 0.50, zc + 0.82, 0.05, 0.90, 0.05);
+          bx(fx + out * 0.52, PLAT + 0.95, zc - 0.82, 1.00, 0.05, 0.05);
+          bx(fx + out * 0.52, PLAT + 0.95, zc + 0.82, 1.00, 0.05, 0.05);
+          cs(fx + out * 0.40, C_WALK + 0.006, zc, 0.95, 0.95);
+        }
+        // ---- 4. parking meters: pole + head, kerb side of the sidewalk ----
+        for (const [x, z] of [[-7.45, 4.9], [-7.45, 3.4], [-7.45, 1.9], [-7.45, 0.4], [-7.45, -1.6], [-7.45, -3.6],
+                              [7.45, -13.6], [7.45, -11.6], [7.45, -9.6]]){
+          const y0 = C_WALK - 0.05, ph = 1.05;                     // pole sunk 5 cm into the slab
+          cy(x, y0 + ph / 2, z, 0.032, ph);
+          bx(x, y0 + ph + 0.12, z, 0.12, 0.24, 0.10);              // meter head
+          cs(x, C_WALK + 0.006, z, 0.5, 0.5);
+        }
+        // ---- 5. traffic cones around the crosswalk manhole ----
+        for (const [x, z] of [[-3.2, 2.5], [-0.6, 2.4], [-0.7, 4.5], [-3.3, 4.6]]){
+          const y = roadY(x, z);
+          rubItems.push({p: [x, y + 0.015, z], s: [0.34, 0.035, 0.34]});   // rubber base plate, base -2.5 mm
+          coneItems.push({p: [x, y + 0.032 + 0.26, z]});
+          cs(x, y + 0.006, z, 0.55, 0.55);
+        }
+        // ---- 6. bus-stop sign + bench on the left sidewalk ----
+        {
+          const sx = -7.35, sz = -7.4;
+          const pb = C_WALK - 0.06, ph = 2.45;                     // sign pole sunk 6 cm
+          cy(sx, pb + ph / 2, sz, 0.035, ph);
+          bx(sx + 0.05, 2.14, sz, 0.05, 0.05, 0.62);               // bracket arm
+          signItems.push({p: [sx + 0.085, 1.98, sz], r: [0, Math.PI / 2, 0]});
+          cs(sx, C_WALK + 0.006, sz, 0.55, 0.55);
+          const bxC = -9.15, bz = -7.4;                            // bench, long axis along the kerb
+          bx(bxC, C_WALK + 0.44, bz, 0.52, 0.07, 1.90, woodItems); // seat
+          bx(bxC - 0.26, C_WALK + 0.76, bz, 0.07, 0.50, 1.90, woodItems);   // back
+          bx(bxC, C_WALK + 0.195, bz - 0.80, 0.50, 0.49, 0.08);    // legs (sunk 5 cm)
+          bx(bxC, C_WALK + 0.195, bz + 0.80, 0.50, 0.49, 0.08);
+          bx(bxC - 0.26, C_WALK + 0.50, bz - 0.80, 0.06, 0.50, 0.06);       // back posts
+          bx(bxC - 0.26, C_WALK + 0.50, bz + 0.80, 0.06, 0.50, 0.06);
+          cs(bxC, C_WALK + 0.006, bz, 0.95, 2.35);
+        }
+        // ---- one InstancedMesh per (geometry, material) ----
+        const dMh = instAdd(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 20), mCast, mhItems, false, true);
+        const dDr = instAdd(UBOX, mGrate, drItems, false, true);
+        const dBox = instAdd(UBOX, mSteel, boxItems, true, false);
+        const dCyl = instAdd(new THREE.CylinderGeometry(1, 1, 1, 12), mSteel, cylItems, true, false);
+        const dCone = instAdd(new THREE.ConeGeometry(0.17, 0.52, 12), mCone, coneItems, true, false);
+        const dRub = instAdd(UBOX, mRub, rubItems, false, true);
+        const dSign = instAdd(new THREE.PlaneGeometry(0.60, 0.74), mSign, signItems, true, false);
+        const dWood = instAdd(UBOX, mWood, woodItems, true, true);
+        const dCs = instAdd(csGeo, csMat('detail', 0.62), csItems, false, false);
+        if (dCs) dCs.renderOrder = 3;
+        for (const [im, nm] of [[dMh, 'v38_manhole'], [dDr, 'v38_drain'], [dBox, 'v38_festeel'], [dCyl, 'v38_steelcyl'],
+                                [dCone, 'v38_cone'], [dRub, 'v38_cone_base'], [dSign, 'v38_busstop_sign'],
+                                [dWood, 'v38_bench_wood'], [dCs, 'v38_detail_shadow']]) if (im) im.name = nm;
+      }
       // day sky dome — physically-based atmospheric scattering (Preetham/Hosek-style analytic sky).
       // Rayleigh + Mie extinction/in-scattering driven by the sun direction (synced to citySun.position),
       // with turbidity, an exposure gain, a solar disc + forward-scatter glow and a horizon haze band
@@ -6045,7 +6507,8 @@ async function initThree(){
         turbidity: {value: 3.5}, rayleigh: {value: 1.0}, mieCoefficient: {value: 0.004}, mieDirectionalG: {value: 0.82},
         sunPosition: {value: new THREE.Vector3(0, 1, 0)}, up: {value: new THREE.Vector3(0, 1, 0)},
         exposure: {value: 0.30}, sunDisc: {value: 1.0}, sunGlow: {value: 1.0}, haze: {value: 1.0}, hazeFalloff: {value: 12.0}, hazeWarm: {value: 0.45},
-        hazeColor: {value: new THREE.Color(0xafcbe8)}, hazeSun: {value: new THREE.Color(0xffe6c8)}
+        hazeColor: {value: new THREE.Color(0xafcbe8)}, hazeSun: {value: new THREE.Color(0xffe6c8)},
+        hazeVeil: {value: new THREE.Color(0x9dc2ef)}, hazeVeilAmt: {value: 0.17}, hazeVeilPow: {value: 3.2}
       };
       const skyScatterVert = `
         uniform vec3 sunPosition; uniform float rayleigh; uniform float turbidity; uniform float mieCoefficient; uniform vec3 up;
@@ -6075,42 +6538,15 @@ async function initThree(){
         uniform float mieDirectionalG; uniform vec3 up;
         uniform float exposure; uniform float sunDisc; uniform float sunGlow; uniform float haze; uniform float hazeFalloff; uniform float hazeWarm;
         uniform vec3 hazeColor; uniform vec3 hazeSun;
-        const float pi = 3.141592653589793238462643383279502884197169;
-        const float rayleighZenithLength = 8.4E3; const float mieZenithLength = 1.25E3;
-        const float sunAngularDiameterCos = 0.999956676946448443553574619906976478926848692873900859324;
-        const float THREE_OVER_SIXTEENPI = 0.05968310365946075; const float ONE_OVER_FOURPI = 0.07957747154594767;
-        float rayleighPhase(float c){ return THREE_OVER_SIXTEENPI * (1.0 + pow(c, 2.0)); }
-        float hgPhase(float c, float g){ float g2 = pow(g, 2.0); return ONE_OVER_FOURPI * ((1.0 - g2) / pow(1.0 - 2.0 * g * c + g2, 1.5)); }
+        uniform vec3 hazeVeil; uniform float hazeVeilAmt; uniform float hazeVeilPow;
+        ${CGI_SKY_GLSL}
         void main(){
           vec3 direction = normalize(vWorldPosition - cameraPosition);
-          // optical depth along the view ray (Kasten-Young style air mass)
-          float zenithAngle = acos(max(0.0, dot(up, direction)));
-          float inverse = 1.0 / (cos(zenithAngle) + 0.15 * pow(93.885 - ((zenithAngle * 180.0) / pi), -1.253));
-          vec3 Fex = exp(-(vBetaR * (rayleighZenithLength * inverse) + vBetaM * (mieZenithLength * inverse)));
-          // in-scattering: Rayleigh phase + Henyey-Greenstein Mie phase
-          float cosTheta = dot(direction, vSunDirection);
-          vec3 betaRTheta = vBetaR * rayleighPhase(cosTheta * 0.5 + 0.5);
-          vec3 betaMTheta = vBetaM * hgPhase(cosTheta, mieDirectionalG);
-          vec3 Lin = pow(vSunE * ((betaRTheta + betaMTheta) / (vBetaR + vBetaM)) * (1.0 - Fex), vec3(1.5));
-          Lin *= mix(vec3(1.0), pow(vSunE * ((betaRTheta + betaMTheta) / (vBetaR + vBetaM)) * Fex, vec3(0.5)), clamp(pow(1.0 - dot(up, vSunDirection), 5.0), 0.0, 1.0));
-          vec3 L0 = vec3(0.1) * Fex;
-          // solar disc (66 arc-seconds)
-          float sundisk = smoothstep(sunAngularDiameterCos, sunAngularDiameterCos + 0.00002, cosTheta);
-          L0 += (vSunE * 19000.0 * sunDisc * Fex) * sundisk;
-          vec3 texColor = (Lin + L0) * 0.04 + vec3(0.0, 0.0003, 0.00075);
-          vec3 retColor = pow(texColor, vec3(1.0 / (1.2 + (1.2 * vSunfade))));
-          // horizon haze: the sky dissolves into the haze tint at the horizon, warmed toward the sun azimuth
-          float elev = clamp(direction.y, 0.0, 1.0);
-          float band = pow(1.0 - elev, hazeFalloff);
-          vec2 flatDir = normalize(direction.xz + vec2(1e-5));
-          vec2 flatSun = normalize(vSunDirection.xz + vec2(1e-5));
-          float azim = pow(clamp(dot(flatDir, flatSun), 0.0, 1.0), 2.0);
-          vec3 hazeTint = mix(hazeColor, hazeSun, azim * hazeWarm);
-          retColor = mix(retColor, hazeTint, clamp(band * haze, 0.0, 1.0));
-          // forward-scatter glow around the sun
-          float halo = pow(clamp(cosTheta, 0.0, 1.0), 9.0);
-          retColor += hazeSun * (halo * halo * 0.10 * sunGlow * (vSunE / 440.0));
-          gl_FragColor = vec4(retColor * exposure, 1.0);
+          // v38: the same cgiSkyRadiance() the fog evaluates, so distant geometry fades into exactly
+          // the colour this dome shows in the same direction (horizon haze + veil + sun halo)
+          vec3 retColor = cgiSkyRadiance(direction, vSunDirection, vBetaR, vBetaM, vSunE, vSunfade, mieDirectionalG,
+            exposure, haze, hazeFalloff, hazeWarm, hazeColor, hazeSun, sunGlow, sunDisc, hazeVeilAmt, hazeVeilPow, hazeVeil);
+          gl_FragColor = vec4(retColor, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`;
@@ -6419,8 +6855,81 @@ async function initThree(){
       city.userData.terrain = {terrain: terrain, planting: planting};
       city.userData.env = cityEnvTex; city.userData.envMs = cityEnvMs;
       city.userData.bounce = cityBounce; city.userData.fill = cityFill; city.userData.mats = cityMats;
-      city.userData.roadRefl = roadRefl; city.userData.roadWet = roadWet;   // v37 wet-road reflection
+      city.userData.roadRefl = roadRefl; city.userData.roadWet = roadWet; city.userData.roadShock = roadShock;   // v38   // v37 wet-road reflection
+      city.userData.probeMats = probeMats;                                   // v38 reflection probe targets
       city.userData.clouds = clouds;
+      // ---- v37.1 volumetric ground fog (vfog 0..1, vfogHeight 0..1) ----
+      // Layered fog cards + ONE exponential height falloff evaluated per fragment in world space:
+      //   density(y) = exp(-y / H),  H = 1.6 + 8.4 * vfogHeight metres
+      // Every fragment's own world Y drives the falloff, so the 7 horizontal mist sheets and the 12
+      // vertical cards share the same shader and one uniform update per frame.  Alpha is an analytic
+      // optical depth along the view ray (1 - exp(-density * path length)), so the mist thickens with
+      // distance instead of fading out (pathL = the slab thickness the view ray crosses, so a steep
+      // down-look through the layer stays thin while a horizontal street view thickens), and depthTest
+      // lets the buildings occlude it -> the fog reads
+      // as banks pooling in the street and between the blocks.  Tint = cool shadow-side <-> warm
+      // sun-side, chosen from the sun's azimuth against the view ray (forward scatter glow).
+      const fogU = {
+        uAmt: {value: 0}, uHeight: {value: 5.8}, uDens: {value: 0.22}, uTime: {value: 0},
+        uSunAz: {value: new THREE.Vector2(-25, 18).normalize()},
+        uWarm: {value: new THREE.Color(0xffcf9c)}, uCool: {value: new THREE.Color(0x93aecb)},
+        uNear: {value: 0.6}, uFar: {value: 78}
+      };
+      const fogVS = 'varying vec3 vW; varying vec2 vUv;\n'
+        + 'void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }';
+      const fogFS = 'uniform float uAmt, uHeight, uDens, uTime, uNear, uFar, uEdge;\n'
+        + 'uniform vec2 uSunAz; uniform vec3 uWarm, uCool;\n'
+        + 'varying vec3 vW; varying vec2 vUv;\n'
+        + 'float fh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }\n'
+        + 'float fvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n'
+        + '  return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + vec2(1.0, 1.0)), f.x), f.y); }\n'
+        + 'float ffbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * fvn(p); p = p * 2.03 + vec2(11.3, 7.1); a *= 0.5; } return s; }\n'
+        + 'void main(){\n'
+        + '  float y = max(vW.y, 0.0);\n'
+        + '  float hf = exp(-y / max(0.5, uHeight));\n'
+        + '  vec2 p = vW.xz * 0.07 + vec2(y * 0.05, y * 0.03);\n'
+        + '  float dr = uTime * 0.012;\n'
+        + '  float n = ffbm(p + vec2(dr, dr * 0.55));\n'
+        + '  n = smoothstep(0.22, 0.68, n);\n'
+        + '  n *= 0.52 + 0.80 * ffbm(p * 2.6 - vec2(dr * 1.7, dr * 0.9));\n'
+        + '  vec3 dv = vW - cameraPosition;\n'
+        + '  float dist = length(dv);\n'
+        + '  float rr = max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)) * 2.0;\n'
+        + '  float ef = mix(1.0, 1.0 - smoothstep(0.42, 1.0, rr), uEdge);\n'
+        + '  float dFade = smoothstep(uNear, uNear * 1.8, dist) * (1.0 - smoothstep(uFar * 0.60, uFar, length(vW.xz)));\n'
+        + '  vec2 az = normalize(dv.xz + vec2(1e-5, 1e-5));\n'
+        + '  float sside = clamp(dot(az, uSunAz) * 0.5 + 0.5, 0.0, 1.0);\n'
+        + '  float sw = smoothstep(0.16, 0.90, sside);\n'
+        + '  vec3 col = mix(uCool, uWarm, sw) * (0.80 + 0.50 * sw);\n'
+        + '  float slab = 0.42 * y + 0.45;\n'
+        + '  float pathL = slab * dist / max(0.30, abs(cameraPosition.y - y));\n'
+        + '  float tau = uAmt * uDens * hf * n * ef * pathL * dFade;\n'
+        + '  float a = 1.0 - exp(-tau);\n'
+        + '  if (a < 0.0015) discard;\n'
+        + '  gl_FragColor = vec4(col, min(a, 0.42));\n'
+        + '  #include <tonemapping_fragment>\n'
+        + '  #include <colorspace_fragment>\n'
+        + '}';
+      const mkFogMat = (edge) => new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, fog: false,
+        uniforms: Object.assign({uEdge: {value: edge}}, fogU),
+        vertexShader: fogVS, fragmentShader: fogFS
+      });
+      const fogSheetMat = mkFogMat(0), fogCardMat = mkFogMat(1);
+      const fogGroup = new THREE.Group(); fogGroup.visible = false; city.add(fogGroup);
+      const fogCards = [];
+      for (const fy of [0.25, 0.80, 1.60, 2.80, 4.40, 6.60, 9.50]){          // exponential height spacing
+        const sh = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), fogSheetMat);
+        sh.rotation.x = -Math.PI / 2; sh.position.y = fy; sh.renderOrder = 6; sh.frustumCulled = false;
+        fogGroup.add(sh);
+      }
+      for (let i = 0; i < 12; i++){                                          // vertical cards along the street / block gaps
+        const cd = new THREE.Mesh(new THREE.PlaneGeometry(32, 18), fogCardMat);
+        cd.position.set(((i * 5) % 7 - 3) * 8.5, 9.0, -70 + i * 12.5);
+        cd.renderOrder = 7; cd.frustumCulled = false;
+        fogGroup.add(cd); fogCards.push(cd);
+      }
+      city.userData.fog = {group: fogGroup, u: fogU, cards: fogCards};
     })();
 
     // ---- superhero power VFX: heat-vision beam, eye glow, shockwave ring, impact flash ----
@@ -6515,9 +7024,80 @@ async function initThree(){
       spkGeo.setAttribute('position', spkPos); spkGeo.setAttribute('color', spkCol);
       const sparks = new THREE.LineSegments(spkGeo, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}));
       sparks.frustumCulled = false; sparks.renderOrder = 9; sparks.visible = false; vfx.add(sparks);
+      // ---- v38: water spray + puddle splashes — droplets (additive Points) + low mist (alpha Points) ----
+      // Same contract as the dust/spark clouds above: every random number is drawn ONCE here from the
+      // seeded PRNG, and vfxSprayUpdate() is a pure function of the fxShock phase, so scrubbing is exact.
+      const DROP_N = 300, MIST_N = 84;
+      const dropTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d');
+        const rg = g.createRadialGradient(16, 16, 0.5, 16, 16, 15);
+        rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.55, 'rgba(236,248,255,0.92)'); rg.addColorStop(0.82, 'rgba(206,232,255,0.34)'); rg.addColorStop(1, 'rgba(190,222,255,0)');
+        g.fillStyle = rg; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+      const mistTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+        const rg = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+        rg.addColorStop(0, 'rgba(240,248,255,0.42)'); rg.addColorStop(0.5, 'rgba(214,232,248,0.16)'); rg.addColorStop(1, 'rgba(190,212,232,0)');
+        g.fillStyle = rg; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+      // droplets: [angle, rJitter, vRadial, vUp, delay, radius, bright]
+      const dropData = new Float32Array(DROP_N * 7);
+      for (let i = 0; i < DROP_N; i++){
+        const o = i * 7;
+        dropData[o]     = rnd() * Math.PI * 2;
+        dropData[o + 1] = (rnd() - 0.5) * 1.7;          // radial jitter around the shock ring
+        dropData[o + 2] = 0.5 + rnd() * 2.6;            // outward splash speed (m/s)
+        dropData[o + 3] = 1.4 + rnd() * 3.6;            // upward launch speed (m/s)
+        dropData[o + 4] = rnd() * 0.26;                 // launch delay, fraction of the burst
+        dropData[o + 5] = 0.017 + rnd() * 0.030;        // droplet radius (m)
+        dropData[o + 6] = 0.80 + rnd() * 0.85;          // brightness
+      }
+      const dropGeo = new THREE.BufferGeometry();
+      const dropPos = new THREE.BufferAttribute(new Float32Array(DROP_N * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      const dropSize = new THREE.BufferAttribute(new Float32Array(DROP_N), 1).setUsage(THREE.DynamicDrawUsage);
+      const dropFade = new THREE.BufferAttribute(new Float32Array(DROP_N), 1).setUsage(THREE.DynamicDrawUsage);
+      dropGeo.setAttribute('position', dropPos); dropGeo.setAttribute('aSize', dropSize); dropGeo.setAttribute('aFade', dropFade);
+      const dropMat = new THREE.ShaderMaterial({
+        uniforms: {uTex: {value: dropTex}, uColor: {value: new THREE.Color(0xbfe2ff)}, uPix: {value: 540}},
+        vertexShader: 'attribute float aSize; attribute float aFade; uniform float uPix; varying float vFade;\n' +
+          'void main(){ vFade = aFade; vec4 mv = modelViewMatrix * vec4(position, 1.0);\n' +
+          '  gl_PointSize = max(1.0, aSize * uPix / max(0.4, -mv.z)); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform sampler2D uTex; uniform vec3 uColor; varying float vFade;\n' +
+          'void main(){ float a = texture2D(uTex, gl_PointCoord).a; if ( a * vFade < 0.004 ) discard;\n' +
+          '  gl_FragColor = vec4( uColor * vFade, a * vFade ); }',
+        transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false
+      });
+      const drops = new THREE.Points(dropGeo, dropMat);
+      drops.frustumCulled = false; drops.renderOrder = 8; drops.visible = false; vfx.add(drops);
+      // mist: [angle, rJitter, vRadial, delay, rise, size]
+      const mistData = new Float32Array(MIST_N * 6);
+      for (let i = 0; i < MIST_N; i++){
+        const o = i * 6;
+        mistData[o]     = rnd() * Math.PI * 2;
+        mistData[o + 1] = (rnd() - 0.5) * 1.4;
+        mistData[o + 2] = 0.4 + rnd() * 1.8;
+        mistData[o + 3] = rnd() * 0.24;
+        mistData[o + 4] = 0.30 + rnd() * 0.85;          // low rise — it stays a ground-hugging spray
+        mistData[o + 5] = 0.42 + rnd() * 0.78;
+      }
+      const mistGeo = new THREE.BufferGeometry();
+      const mistPos = new THREE.BufferAttribute(new Float32Array(MIST_N * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      const mistSize = new THREE.BufferAttribute(new Float32Array(MIST_N), 1).setUsage(THREE.DynamicDrawUsage);
+      const mistFade = new THREE.BufferAttribute(new Float32Array(MIST_N), 1).setUsage(THREE.DynamicDrawUsage);
+      mistGeo.setAttribute('position', mistPos); mistGeo.setAttribute('aSize', mistSize); mistGeo.setAttribute('aFade', mistFade);
+      const mistMat = new THREE.ShaderMaterial({
+        uniforms: {uTex: {value: mistTex}, uColor: {value: new THREE.Color(0xd2e6f6)}, uPix: {value: 540}},
+        vertexShader: 'attribute float aSize; attribute float aFade; uniform float uPix; varying float vFade;\n' +
+          'void main(){ vFade = aFade; vec4 mv = modelViewMatrix * vec4(position, 1.0);\n' +
+          '  gl_PointSize = max(1.0, aSize * uPix / max(0.4, -mv.z)); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform sampler2D uTex; uniform vec3 uColor; varying float vFade;\n' +
+          'void main(){ float a = texture2D(uTex, gl_PointCoord).a; if ( a * vFade < 0.004 ) discard;\n' +
+          '  gl_FragColor = vec4( uColor, a * vFade ); }',
+        transparent: true, depthWrite: false, depthTest: true, blending: THREE.NormalBlending, fog: false
+      });
+      const mist = new THREE.Points(mistGeo, mistMat);
+      mist.frustumCulled = false; mist.renderOrder = 7; mist.visible = false; vfx.add(mist);
       return {debN: DEB_N, dustN: DUST_N, spkN: SPK_N, debData: debData, dustData: dustData, spkData: spkData,
               debMesh: debMesh, dust: dust, dustMat: dustMat, dustPos: dustPos, dustSize: dustSize, dustFade: dustFade,
-              sparks: sparks, spkPos: spkPos, spkCol: spkCol, dummy: new THREE.Object3D()};
+              sparks: sparks, spkPos: spkPos, spkCol: spkCol, dummy: new THREE.Object3D(),
+              dropN: DROP_N, dropData: dropData, drops: drops, dropMat: dropMat, dropPos: dropPos, dropSize: dropSize, dropFade: dropFade,
+              mistN: MIST_N, mistData: mistData, mist: mist, mistMat: mistMat, mistPos: mistPos, mistSize: mistSize, mistFade: mistFade};
     })();
     vfxState.parts = vfxParts;
 
@@ -6527,9 +7107,10 @@ async function initThree(){
          embers: embers, emberBase: emberBase, sky: skyDome, refl: refl, Reflector: Reflector,
          reflFres: null, reflFresBuild: makeFresnelReflector, envMats: envMats, stone: stone, fillLight: fillLight, contactShadow: contactShadow,
          moonLight: moonLight, shafts: shafts, dust: dust, props: props, worldColliders: worldColliders, sconces: sconces, hills: hills,
-         city: city, citySun: city.userData.sun, cityHemi: city.userData.hemi, skyDay: city.userData.skyDay, clouds: city.userData.clouds, cityTerrain: city.userData.terrain, hemi: hemi, rim: rim, vfx: vfxState, h2: null, skClone: SkeletonUtilsClone,
+         city: city, citySun: city.userData.sun, cityHemi: city.userData.hemi, skyDay: city.userData.skyDay, clouds: city.userData.clouds, cityFog: city.userData.fog, cityTerrain: city.userData.terrain, hemi: hemi, rim: rim, vfx: vfxState, h2: null, skClone: SkeletonUtilsClone,
          arenaEnv: arenaEnvTex, cityEnv: city.userData.env, cityBounce: city.userData.bounce, cityFill: city.userData.fill, cityMats: city.userData.mats, cityEnvMs: city.userData.envMs,
-         roadRefl: city.userData.roadRefl, roadWet: city.userData.roadWet};
+         roadRefl: city.userData.roadRefl, roadWet: city.userData.roadWet, roadShock: city.userData.roadShock, cityProbeMats: city.userData.probeMats,
+         haze: HZ, hazeSync: hazeSync};      // v38 sun-aware aerial perspective
     if (physWorld){ T.world = physWorld; T.bodies = []; T.lastPhysT = 0; T.charBody = physCharBody; }
     if (T.world) physReset();
     try { if (fx.chReal) loadHumanGLB(); } catch (e) {}
@@ -7030,12 +7611,106 @@ function vfxPartsUpdate(shock, flash, master, ox, oz, vis){
     P.spkPos.needsUpdate = true; P.spkCol.needsUpdate = true;
   }
 }
+/* ---- v38: deterministic water-spray update — droplets + low mist rising off the wet road.
+   No Math.random, no allocations: the cloud is a pure function of (fxShock phase, fxFlash, fxSpray).
+   Both layers ride the SAME radius law as the shockwave ring: R(s) = 3.0 + 11.0 * s. ---- */
+function vfxSprayUpdate(shock, flash, master, ox, oz, vis){
+  const P = T && T.vfx && T.vfx.parts; if (!P) return;
+  const on = !!vis && master > 0.002 && shock > 0.002;
+  P.drops.visible = on; P.mist.visible = on;
+  if (!on) return;
+  const G = 9.8, BURST = 1.35, RING0 = 3.0, RING1 = 11.0;
+  const pix = T.h / (2 * Math.tan(T.camera.fov * Math.PI / 360));
+  P.dropMat.uniforms.uPix.value = pix; P.mistMat.uniforms.uPix.value = pix;
+  const glow = 0.65 + 0.55 * flash;
+  // --- droplets: a ring of splash that rides the expanding front, arcs out and falls back ---
+  {
+    const d = P.dropData, pos = P.dropPos.array, size = P.dropSize.array, fad = P.dropFade.array;
+    for (let i = 0; i < P.dropN; i++){
+      const o = i * 7;
+      let p = (shock - d[o + 4]) / (1 - d[o + 4]); if (p < 0) p = 0; else if (p > 1) p = 1;
+      const ang = d[o], age = p * BURST;
+      const r = RING0 + RING1 * d[o + 4] + d[o + 1] + d[o + 2] * age * (1 - 0.32 * p);   // launch radius = the ring at that delay
+      const y = 0.03 + d[o + 3] * age - 0.5 * G * age * age;
+      const px = ox + Math.cos(ang) * r, pz = oz + Math.sin(ang) * r;
+      const road = Math.max(0, Math.min(1, (6.9 - Math.abs(px)) / 1.1));                   // puddles live on the 14 m road
+      let f = 0;
+      if (p > 0 && y > 0.02) f = Math.min(1, p / 0.10) * (1 - Math.max(0, (p - 0.58) / 0.42)) * road;
+      if (f <= 0.004){ pos[i * 3] = ox; pos[i * 3 + 1] = -60; pos[i * 3 + 2] = oz; fad[i] = 0; size[i] = 0.0001; continue; }
+      pos[i * 3] = px; pos[i * 3 + 1] = y; pos[i * 3 + 2] = pz;
+      fad[i] = f * f * master * d[o + 6] * glow;
+      size[i] = d[o + 5] * 2.0 * (0.85 + 0.40 * p);                                        // sprite diameter in metres
+    }
+    P.dropPos.needsUpdate = true; P.dropSize.needsUpdate = true; P.dropFade.needsUpdate = true;
+  }
+  // --- mist: a low ground-hugging spray ring that puffs up and thins out ---
+  {
+    const d = P.mistData, pos = P.mistPos.array, size = P.mistSize.array, fad = P.mistFade.array;
+    for (let i = 0; i < P.mistN; i++){
+      const o = i * 6;
+      let p = (shock - d[o + 3]) / (1 - d[o + 3]); if (p < 0) p = 0; else if (p > 1) p = 1;
+      const ang = d[o], age = p * BURST;
+      const r = RING0 + RING1 * d[o + 3] + d[o + 1] + d[o + 2] * age * (1 - 0.35 * p);
+      const px = ox + Math.cos(ang) * r, pz = oz + Math.sin(ang) * r;
+      const road = Math.max(0, Math.min(1, (6.9 - Math.abs(px)) / 1.4));
+      pos[i * 3] = px; pos[i * 3 + 1] = 0.06 + d[o + 4] * age * 0.5; pos[i * 3 + 2] = pz;
+      let f = 0;
+      if (p > 0) f = Math.min(1, p / 0.16) * (1 - Math.max(0, (p - 0.40) / 0.60)) * road;
+      fad[i] = f * f * master * (0.15 + 0.11 * flash);
+      size[i] = d[o + 5] * (0.50 + 1.15 * p);
+    }
+    P.mistPos.needsUpdate = true; P.mistSize.needsUpdate = true; P.mistFade.needsUpdate = true;
+  }
+}
+/* ---------- v38: SSR-style reflection probe (street cube -> PMREM envMap) ----------
+   One CubeCamera at the street centre is rendered ONCE into a 128^2 cube and PMREM-filtered.
+   The envMap then carries the actual street - facades, sky, wet asphalt - so the car paint, the
+   car glass and the wet road reflect the city instead of the v37 sky gradient alone.
+   Cost: 6 tiny cube renders + one PMREM, paid once on the first frame with fx.ssr > 0; every later
+   frame is a material uniform write.  fx.ssr = 0 (default) leaves material.envMap null, i.e. v37. */
+const PROBE = {env: null, tried: false, ms: 0, size: 128, pos: [0, 1.6, 0]};
+function buildCityProbe(){
+  if (PROBE.tried) return !!PROBE.env;
+  PROBE.tried = true;
+  if (!T || !T.renderer || !T.THREE || !T.city) return false;
+  const THREE = T.THREE, r = T.renderer, t0 = performance.now();
+  try {
+    const cubeRT = new THREE.WebGLCubeRenderTarget(PROBE.size, {generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter});
+    const cam = new THREE.CubeCamera(0.25, 140, cubeRT);
+    cam.position.set(PROBE.pos[0], PROBE.pos[1], PROBE.pos[2]);
+    // kept out of the probe: the wet-road mirror (it would recurse into itself), the hero standing
+    // exactly at the probe origin, and the power VFX
+    const hide = [T.roadRefl, T.char, T.human && T.human.root, T.vfx].filter(o => o && o.visible);
+    for (let i = 0; i < hide.length; i++) hide[i].visible = false;
+    const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping;   // store linear radiance, not display
+    cam.update(r, T.scene);
+    r.toneMapping = tm;
+    for (let i = 0; i < hide.length; i++) hide[i].visible = true;
+    const pm = new THREE.PMREMGenerator(r);
+    pm.compileCubemapShader();
+    PROBE.env = pm.fromCubemap(cubeRT.texture).texture;
+    pm.dispose(); cubeRT.dispose();
+    PROBE.ms = performance.now() - t0;
+    console.log('v38 street reflection probe built in ' + PROBE.ms.toFixed(1) + ' ms (one-off, ' + PROBE.size + '^2 cube)');
+  } catch (e) { PROBE.env = null; console.warn('v38 reflection probe unavailable', e); }
+  return !!PROBE.env;
+}
+
 function renderThree(t, W, H){
   if (!T) return;
   const THREE = T.THREE;
   const E = F || fx;      // effective fx: keyframed camera orbit, light, height, animation mode, colours
   { const q = Math.max(0, Math.min(QUALITY.length - 1, Math.round(E.t3dQuality) || 0));
     if (T.quality !== q) applyQuality(q); }     // quality preset changed -> re-apply to the three.js objects
+  // v38: aa — supersample the three.js canvas at pixelRatio 1 + aa (1x .. 2x) and let the 2D composite
+  // downscale it. Everything downstream (dof/mblur/post) still works in output pixels; only the
+  // WebGL drawing buffer grows, so the cost is one bigger scene render.
+  const aaRatio = 1 + Math.max(0, Math.min(1, +E.aa || 0));
+  if (T.ratio !== aaRatio){
+    T.ratio = aaRatio;
+    T.renderer.setPixelRatio(aaRatio);
+    T.w = 0; T.h = 0;          // force the setSize below (setPixelRatio keeps the old CSS size)
+  }
   if (T.w !== W || T.h !== H){
     T.w = W; T.h = H;
     T.renderer.setSize(W, H, false);
@@ -7132,9 +7807,14 @@ function renderThree(t, W, H){
       if (sku){
         sku.sunPosition.value.set(T.citySun.position.x, T.citySun.position.y, T.citySun.position.z).normalize();
         sku.exposure.value = 0.30 * (0.60 + 0.40 * Math.min(1.6, Math.max(0, E.t3dSun)));
+        // v38 haze key: widens the dome's horizon band (12 -> 7) and adds the low-altitude veil
+        const hk = Math.max(0, Math.min(1, +E.t3dHaze || 0));
+        sku.hazeFalloff.value = 12.0 - 5.0 * hk;
+        sku.hazeVeilAmt.value = 0.34 * hk;
         // fog = the horizon haze the dome mixes in (same tint, same exposure, mean azimuth factor 0.25)
         T.scene.fog.color.copy(sku.hazeColor.value).lerp(sku.hazeSun.value, 0.25).multiplyScalar(sku.exposure.value);
         T.scene.fog.density = 0.0035 + E.t3dFog * 0.25;
+        if (T.hazeSync) T.hazeSync(sku, E);        // v38: sun-aware, distance-graded haze
       } else {
         T.scene.fog.color.setHex(0xa9c3d8); T.scene.fog.density = 0.0035 + E.t3dFog * 0.25;
       }
@@ -7147,15 +7827,56 @@ function renderThree(t, W, H){
         T.roadRefl.visible = rstr > 0.002;
         T.roadRefl.material.uniforms.uStrength.value = rstr;
       }
+      if (T.roadShock){                                   // v38: shock ripple on the wet asphalt + its reflector
+        const sks = Math.max(0, Math.min(1, +E.fxShock || 0));
+        const skm = Math.max(0, Math.min(1, +E.fxSpray || 0));
+        T.roadShock.phase.value = sks;
+        T.roadShock.on.value = sks > 0.002 ? skm : 0;
+        T.roadShock.origin.value.set(E.ch3X, E.ch3Z);
+      }
+      // v38: SSR reflection probe - fx.ssr gates the street cube envMap on the car paint, the car glass
+      // and the wet asphalt (the v37 planar Reflector stays on top of it).  0 (default) keeps material.envMap null -> scene.environment, i.e. exactly v37.
+      if (T.cityProbeMats){
+        const ssr = Math.max(0, Math.min(1, +E.ssr || 0));
+        const on = ssr > 0.002 && (PROBE.env ? true : buildCityProbe());
+        for (let i = 0; i < T.cityProbeMats.length; i++){
+          const m = T.cityProbeMats[i];
+          if (on){
+            if (m.envMap !== PROBE.env){ m.envMap = PROBE.env; m.needsUpdate = true; }
+            m.envMapIntensity = CITY_IBL_INTENSITY * (0.85 + 0.45 * ssr);   // smooth 0.85x .. 1.3x ramp
+          } else if (m.envMap){
+            m.envMap = null; m.needsUpdate = true;
+            m.envMapIntensity = CITY_IBL_INTENSITY;
+          }
+        }
+      }
       const tv = Math.max(0, Math.min(1, +E.t3dTerrain || 0));       // v37 terrain: 0 = flat ground, 1 = full hills
       if (T.cityTerrain){
         T.cityTerrain.terrain.visible = tv > 0.002;
         T.cityTerrain.terrain.scale.y = Math.max(0.001, tv);
         T.cityTerrain.planting.visible = tv > 0.002;
       }
+      // v37.1 volumetric ground fog: 1 uniform write per frame + 12 billboard rotations
+      if (T.cityFog){
+        const va = Math.max(0, Math.min(1, +E.vfog || 0));
+        const vh = Math.max(0, Math.min(1, E.vfogHeight === undefined ? 0.5 : +E.vfogHeight));
+        const fg = T.cityFog;
+        fg.group.visible = va > 0.002;
+        if (fg.group.visible){
+          fg.u.uAmt.value = va;
+          fg.u.uHeight.value = 1.6 + vh * 8.4;                 // fog scale height, metres
+          fg.u.uTime.value = t;
+          fg.u.uSunAz.value.set(T.citySun.position.x, T.citySun.position.z).normalize();
+          for (let i = 0; i < fg.cards.length; i++){
+            const fc = fg.cards[i];
+            fc.rotation.y = Math.atan2(T.camera.position.x - fc.position.x, T.camera.position.z - fc.position.z);
+          }
+        }
+      }
     } else {
 
       T.hemi.intensity = 0.32; T.rim.intensity = 1.4; T.fillLight.intensity = 0.20;
+      if (T.haze) T.haze.A.x = 0;                // v38: the night arena keeps the plain FogExp2 path
       T.scene.fog.color.setHex(0x0b1226);
       T.renderer.toneMappingExposure = 1.06;
     }
@@ -7342,6 +8063,8 @@ function renderThree(t, W, H){
     if (trail > 0.002 && h2 && h2.s.root.visible){ vf.trail.visible = true; vf.trail.position.set(E.ch2X - Math.sin(E.ch2Yaw) * 1.6, 1.3 + E.ch2Y, E.ch2Z - Math.cos(E.ch2Yaw) * 1.6); vf.trail.rotation.set(0, E.ch2Yaw, 0); vf.trail.scale.set(1, 1, 0.6 + trail * 2); vf.trail.material.opacity = 0.5 * trail; }
     // v37: impact particles (debris chunks + dust ring + sparks) driven by fxShock / fxFlash / fxDebris
     vfxPartsUpdate(shock, flash, Math.max(0, Math.min(1, +E.fxDebris || 0)), E.ch3X, E.ch3Z, !!(h2 && h2.h.root.visible));
+    // v38: water spray + puddle splashes (droplets + low mist) riding the same shock front
+    vfxSprayUpdate(shock, flash, Math.max(0, Math.min(1, +E.fxSpray || 0)), E.ch3X, E.ch3Z, !!(h2 && h2.h.root.visible));
   }
   if (T.contactShadow && !(hu && hu.root.visible) && !(T.city && T.city.visible)) T.contactShadow.visible = false;
   if (T.modelRoot){ T.modelRoot.visible = true; T.char.visible = false; T.modelRoot.rotation.y = t * E.t3dSpin; }
@@ -7418,7 +8141,7 @@ function renderThree(t, W, H){
   if (T.sky) T.sky.rotation.y = t * 0.004;
   if (T.renderer.shadowMap.autoUpdate === false && !MBLUR_ANALYSIS) T.renderer.shadowMap.needsUpdate = true;   // v35: one shadow pass per frame (v37: not for the motion-blur analysis frame)
   T.renderer.render(T.scene, T.camera);
-  if (Math.max(0, +E.dof || 0) > 0.002) dofDepthPass();   // v37: 1/4-res depth pass for the DOF post pass (after the colour render so shadows are already current)
+  if (Math.max(0, +E.dof || 0) > 0.002 || Math.max(0, +E.ssao || 0) > 0.002) dofDepthPass();   // v37: 1/4-res depth pass for the DOF post pass (v38: also for SSAO) (after the colour render so shadows are already current)
 }
 
 /* ---------- model maker: build primitives and export .glb ---------- */
@@ -7959,13 +8682,52 @@ function drawOverlays(c, W, H){
   if (F.flare > 0){
     c.save();
     c.globalCompositeOperation = 'lighter';
-    const fx0 = W * 0.72, fy0 = H * 0.22;
+    // v38 — the flare now rides the sun's screen position (the same projection the god rays use);
+    // with no daylight sun in the scene it falls back to the old fixed top-right anchor.
+    const SUNF = sunScreenUV();
+    const hasSun = !!(SUNF && SUNF.gain > 0.001);
+    const k = F.flare * (hasSun ? Math.min(1, 0.35 + 0.65 * SUNF.gain) : 1);
+    const fx0 = hasSun ? SUNF.u * W : W * 0.72;
+    const fy0 = hasSun ? (1 - SUNF.v) * H : H * 0.22;
+    // 1 — the glow core
     const g = c.createRadialGradient(fx0, fy0, 0, fx0, fy0, H * 0.55);
-    g.addColorStop(0, `rgba(255,245,220,${0.85 * F.flare})`);
-    g.addColorStop(0.25, `rgba(255,190,120,${0.35 * F.flare})`);
+    g.addColorStop(0, `rgba(255,245,220,${0.85 * k})`);
+    g.addColorStop(0.25, `rgba(255,190,120,${0.35 * k})`);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
+    // 2 — the anamorphic streak through the sun
+    c.save();
+    c.translate(fx0, fy0);
+    c.scale(1, 0.035);
+    const sg = c.createRadialGradient(0, 0, 0, 0, 0, W * 0.75);
+    sg.addColorStop(0, `rgba(215,238,255,${0.55 * k})`);
+    sg.addColorStop(0.45, `rgba(150,200,255,${0.22 * k})`);
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sg;
+    c.beginPath(); c.arc(0, 0, W * 0.75, 0, Math.PI * 2); c.fill();
+    c.restore();
+    // 3 — ghost circles strung along the sun → frame-centre axis (the classic lens iris ghosts)
+    const cx0 = W * 0.5, cy0 = H * 0.5;
+    const ghosts = [
+      {k:0.38, r:0.055, col:'255,170,90',   a:0.20},
+      {k:0.66, r:0.030, col:'140,220,255',  a:0.24},
+      {k:0.95, r:0.075, col:'255,215,150',  a:0.14},
+      {k:1.30, r:0.045, col:'180,150,255',  a:0.16},
+      {k:1.72, r:0.105, col:'120,255,210',  a:0.10},
+    ];
+    for (const gh of ghosts){
+      const gx = fx0 + (cx0 - fx0) * gh.k, gy = fy0 + (cy0 - fy0) * gh.k;
+      const gr = H * gh.r * (1 + 0.5 * F.flare);
+      if (gx < -gr || gy < -gr || gx > W + gr || gy > H + gr) continue;
+      const gg = c.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      gg.addColorStop(0,    `rgba(${gh.col},${gh.a * k * 0.30})`);
+      gg.addColorStop(0.70, `rgba(${gh.col},${gh.a * k})`);
+      gg.addColorStop(0.92, `rgba(${gh.col},${gh.a * k * 0.85})`);
+      gg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = gg;
+      c.beginPath(); c.arc(gx, gy, gr, 0, Math.PI * 2); c.fill();
+    }
     c.restore();
   }
 
@@ -8211,6 +8973,105 @@ function dofApply(W, H){
   DOF.active = true;
 }
 
+/* ---------- v38: screen-space ambient occlusion (quarter-res, depth buffer only) ----------
+   Reuses the depth readback dofDepthPass() already produced (DOF.depth: view-axis distance in
+   world units, 1/4 res). For every depth pixel each disk tap is compared against the depth the
+   *local plane* predicts at that tap (plane fit from the depth gradient), so flat receding
+   ground and flat facades produce no false occlusion, while a neighbour that sits in front of
+   the predicted plane — a wall beside the pavement, a wheel beside the road, a car body over
+   the asphalt — does. Result is a grey multiply layer upscaled over the composited frame.
+   Key: ssao (0..1 strength). */
+const SSAO_R = 14;                       // neighbourhood radius in OUTPUT px (8..16 px range)
+const SSAO_TAPS = 12;                    // golden-angle disk taps
+const SSAO = {c:null, cctx:null, ao:null, tmp:null, taps:null, r:0, w:0, h:0, ms:0, active:false};
+
+function ssaoApply(W, H){
+  const strength = Math.max(0, Math.min(1, +F.ssao || 0));
+  if (strength < 0.002 || !DOF.depth || !DOF.w) return;
+  const t0 = performance.now();
+  const dw = DOF.w, dh = DOF.h, dep = DOF.depth;
+  const R = Math.max(2, Math.round(SSAO_R * dw / W));        // radius in depth-buffer px
+  if (SSAO.r !== R){
+    const taps = new Int32Array(SSAO_TAPS * 3);
+    for (let k = 0; k < SSAO_TAPS; k++){
+      const kk = k + 0.5, rr = Math.sqrt(kk / SSAO_TAPS), a = kk * 2.39996323;
+      taps[k * 3] = Math.round(Math.cos(a) * rr * R);
+      taps[k * 3 + 1] = Math.round(Math.sin(a) * rr * R);
+      taps[k * 3 + 2] = Math.round(rr * 100);                // radial position, 0 = centre .. 100 = rim
+    }
+    SSAO.taps = taps; SSAO.r = R;
+  }
+  if (!SSAO.ao || SSAO.w !== dw || SSAO.h !== dh){
+    SSAO.w = dw; SSAO.h = dh;
+    SSAO.ao = new Float32Array(dw * dh);
+    SSAO.tmp = new Float32Array(dw * dh);
+  }
+  const ao = SSAO.ao, tmp = SSAO.tmp, taps = SSAO.taps, N = SSAO_TAPS;
+  const far = DOF.far * 0.995;
+  const rowOf = y => (dh - 1 - y) * dw;                      // depth rows come out of the FBO bottom-up
+
+  // 1 — occlusion: neighbours closer than the local depth plane predicts
+  for (let y = 0; y < dh; y++){
+    const row = y * dw, drow = rowOf(y);
+    const up = y > 0 ? rowOf(y - 1) : drow, dn = y < dh - 1 ? rowOf(y + 1) : drow;
+    for (let x = 0; x < dw; x++){
+      const i = row + x, d = dep[drow + x];
+      if (d >= far){ ao[i] = 0; continue; }                  // sky / cleared background
+      const xm = x > 0 ? drow + x - 1 : drow + x, xp = x < dw - 1 ? drow + x + 1 : drow + x;
+      const gx = (dep[xp] - dep[xm]) * 0.5;                  // depth gradient of the local plane
+      const gy = (dep[dn + x] - dep[up + x]) * 0.5;          // (+ = further down the screen)
+      const bias = 0.015 * d + 0.04, rng = 0.10 * d + 0.20;
+      let occ = 0;
+      for (let k = 0; k < N; k++){
+        const ox = taps[k * 3], oy = taps[k * 3 + 1];
+        let sx = x + ox, sy = y + oy;
+        if (sx < 0) sx = 0; else if (sx >= dw) sx = dw - 1;
+        if (sy < 0) sy = 0; else if (sy >= dh) sy = dh - 1;
+        const dt = dep[rowOf(sy) + sx];
+        const diff = (d + gx * ox + gy * oy) - dt;           // > 0: the neighbour is in front of the plane
+        if (diff > bias){
+          let c = (diff - bias) / rng; if (c > 1) c = 1;
+          occ += c * (1 - taps[k * 3 + 2] / 130);            // rim taps count less
+        }
+      }
+      const fade = d < 12 ? 1 : (d > 60 ? 0.45 : 1 - 0.55 * (d - 12) / 48);   // distant geometry gets gentler AO
+      ao[i] = occ / (N * 0.40) * fade;
+    }
+  }
+
+  // 2 — separable 3-tap blur, hides the quarter-res stair-stepping
+  for (let y = 0; y < dh; y++){
+    const row = y * dw;
+    for (let x = 0; x < dw; x++){
+      const a = ao[row + (x > 0 ? x - 1 : x)], b = ao[row + x], c = ao[row + (x < dw - 1 ? x + 1 : x)];
+      tmp[row + x] = (a + 2 * b + c) * 0.25;
+    }
+  }
+  for (let y = 0; y < dh; y++){
+    const row = y * dw, up = (y > 0 ? y - 1 : y) * dw, dn = (y < dh - 1 ? y + 1 : y) * dw;
+    for (let x = 0; x < dw; x++) ao[row + x] = (tmp[up + x] + 2 * tmp[row + x] + tmp[dn + x]) * 0.25;
+  }
+
+  // 3 — grey multiply layer, upscaled over the composited frame
+  if (!SSAO.c){
+    SSAO.c = document.createElement('canvas'); SSAO.c.width = dw; SSAO.c.height = dh;
+    SSAO.cctx = SSAO.c.getContext('2d');
+  }
+  if (SSAO.c.width !== dw || SSAO.c.height !== dh){ SSAO.c.width = dw; SSAO.c.height = dh; }
+  const id = SSAO.cctx.createImageData(dw, dh), p = id.data;
+  for (let i = 0, j = 0, m = dw * dh; i < m; i++, j += 4){
+    let o = ao[i] * strength; if (o > 1) o = 1;
+    const v = Math.round(255 * (1 - o * 0.85));              // 0.85 = darkest AO (never pure black)
+    p[j] = p[j + 1] = p[j + 2] = v; p[j + 3] = 255;
+  }
+  SSAO.cctx.putImageData(id, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(SSAO.c, 0, 0, dw, dh, 0, 0, W, H);
+  ctx.restore();
+  SSAO.ms = performance.now() - t0; SSAO.active = true;
+}
 /* ---------- v37: motion blur — screen-space velocity field (pure function of t) ----------
    Two renders of the 3D scene, dt apart, are block-matched on a quarter-resolution grid and
    the resulting per-pixel screen velocity smears the composited frame along the motion.
@@ -8463,9 +9324,14 @@ function render(t){
     renderThree(t, W, H);
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, fx.t3dOpacity));
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';   // v38: mip-filtered downscale of the aa supersample buffer
     ctx.drawImage(T.canvas, 0, 0, W, H);
     ctx.restore();
   }
+
+  // 2d — v38: quarter-res screen-space ambient occlusion (reuses the depth pass renderThree() just wrote)
+  if (T && fx.t3dOn && Math.max(0, +F.ssao || 0) > 0.002) ssaoApply(W, H);
 
   // 2d — v37 depth of field (needs the depth pass renderThree() just wrote; runs before the per-pixel effects)
   if (T && fx.t3dOn && Math.max(0, +F.dof || 0) > 0.002) dofApply(W, H);
@@ -8476,6 +9342,11 @@ function render(t){
   // 3 — per-pixel effects (GPU shader path, CPU fallback)
   if (GL && USE_GL){
     applyGL(t, W, H);
+    if (F.speedlines > 0.001 || F.impactFrame > 0.001){   // v38: these two are Canvas2D passes — run them over the GL result
+      const id2 = ctx.getImageData(0, 0, W, H);
+      post2DPasses(id2.data, W, H, t);
+      ctx.putImageData(id2, 0, 0);
+    }
   } else {
     const id = ctx.getImageData(0, 0, W, H);
     applyFx(id, W, H, t);
@@ -8930,6 +9801,7 @@ window.CGI = {
   dofFocusForTarget(){ return dofFocusForTarget(); },          // v37: dofFocus that focuses the look target
   dofFocusDistance(f){ return dofFocusDistance(f === undefined ? fx.dofFocus : f); },   // v37: dofFocus -> world distance
   dofInfo(){ return {w: DOF.w, h: DOF.h, focus: DOF.focus, bokehMs: +DOF.lastMs.toFixed(2), depthMs: +(DOF.depthMs || 0).toFixed(2), active: DOF.active, depth: !!DOF.depth}; },
+  ssaoInfo(){ return {ms: +SSAO.ms.toFixed(2), active: SSAO.active, radiusDepthPx: SSAO.r, w: SSAO.w, h: SSAO.h}; },   // v38
   describe(){
     const sc = fxSchema();
     const kf = KF_DEFS.map(d => ({key: d.k, label: d.label, min: d.min, max: d.max}));
@@ -9101,6 +9973,7 @@ window.CGI = {
   },
   snapshot(){ return out.toDataURL('image/png'); },
   mblurStats(){ return Object.assign({}, mbStats); },
+  probeInfo(){ return {built: !!PROBE.env, ms: +PROBE.ms.toFixed(1), size: PROBE.size}; },
   exportVideo(opts){ return exportVideo(opts); },
   modelInfo(){ if (!T || !T.modelRoot) return null; const b = new T.THREE.Box3().setFromObject(T.modelRoot); const sz = new T.THREE.Vector3(); b.getSize(sz); const c = new T.THREE.Vector3(); b.getCenter(c); return {size:[sz.x,sz.y,sz.z].map(v=>+v.toFixed(2)), center:[c.x,c.y,c.z].map(v=>+v.toFixed(2)), scale:+T.modelRoot.scale.x.toFixed(3), visible:T.modelRoot.visible}; },
   state(){ return {version: VERSION, three: threeReady, physics: !!(T && T.world), model: !!(T && T.modelRoot), duration, hasVideo: !!video, hasImage: !!img, exporting, playing, gl: !!GL,
