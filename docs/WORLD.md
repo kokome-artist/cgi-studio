@@ -63,6 +63,13 @@ turned into mass-0 `CANNON.Body`s when the physics world is created
 | `t3dGround` / `t3dGrid` | ground visible / debug grid (grid is off by default) |
 | `t3dAnim`, `chReal`, `chRagdoll` | human character clips and ragdoll (see AGENTS.md) |
 
+## Optional: fresnel wet-stone shader
+
+The shipped mirror is a Reflector disc alpha-blended over the stone (`uStrength` = `t3dRefl`). A tested
+alternative replaces the dais cap with an opaque fresnel + stone-texture + ripple + blur shader (stone
+colour `0x8f9bb8`, RT 512²) — it reads more like wet granite but the cap stops receiving the key light
+and its shadow. Notes and a patch block are in the v33 fresnel experiment report.
+
 ## Adding or editing a prop
 
 1. Build the mesh in `initThree()` inside the `// ---- arena world (v34.0)` block and
