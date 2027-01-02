@@ -79,7 +79,7 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v34.0 · 2027-01-02</div>
+<div id="stamp">v35.0 · 2027-01-02</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <!-- ==== CGISfx: procedural sound-effects engine (v1.0.0), pure JS, no DOM ==== -->
@@ -1439,7 +1439,7 @@
 (() => {
 "use strict";
 
-const VERSION = '34.0';
+const VERSION = '35.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -1497,8 +1497,8 @@ const fx = {
   sharpen:0, halation:0, streak:0, rays:0, trail:0,
   sfxOn:1, sfxMaster:0, sfxClip:0.8,
   mkShape:0, mkX:0, mkY:0.5, mkZ:0, mkSize:0.6, mkColor:'#c8402f',
-  t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5, t3dRefl:0.45, t3dReflRes:256, t3dEnv:0.9, t3dWet:0.45, t3dShadows:1, t3dFog:0.016, t3dVol:0.5, t3dMoon:1,
-  chReal:1, chRagdoll:0, t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:0, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
+  t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5, t3dRefl:0.45, t3dReflRes:256, t3dReflMode:0, t3dEnv:0.9, t3dWet:0.45, t3dShadows:1, t3dFog:0.016, t3dVol:0.5, t3dMoon:1, t3dQuality:1,
+  chReal:1, chRagdoll:0, t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:0, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1, t3dShake:0,
   physOn:1, physGravity:9.82, physRestitution:0.35, physChar:1,
   paintOn:0, paintOpacity:1, paintBrush:22, paintColor:'#ffffff', paintErase:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
@@ -1535,12 +1535,14 @@ const KF_DEFS = [
   {k:'t3dAnim', label:'3D animation', min:0, max:3},
   {k:'t3dOpacity', label:'3D opacity', min:0, max:1},
   {k:'t3dRefl', label:'Floor reflection', min:0, max:1},
+  {k:'t3dReflMode', label:'Mirror mode', min:0, max:1},
   {k:'t3dEnv', label:'Environment reflections', min:0, max:3},
   {k:'t3dWet', label:'Wet floor gloss', min:0, max:1},
   {k:'t3dShadows', label:'Shadows', min:0, max:1},
   {k:'t3dFog', label:'Fog density', min:0, max:0.06},
   {k:'t3dVol', label:'Light shafts', min:0, max:1},
   {k:'t3dMoon', label:'Moon light', min:0, max:2},
+  {k:'t3dShake', label:'Camera shake', min:0, max:1},
   {k:'chRagdoll', label:'Ragdoll physics', min:0, max:1},
 ];
 const KF_BY_KEY = {};
@@ -1573,6 +1575,28 @@ function addKey(key, t, v, ease){
   arr.sort((a, b) => a.t - b.t);
   return true;
 }
+
+
+/* ---------- camera move presets (v35.0) — tables of [t fraction, {yaw, pitch, dist, height}] ---------- */
+const CAM_MOVES = {
+  // wide arc around the arena; distance held so the dais stays the same size
+  'orbit':    [[0, {yaw: 0.15, pitch: 0.26, dist: 8.0}],
+               [1, {yaw: 1.35, pitch: 0.26, dist: 8.0}]],
+  // dolly from the back of the arena to a medium three-quarter
+  'push-in':  [[0, {yaw: 0.55, pitch: 0.34, dist: 11.5}],
+               [1, {yaw: 0.35, pitch: 0.20, dist: 5.2}]],
+  // the crane rises from near eye level to a high three-quarter angle
+  'crane-up': [[0, {yaw: 0.45, pitch: 0.06, dist: 8.6}],
+               [1, {yaw: 0.45, pitch: 0.60, dist: 8.2}]],
+  // low and off-axis behind the dais, swinging round to the hero angle while closing in
+  'reveal':   [[0, {yaw: -1.15, pitch: 0.52, dist: 9.4}],
+               [0.55, {yaw: -0.35, pitch: 0.28, dist: 7.4}],
+               [1, {yaw: 0.55, pitch: 0.16, dist: 5.8}]],
+  // close-up on the human head: lowers the character (t3dHeight) so the head meets the lens
+  'face':     [[0, {yaw: 0.45, pitch: 0.16, dist: 3.4, height: -0.30}],
+               [0.6, {yaw: 0.28, pitch: 0.08, dist: 1.9, height: -0.55}],
+               [1, {yaw: 0.20, pitch: 0.05, dist: 1.3, height: -0.62}]],
+};
 
 /* ---------- presets ---------- */
 const PRESETS = {
@@ -1721,6 +1745,7 @@ CONTROLS.push({title: 'Layer order', items: [
 
 CONTROLS.push({title:'3D Scene (three.js)', items:[
   {k:'t3dOn', label:'Show 3D scene', type:'check'},
+  {k:'t3dQuality', label:'Quality preset', type:'select', options:[['0','Low'],['1','Medium'],['2','High']]},
   {k:'t3dOpacity', label:'Opacity', type:'range', min:0, max:1, step:0.01},
   {k:'t3dYaw', label:'Orbit yaw', type:'range', min:-3.14, max:3.14, step:0.01},
   {k:'t3dPitch', label:'Orbit pitch', type:'range', min:-0.2, max:1.2, step:0.01},
@@ -1745,12 +1770,14 @@ CONTROLS.push({title:'3D Scene (three.js)', items:[
   {k:'chReal', label:'Real human (models/human.glb)', type:'check'},
   {k:'t3dRefl', label:'Floor reflection (wet dais)', type:'range', min:0, max:1, step:0.01},
   {k:'t3dReflRes', label:'Reflection resolution', type:'select', options:[['256','256 px'],['512','512 px'],['1024','1024 px']]},
+  {k:'t3dReflMode', label:'Mirror mode (0 blend, 1 wet fresnel)', type:'select', options:[['0','alpha blend'],['1','wet fresnel']]},
   {k:'t3dEnv', label:'Environment reflections', type:'range', min:0, max:3, step:0.01},
   {k:'t3dWet', label:'Wet floor gloss', type:'range', min:0, max:1, step:0.01},
   {k:'t3dShadows', label:'Shadows (key + braziers)', type:'check'},
   {k:'t3dFog', label:'Fog density', type:'range', min:0, max:0.06, step:0.002},
   {k:'t3dVol', label:'Light shafts', type:'range', min:0, max:1, step:0.01},
   {k:'t3dMoon', label:'Moon light', type:'range', min:0, max:2, step:0.01},
+  {k:'t3dShake', label:'Handheld shake', type:'range', min:0, max:1, step:0.01},
 ]});
 CONTROLS.push({title:'Physics (cannon-es)', items:[
   {k:'physOn', label:'Simulate', type:'check'},
@@ -4484,6 +4511,7 @@ async function initThree(){
     renderer.setSize(1280, 720, false);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;   // v35: shadow maps are refreshed once per frame from renderThree() (the Reflector's inner pass used to re-render them)
     renderer.toneMapping = THREE.ACESFilmicToneMapping;   // filmic highlight roll-off
     renderer.toneMappingExposure = 1.06;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -4491,7 +4519,7 @@ async function initThree(){
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 200);
 
-    const hemi = new THREE.HemisphereLight(0x9fc4ff, 0x2a1a12, 0.55);
+    const hemi = new THREE.HemisphereLight(0x9fc4ff, 0x2a1a12, 0.32);   // v35: was 0.55 — ambient was filling the key shadow
     scene.add(hemi);
     // image-based lighting: without it every metal (metalness 0.95) renders black
     try {
@@ -4504,7 +4532,7 @@ async function initThree(){
     scene.fog = new THREE.FogExp2(0x0b1226, 0.020);   // aerial perspective
 
     const key = new THREE.DirectionalLight(0xfff0d0, fx.t3dLight);
-    key.position.set(5, 9, 6);
+    key.position.set(-7, 4.6, -2);   // v35: was (5, 9, 6) — a low front-left key throws the hero's shadow across the dais instead of behind him
     key.castShadow = true;
     key.shadow.camera.left = -15; key.shadow.camera.right = 15;
     key.shadow.camera.top = 15; key.shadow.camera.bottom = -15;
@@ -4514,7 +4542,7 @@ async function initThree(){
     key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x66aaff, 0.9);
+    const rim = new THREE.DirectionalLight(0x66aaff, 1.4);   // v35: was 0.9 — stronger edge separation, rim never casts a shadow
     rim.position.set(-6, 4, -7);
     scene.add(rim);
 
@@ -4662,6 +4690,79 @@ async function initThree(){
       } catch (e) { refl = null; console.warn('Reflector unavailable', e); }
     }
 
+    // v35: second reflector — wet-stone fresnel shader (opaque: replaces the dais top cap).
+    // Built on demand the first time fx.t3dReflMode === 1 so mode 0 pays nothing for it.
+    let reflFres = null, reflFresTried = false;
+    const makeFresnelReflector = () => {
+      if (reflFres || reflFresTried || !Reflector) return reflFres;
+      reflFresTried = true;
+      try {
+        // 512^2 canvas fbm value-noise stone texture (tiles via stoneScale, not via repeat)
+        const stoneTex = (() => {
+          const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+          const g = c.getContext('2d'), img = g.createImageData(S, S);
+          let st = 1337;
+          const rnd = () => { st = (st * 9301 + 49297) % 233280; return st / 233280; };
+          const G = 16, grid = [];
+          for (let k = 0; k < G * G; k++) grid.push(rnd());
+          const sm = u => u * u * (3 - 2 * u);
+          const sample = (x, y) => {
+            const gx = x * G, gy = y * G, x0 = Math.floor(gx), y0 = Math.floor(gy), fx2 = sm(gx - x0), fy = sm(gy - y0);
+            const v = (ix, iy) => grid[(((iy % G) + G) % G) * G + (((ix % G) + G) % G)];
+            const a = v(x0, y0), b = v(x0 + 1, y0), c2 = v(x0, y0 + 1), d = v(x0 + 1, y0 + 1);
+            return (a * (1 - fx2) + b * fx2) * (1 - fy) + (c2 * (1 - fx2) + d * fx2) * fy;
+          };
+          for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
+            const u = x / S, w = y / S;
+            const n = 0.50 * sample(u, w) + 0.28 * sample(u * 2, w * 2)
+                    + 0.14 * sample(u * 4, w * 4) + 0.08 * sample(u * 8, w * 8);
+            const b = Math.round(Math.max(0, Math.min(1, n)) * 255), q = (y * S + x) * 4;
+            img.data[q] = img.data[q + 1] = img.data[q + 2] = b; img.data[q + 3] = 255;
+          }
+          g.putImageData(img, 0, 0);
+          const t = new THREE.CanvasTexture(c);
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.colorSpace = THREE.SRGBColorSpace;
+          return t;
+        })();
+
+        const rs = Reflector.ReflectorShader, RT = 512;
+        reflFres = new Reflector(new THREE.CircleGeometry(1.94, 64), {
+          textureWidth: RT, textureHeight: RT, color: 0xffffff, clipBias: 0.003,
+          shader: {
+            name: 'WetStoneReflectorShader',
+            uniforms: Object.assign({}, rs.uniforms, {
+              uStrength:  { value: 0.42 },                          // fx.t3dRefl, 0..1 (editor slider)
+              tStone:     { value: stoneTex },
+              stoneColor: { value: new THREE.Color(0x8f9bb8) },     // exposure control under this editor's ACES
+              strength:   { value: 0.42 },                          // = fx.t3dRefl, written every frame by renderThree
+              fresnel:    { value: 0.60 },                          // s = clamp(strength + fresnel*pow(1-NdotV,3), 0, 1)
+              reflGain:   { value: 0.7 },                           // gain on the linear-HDR reflection before mixing
+              stoneScale: { value: 0.28 },                          // world units -> stone repeat (worldPos.xz * stoneScale)
+              ripple:     { value: 5.0 },                           // wet unevenness, in reflection texels
+              blur:       { value: 2.0 },                           // roughness blur, in reflection texels (5-tap box)
+              resolution: { value: new THREE.Vector2(RT, RT) }      // must track the RT size
+            }),
+            vertexShader: rs.vertexShader
+              .replace('varying vec4 vUv;', 'varying vec4 vUv;\nvarying vec3 vWorldPos;\nvarying vec3 vWorldNormal;')
+              .replace('gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );',
+                       'vec4 wp = modelMatrix * vec4( position, 1.0 );\n\t\t\tvWorldPos = wp.xyz;\n\t\t\tvWorldNormal = normalize( mat3( modelMatrix ) * normal );\n\t\t\tgl_Position = projectionMatrix * viewMatrix * wp;'),
+            fragmentShader: rs.fragmentShader
+              .replace('uniform vec3 color;',
+                       'uniform vec3 color;\n\t\tuniform float uStrength;\n\t\tuniform sampler2D tStone;\n\t\tuniform vec3 stoneColor;\n\t\tuniform float strength;\n\t\tuniform float fresnel;\n\t\tuniform float reflGain;\n\t\tuniform float stoneScale;\n\t\tuniform float ripple;\n\t\tuniform float blur;\n\t\tuniform vec2 resolution;\n\t\tvarying vec3 vWorldPos;\n\t\tvarying vec3 vWorldNormal;')
+              .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
+                       'vec2 texel = 1.0 / resolution;\n\t\t\tvec2 uv = vUv.xy / vUv.w;\n\t\t\tfloat g = texture2D( tStone, vWorldPos.xz * stoneScale ).g - 0.5;\n\t\t\tuv += vec2( g, g * 0.7 ) * ripple * texel;\n\t\t\tvec3 refl = texture2D( tDiffuse, uv ).rgb\n\t\t\t          + texture2D( tDiffuse, uv + vec2( texel.x * blur, 0.0 ) ).rgb\n\t\t\t          + texture2D( tDiffuse, uv - vec2( texel.x * blur, 0.0 ) ).rgb\n\t\t\t          + texture2D( tDiffuse, uv + vec2( 0.0, texel.y * blur ) ).rgb\n\t\t\t          + texture2D( tDiffuse, uv - vec2( 0.0, texel.y * blur ) ).rgb;\n\t\t\trefl *= 0.2;\n\t\t\tfloat f = pow( 1.0 - clamp( dot( normalize( vWorldNormal ), normalize( cameraPosition - vWorldPos ) ), 0.0, 1.0 ), 3.0 );\n\t\t\tfloat s = clamp( strength + fresnel * f, 0.0, 1.0 );\n\t\t\tvec3 stone = texture2D( tStone, vWorldPos.xz * stoneScale ).rgb * stoneColor;\n\t\t\tgl_FragColor = vec4( mix( stone, blendOverlay( refl * reflGain, color ), s ), 1.0 );')
+          }
+        });
+        reflFres.rotation.x = -Math.PI / 2; reflFres.position.y = 0.221;
+        reflFres.material.transparent = false; reflFres.material.depthWrite = true;   // opaque: the stone replaces the dais cap
+        reflFres.renderOrder = 2; reflFres.receiveShadow = false;
+        reflFres.visible = false;                                                     // hidden until mode 1 is requested
+        props.add(reflFres);
+      } catch (e) { reflFres = null; console.warn('Fresnel reflector unavailable', e); }
+      return reflFres;
+    };
+
     // soft contact shadow under the human (a radial-gradient decal just above the mirror)
     const cCv = document.createElement('canvas'); cCv.width = cCv.height = 128;
     const cg = cCv.getContext('2d'); const cgrd = cg.createRadialGradient(64, 64, 4, 64, 64, 62);
@@ -4674,6 +4775,14 @@ async function initThree(){
 
     // --- pillars: base + fluted shaft + band + capital, banners on every other one
     const pillars = new THREE.Group();
+    const pillarTops = [];                 // v35: capital anchors for the rope catenaries
+    const sconces = [];                    // v35: pillar sconces (cup + flame plane + tiny point light)
+    // v35: one shared geometry set + one shared material set for every sconce
+    const sconceCupGeo = new THREE.CylinderGeometry(0.115, 0.06, 0.15, 12);
+    const sconceLipGeo = new THREE.TorusGeometry(0.115, 0.018, 6, 16);
+    const sconceArmGeo = new THREE.BoxGeometry(0.26, 0.045, 0.045);
+    const sconceFlameGeo = new THREE.PlaneGeometry(0.30, 0.50);
+    const sconceCoalGeo = new THREE.SphereGeometry(0.06, 8, 6);
     for (let i = 0; i < 8; i++){
       const a = i / 8 * Math.PI * 2 + Math.PI / 8;
       const h = 3.4 + (i % 3) * 0.7;
@@ -4694,9 +4803,39 @@ async function initThree(){
         ban.lookAt(0, 0.24 + h * 0.62, 0);
         ban.castShadow = true; pillars.add(ban);
       }
+      pillarTops.push({x: px, z: pz, y: 0.24 + h * 0.82});   // v35: chain anchor = the bronze band
+      if (i % 2 === 1){                    // v35: a bronze sconce on the 4 bare pillars, facing the arena (the camera orbits inside the ring)
+        const sy = 0.24 + h * 0.52, ca = -Math.cos(a), sa = -Math.sin(a);
+        const arm = new THREE.Mesh(sconceArmGeo, bronze);
+        arm.position.set(px + ca * 0.40, sy, pz + sa * 0.40); arm.rotation.y = Math.PI - a; arm.castShadow = true; pillars.add(arm);
+        const cup = new THREE.Mesh(sconceCupGeo, bronze);
+        cup.position.set(px + ca * 0.50, sy, pz + sa * 0.50); cup.castShadow = true; pillars.add(cup);
+        const lip = new THREE.Mesh(sconceLipGeo, bronze);
+        lip.rotation.x = Math.PI / 2; lip.position.set(px + ca * 0.50, sy + 0.075, pz + sa * 0.50); pillars.add(lip);
+        const coal = new THREE.Mesh(sconceCoalGeo, coalMat);
+        coal.position.set(px + ca * 0.50, sy + 0.08, pz + sa * 0.50); pillars.add(coal);
+        const flame = new THREE.Mesh(sconceFlameGeo, flameMat);
+        flame.position.set(px + ca * 0.50, sy + 0.26, pz + sa * 0.50);
+        flame.rotation.y = Math.PI * 1.5 - a; flame.renderOrder = 5; pillars.add(flame);
+        const light = new THREE.PointLight(0xffa050, 1.15, 4.5, 2);   // no shadow: 4 extra shadow maps would cost ~1 s/frame
+        light.position.set(px + ca * 0.52, sy + 0.30, pz + sa * 0.52); pillars.add(light);
+        sconces.push({flame: flame, light: light, seed: i});
+      }
       worldColliders.push({shape: 'cyl', r: 0.4, h: h + 0.5, x: px, y: (h + 0.5) / 2, z: pz});
     }
     props.add(pillars);
+
+    // --- v35: dark iron catenaries strung between neighbouring capitals (TubeGeometry along a CatmullRomCurve3)
+    const chainMat = new THREE.MeshStandardMaterial({color: 0x2e3646, roughness: 0.5, metalness: 0.8, envMapIntensity: 1.0});
+    const chains = new THREE.Group();
+    for (let i = 0; i < 8; i++){
+      const A = pillarTops[i], B = pillarTops[(i + 1) % 8];
+      const p0 = new THREE.Vector3(A.x, A.y + 0.02, A.z), p1 = new THREE.Vector3(B.x, B.y + 0.02, B.z);
+      const sag = p0.clone().add(p1).multiplyScalar(0.5); sag.y -= 0.70;
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, sag, p1]), 18, 0.028, 5, false), chainMat);
+      tube.castShadow = true; chains.add(tube);
+    }
+    props.add(chains);
 
     // --- braziers: tripod legs + lathe bowl + coals + flame sprites + point light + light shaft
     const braziers = [];
@@ -4720,7 +4859,7 @@ async function initThree(){
       coals.position.set(x, 1.34, z); coals.scale.y = 0.5; props.add(coals);
       const f1 = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.95), flameMat); f1.position.set(x, 1.72, z); f1.renderOrder = 5; props.add(f1);
       const f2 = f1.clone(); f2.rotation.y = Math.PI / 2; f2.renderOrder = 5; props.add(f2);
-      const fl = new THREE.PointLight(0xff8a3c, 2.6, 12, 2);
+      const fl = new THREE.PointLight(0xff8a3c, 3.0, 16, 1.6);   // v35: longer throw, softer falloff — the fire pools on the paving
       fl.position.set(x, 1.75, z);
       if (i === 0){ fl.castShadow = true; fl.shadow.mapSize.set(512, 512); fl.shadow.bias = -0.002; fl.shadow.normalBias = 0.05; fl.shadow.camera.far = 14; }
       props.add(fl);
@@ -4786,9 +4925,18 @@ async function initThree(){
     for (let i = 0; i < 14; i++){
       const a = (i / 14) * Math.PI * 2 + 1.1;
       const r = 11.5 + (i % 4) * 1.3;
-      const g = new THREE.IcosahedronGeometry(0.55 + (i % 3) * 0.32, 1);
+      const g = new THREE.IcosahedronGeometry(0.55 + (i % 3) * 0.32, 2);   // v35: detail 1 -> 2
       const pa = g.attributes.position;
-      for (let k = 0; k < pa.count; k++){ const s = 0.82 + wrnd() * 0.36; pa.setXYZ(k, pa.getX(k) * s, pa.getY(k) * s * 0.8, pa.getZ(k) * s); }
+      // v35: 2-octave displacement as a pure function of the vertex position, so the duplicated vertices of the
+      // non-indexed icosahedron stay welded (v34 jittered each copy independently, which tore the surface)
+      const hsh = (x, y, z, f, s) => { const n = Math.sin(x * f * 12.9898 + y * f * 78.233 + z * f * 37.719 + s * 4.1) * 43758.5453; return (n - Math.floor(n)) - 0.5; };
+      for (let k = 0; k < pa.count; k++){
+        const x = pa.getX(k), y = pa.getY(k), z = pa.getZ(k);
+        const qx = Math.round(x * 512) / 512, qy = Math.round(y * 512) / 512, qz = Math.round(z * 512) / 512;
+        wrnd();                                  // keep the shared rng stream aligned with v34 (star/ember layout unchanged)
+        const d = 1 + 0.30 * hsh(qx, qy, qz, 1.7, i) + 0.14 * hsh(qx, qy, qz, 3.9, i);
+        pa.setXYZ(k, x * d, y * d * 0.8, z * d);
+      }
       g.computeVertexNormals();
       const rock = new THREE.Mesh(g, rockMat);
       rock.position.set(Math.cos(a) * r, 0.55 * 0.62, Math.sin(a) * r);
@@ -4819,6 +4967,27 @@ async function initThree(){
     const skyDome = new THREE.Mesh(new THREE.SphereGeometry(95, 40, 28),
       new THREE.MeshBasicMaterial({map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false}));
     scene.add(skyDome);
+
+    // ---- v35: distant hill silhouette ring — breaks the hard ground/sky edge (fogged, so it reads as haze) ----
+    const hillTex = ctex(1024, 256, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      const yOf = wy => h * (1 - wy / 16);        // cylinder is 16 units tall, base at y = 0
+      for (let layer = 0; layer < 3; layer++){
+        const baseW = 3.4 - layer * 1.0, amp = 2.6 - layer * 0.5, ph = layer * 2.1;
+        g.beginPath(); g.moveTo(0, h);
+        for (let x = 0; x <= w; x += 8){
+          const k = Math.sin(x * 6.283185 * 2 / w + ph) * 0.5 + Math.sin(x * 6.283185 * 5 / w + ph * 1.7) * 0.3 + Math.sin(x * 6.283185 * 11 / w + ph) * 0.2;
+          g.lineTo(x, yOf(baseW + k * amp));
+        }
+        g.lineTo(w, h); g.closePath();
+        g.fillStyle = `rgba(${12 + layer * 3},${16 + layer * 4},${34 + layer * 7},${0.95 - layer * 0.14})`;
+        g.fill();
+      }
+    });
+    const hills = new THREE.Mesh(new THREE.CylinderGeometry(58, 58, 16, 64, 1, true),
+      new THREE.MeshBasicMaterial({map: hillTex, transparent: true, side: THREE.BackSide, depthWrite: false}));
+    hills.position.y = 8; hills.renderOrder = -1;
+    scene.add(hills);
 
     // cool moon key (no shadow: the warm key + 2 brazier lights already cast)
     const moonLight = new THREE.DirectionalLight(0x9fc0ff, 1.0);
@@ -4900,8 +5069,8 @@ async function initThree(){
     const dark = new THREE.MeshStandardMaterial({color: 0x15171d, roughness: 0.5, metalness: 0.7});
     const glow = new THREE.MeshStandardMaterial({color: 0xd8f2ff, emissive: 0x66ccff, emissiveIntensity: 3.0, roughness: 0.25});
     suit.clearcoat = 0.85; suit.clearcoatRoughness = 0.12; gold.roughness = 0.22; gold.clearcoat = 0.6; gold.clearcoatRoughness = 0.15; dark.roughness = 0.42;
-    const envMats = [[stone, 0.5], [stoneDark, 0.45], [bronze, 1.3], [ground, 0.8], [suit, 1.2], [gold, 1.4], [dark, 0.8]];   // [material, base envMapIntensity] scaled by fx.t3dEnv
-    const fillLight = new THREE.DirectionalLight(0x4a7cff, 0.35); fillLight.position.set(4, 2, -6); scene.add(fillLight);
+    const envMats = [[stone, 0.30], [stoneDark, 0.27], [bronze, 0.78], [ground, 0.48], [suit, 0.72], [gold, 0.84], [dark, 0.48]];   // [material, base envMapIntensity] scaled by fx.t3dEnv
+    const fillLight = new THREE.DirectionalLight(0x4a7cff, 0.20); fillLight.position.set(4, 2, -6); scene.add(fillLight);   // v35: was 0.35
 
     const char = new THREE.Group();
 
@@ -4996,8 +5165,9 @@ async function initThree(){
     T = {THREE: THREE, CANNON: CANNON, ch: chRefs, human: human, GLTF: GLTFLoader, loader: GLTFLoader ? new GLTFLoader() : null, exporter: GLTFExporter ? new GLTFExporter() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
          char: char, key: key, ground: ground, grid: grid, pillars: pillars, braziers: braziers,
          suit: suit, glow: glow, coreLight: coreLight, limbs: limbs, w: 1280, h: 720,
-         embers: embers, emberBase: emberBase, sky: skyDome, refl: refl, Reflector: Reflector, envMats: envMats, stone: stone, fillLight: fillLight, contactShadow: contactShadow,
-         moonLight: moonLight, shafts: shafts, dust: dust, props: props, worldColliders: worldColliders};
+         embers: embers, emberBase: emberBase, sky: skyDome, refl: refl, Reflector: Reflector,
+         reflFres: null, reflFresBuild: makeFresnelReflector, envMats: envMats, stone: stone, fillLight: fillLight, contactShadow: contactShadow,
+         moonLight: moonLight, shafts: shafts, dust: dust, props: props, worldColliders: worldColliders, sconces: sconces};
     if (physWorld){ T.world = physWorld; T.bodies = []; T.lastPhysT = 0; T.charBody = physCharBody; }
     if (T.world) physReset();
     try { if (fx.chReal) loadHumanGLB(); } catch (e) {}
@@ -5335,18 +5505,67 @@ function stepCannon(t){
   }
 }
 
+/* ---------- quality presets (v35.0) ----------
+   t3dQuality is a PURE PRESET. applyQuality(q) only writes the three.js objects: the key
+   light's shadow map size, whether the first brazier light casts shadows (and its map
+   size), the Reflector's render-target size, light-shaft visibility and the moon fill.
+   It never writes fx.t3dReflRes / fx.t3dShadows / fx.t3dVol / fx.t3dMoon — those keys keep
+   whatever the user set; the preset is re-derived from t3dQuality alone, so switching the
+   select back to Medium restores the v34 defaults exactly. Resizing a shadow map disposes
+   the old WebGLRenderTarget so three.js reallocates it on the next shadow pass (a one-off
+   cost on the frame after the switch). renderThree() calls applyQuality() whenever the
+   value of E.t3dQuality changes, and once on the first frame (T.quality starts undefined). */
+const QUALITY = [
+  {name:'low',    keyShadow:512,  brazShadow:0,    reflRes:256, shafts:false, moon:false},
+  {name:'medium', keyShadow:1024, brazShadow:512,  reflRes:256, shafts:true,  moon:true},   // == v34.0 defaults
+  {name:'high',   keyShadow:2048, brazShadow:1024, reflRes:512, shafts:true,  moon:true},
+];
+function applyQuality(q){
+  if (!T) return null;
+  const p = QUALITY[Math.max(0, Math.min(QUALITY.length - 1, q | 0))];
+  const key = T.key;
+  if (key && key.shadow){
+    key.shadow.mapSize.set(p.keyShadow, p.keyShadow);
+    if (key.shadow.map){ key.shadow.map.dispose(); key.shadow.map = null; }   // reallocates at the new size
+  }
+  const braz = T.braziers && T.braziers[0] && T.braziers[0].light;
+  if (braz && braz.shadow){
+    braz.castShadow = p.brazShadow > 0;
+    if (p.brazShadow > 0){
+      braz.shadow.mapSize.set(p.brazShadow, p.brazShadow);
+      if (braz.shadow.map){ braz.shadow.map.dispose(); braz.shadow.map = null; }
+    }
+  }
+  T.qReflRes = p.reflRes;                       // renderThree's reflector block uses this instead of t3dReflRes
+  T.reflRes = p.reflRes;
+  if (T.refl){ try { T.refl.getRenderTarget().setSize(p.reflRes, p.reflRes); } catch (e) {} }
+  T.qShafts = p.shafts ? 1 : 0;                 // renderThree multiplies the shaft opacity by this
+  if (T.shafts && !p.shafts) for (let i = 0; i < T.shafts.length; i++) T.shafts[i].visible = false;
+  if (T.moonLight) T.moonLight.visible = !!p.moon;
+  T.quality = q | 0;
+  return p;
+}
+
 function renderThree(t, W, H){
   if (!T) return;
   const THREE = T.THREE;
   const E = F || fx;      // effective fx: keyframed camera orbit, light, height, animation mode, colours
+  { const q = Math.max(0, Math.min(QUALITY.length - 1, Math.round(E.t3dQuality) || 0));
+    if (T.quality !== q) applyQuality(q); }     // quality preset changed -> re-apply to the three.js objects
   if (T.w !== W || T.h !== H){
     T.w = W; T.h = H;
     T.renderer.setSize(W, H, false);
     T.camera.aspect = W / H;
     T.camera.updateProjectionMatrix();
   }
-  // camera orbit
-  const yaw = E.t3dYaw, pitch = E.t3dPitch, dist = E.t3dDist;
+  // camera orbit (+ deterministic handheld shake, v35.0 — E is the effective/keyframed fx)
+  let yaw = E.t3dYaw, pitch = E.t3dPitch, dist = E.t3dDist;
+  const shk = Math.max(0, Math.min(1, +E.t3dShake || 0));
+  if (shk > 0.0001){
+    yaw   += 0.006 * shk * (Math.sin(t * 7.1) + 0.5 * Math.sin(t * 13.3));
+    pitch += 0.004 * shk * Math.sin(t * 5.7 + 1.3);
+    dist  *= 1 + 0.004 * shk * Math.sin(t * 3.1);
+  }
   T.camera.position.set(
     Math.sin(yaw) * Math.cos(pitch) * dist,
     1.3 + Math.sin(pitch) * dist,
@@ -5382,16 +5601,29 @@ function renderThree(t, W, H){
   if (T.scene.fog) T.scene.fog.density = Math.max(0, E.t3dFog);
   const shOn = !!Math.round(E.t3dShadows);
   if (T.renderer && T.renderer.shadowMap.enabled !== shOn){ T.renderer.shadowMap.enabled = shOn; T.scene.traverse(o => { if (o.material && o.material.needsUpdate !== undefined) o.material.needsUpdate = true; }); }
-  if (T.shafts){ const vo = 0.42 * Math.max(0, Math.min(1, E.t3dVol)); for (let i = 0; i < T.shafts.length; i++){ const sh = T.shafts[i]; sh.material.opacity = vo; sh.rotation.y = t * 0.15 + i * 0.8; sh.visible = vo > 0.002; } }
+  if (T.shafts){ const vo = 0.42 * (T.qShafts === 0 ? 0 : 1) * Math.max(0, Math.min(1, E.t3dVol)); for (let i = 0; i < T.shafts.length; i++){ const sh = T.shafts[i]; sh.material.opacity = vo; sh.rotation.y = t * 0.15 + i * 0.8; sh.visible = vo > 0.002; } }
   if (T.dust){ T.dust.rotation.y = t * 0.02; }
   if (T.envMats){ const ek = Math.max(0, E.t3dEnv); for (let i = 0; i < T.envMats.length; i++) T.envMats[i][0].envMapIntensity = T.envMats[i][1] * ek; }
   if (T.stone) T.stone.roughness = 0.80 - 0.55 * Math.max(0, Math.min(1, E.t3dWet));
   if (T.refl){
     const rs = Math.max(0, Math.min(1, E.t3dRefl));
-    T.refl.visible = rs > 0.002;
+    const mode = Math.round(E.t3dReflMode) ? 1 : 0;                  // 0 = alpha blend, 1 = wet fresnel (opaque)
+    let rf = T.reflFres;
+    if (mode === 1 && !rf && T.reflFresBuild) rf = T.reflFres = T.reflFresBuild();   // lazy: built on first mode-1 frame
+    T.refl.visible = (mode === 0) && rs > 0.002;                     // alpha reflector only in mode 0
     T.refl.material.uniforms.uStrength.value = rs;
-    const rr = Math.round(E.t3dReflRes) || 256;
-    if (T.reflRes !== rr){ T.reflRes = rr; try { T.refl.getRenderTarget().setSize(rr, rr); } catch (e) {} }
+    if (T.refl.visible){
+      const rr = T.qReflRes != null ? T.qReflRes : (Math.round(E.t3dReflRes) || 256);   // quality preset wins over t3dReflRes
+      if (T.reflRes !== rr){ T.reflRes = rr; try { T.refl.getRenderTarget().setSize(rr, rr); } catch (e) {} }
+    }
+    if (rf){
+      rf.visible = (mode === 1) && rs > 0.002;
+      if (rf.visible){
+        rf.material.uniforms.strength.value = rs;                    // fx.t3dRefl drives the mirror mix
+        rf.material.uniforms.uStrength.value = rs;
+        rf.material.uniforms.resolution.value.set(512, 512);         // fixed 512^2 RT
+      }
+    }
   }
   T.suit.color.set(E.t3dColor);
   T.ground.visible = !!E.t3dGround;
@@ -5487,12 +5719,20 @@ function renderThree(t, W, H){
   if (hu && hu.root.visible){ T.coreLight.position.set(0, 0.22 + E.t3dHeight + 2.35 * E.chHeight, -1.0 * E.chHeight); T.coreLight.intensity *= 0.4; }   // cool rim behind the human instead of a chest orb
   else T.coreLight.position.set(0, 0.22 + E.t3dHeight + 1.52 * E.chHeight, 0.37 * E.chHeight);
 
+  if (T.sconces){                      // v35: pillar sconce flicker (same idea as the braziers, lower energy)
+    for (const s of T.sconces){
+      const k = 0.85 + 0.15 * Math.sin(t * 11 + s.seed * 2.3);
+      s.flame.scale.set(1, k, 1);
+      s.light.intensity = 0.85 + 0.45 * k;
+    }
+  }
+
   if (T.braziers){
     for (const b of T.braziers){
       const k = 0.75 + 0.25 * Math.sin(t * 9 + b.seed * 2.1);
       b.flame.scale.set(1, k, 1);
       if (b.flame2) b.flame2.scale.set(1, 0.9 + 0.2 * Math.sin(t * 7.3 + b.seed * 1.7), 1);
-      b.light.intensity = 2.0 + k * 1.2;
+      b.light.intensity = (2.0 + k * 1.2) * 1.5;   // v35: was 2.0 + k*1.2
     }
   }
 
@@ -5507,6 +5747,7 @@ function renderThree(t, W, H){
     pa.needsUpdate = true;
   }
   if (T.sky) T.sky.rotation.y = t * 0.004;
+  if (T.renderer.shadowMap.autoUpdate === false) T.renderer.shadowMap.needsUpdate = true;   // v35: one shadow pass per frame
   T.renderer.render(T.scene, T.camera);
 }
 
@@ -5645,13 +5886,20 @@ function loadHumanGLB(){
   new T.GLTF().load('models/human.glb', gltf => {
     const h = T.human, root = gltf.scene;
     root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+    const a2c = !!(T.renderer && T.renderer.getContext().getContextAttributes().antialias);   // v35: alpha-to-coverage only where the MSAA target supports it
     root.traverse(o => { if (o.isMesh && o.material){ const m = o.material; m.envMapIntensity = 0.7;
-      if (m.name === 'skin'){ m.color.setRGB(0.78, 0.70, 0.62); m.roughness = 1.0; m.envMapIntensity = 0.9; if (m.normalMap) m.normalScale.set(0.6, 0.6); }   // roughness map drives gloss
+      if (m.name === 'skin'){ m.color.setRGB(0.62, 0.55, 0.48); m.roughness = 1.0; m.envMapIntensity = 0.45; if (m.normalMap) m.normalScale.set(0.45, 0.45); }   // v35: lower diffuse multiply + env base 0.45 (registered below, still scaled by t3dEnv) — stops the face clipping
       else if (m.name === 'clothes'){ m.roughness = 1.0; m.envMapIntensity = 0.6; }
-      else if (m.name === 'eyes'){ m.envMapIntensity = 1.3; if (m.roughness !== undefined && m.clearcoat === undefined) m.roughness = 0.06; }   // wet cornea (clearcoat from the GLB)
+      else if (m.name === 'eyes'){ m.envMapIntensity = 1.6; if (m.roughness !== undefined) m.roughness = 0.04; if (m.clearcoat !== undefined) m.clearcoat = 1.0; if (m.emissive) m.emissive.setRGB(0.03, 0.03, 0.035); }   // v35: wet cornea, readable iris
       else if (m.name === 'hair'){ m.roughness = 0.75; m.envMapIntensity = 0.5; }
       else if (m.name === 'shoes'){ m.envMapIntensity = 0.9; }
-      else if (m.name === 'teeth'){ m.roughness = 0.3; m.envMapIntensity = 0.8; }
+      else if (m.name === 'teeth'){ m.roughness = 0.25; m.envMapIntensity = 0.7; }
+      if (m.name === 'hair'){   // v35: crisp hair edge — cutout + alpha-to-coverage instead of a hard MASK edge
+        m.alphaTest = 0.3; m.depthWrite = true; if (a2c) m.alphaToCoverage = true; m.needsUpdate = true;
+      }
+      else if (m.name === 'eyelashes' || m.name === 'eyebrows'){   // v35: BLEND in the GLB — trim the faint fringe, stop them writing depth over the skin
+        m.alphaTest = 0.3; m.depthWrite = false; m.needsUpdate = true;
+      }
       if (T.envMats && !m.userData.envReg){ m.userData.envReg = 1; T.envMats.push([m, m.envMapIntensity]); }
     } });
     h.root.add(root);
@@ -6471,7 +6719,7 @@ window.CGI = {
       presets: Object.keys(PRESETS),
       sfx: window.CGISfx ? window.CGISfx.list() : [],
       counts: {fx: Object.keys(fx).length, methods: Object.keys(this).filter(k => typeof this[k] === 'function').length, sfx: window.CGISfx ? window.CGISfx.list().length : 0},
-      hint: 'setFx(key, value) | setFx({...}) | setKey(key, t, v, ease) | renderAt(t) (async, freezes the loop) | freeze(false) to resume | sfxAdd(type, t, opts)'
+      hint: 'setFx(key, value) | setFx({...}) | setKey(key, t, v, ease) | cameraMove(name, t0, t1, opts) | renderAt(t) (async, freezes the loop) | freeze(false) to resume | sfxAdd(type, t, opts)'
     };
   },
   freeze(on){ frozen = on === undefined ? true : !!on; if (!frozen){ lastT = performance.now(); } return frozen; },
@@ -6501,6 +6749,35 @@ window.CGI = {
     const ok = addKey(key, t, v, ease);
     drawKfCanvas();
     return ok;
+  },
+  cameraMove(name, t0, t1, opts){
+    // camera presets: writes t3dYaw / t3dPitch / t3dDist (and t3dHeight for 'face') between t0 and t1
+    const tbl = CAM_MOVES[name];
+    if (!tbl) return {ok: false, keys: 0, error: 'unknown camera preset: ' + name + ' (use ' + Object.keys(CAM_MOVES).join(', ') + ')'};
+    const o = opts || {};
+    const a = Math.max(0, +t0 || 0);
+    const b = isFinite(+t1) ? +t1 : (duration || 0);
+    if (!(b > a)) return {ok: false, keys: 0, error: 'cameraMove needs t1 > t0'};
+    if (!(duration > 0)) return {ok: false, keys: 0, error: 'load media first: keyframes are clamped to the clip duration'};
+    const ease = o.ease === undefined ? 'ease' : String(o.ease);
+    if (['linear', 'ease', 'hold'].indexOf(ease) < 0) return {ok: false, keys: 0, error: "ease must be 'linear', 'ease' or 'hold'"};
+    const tracks = ['t3dYaw', 't3dPitch', 't3dDist'];
+    const useH = tbl.some(r => r[1].height !== undefined);
+    if (useH) tracks.push('t3dHeight');
+    pushHistory();
+    if (o.clear !== false) ['t3dYaw', 't3dPitch', 't3dDist', 't3dHeight'].forEach(k => { delete keys[k]; });
+    let n = 0;
+    for (const row of tbl){
+      const t = Math.max(0, Math.min(duration, a + (b - a) * row[0]));
+      const v = row[1];
+      for (const k of tracks){
+        const val = k === 't3dYaw' ? v.yaw : k === 't3dPitch' ? v.pitch : k === 't3dDist' ? v.dist : (v.height === undefined ? null : v.height);
+        if (val === null || val === undefined) continue;
+        if (addKey(k, t, +val, ease)) n++;
+      }
+    }
+    drawKfCanvas();
+    return {ok: n > 0, keys: n, preset: name, from: a, to: b, tracks: tracks};
   },
   getKeys(){ return JSON.parse(JSON.stringify(keys)); },
   physicsInfo(){ if (!T || !T.bodies) return null; const rg = (typeof CGIRagdoll !== 'undefined' && CGIRagdoll.active()) ? CGIRagdoll.info() : null; return {n: T.bodies.length + (rg ? rg.bodies : 0), crates: T.bodies.length, ragdoll: rg ? rg.bodies : 0, y: T.bodies.map(b => +b.body.position.y.toFixed(2)), char: T.charBody ? +T.charBody.position.y.toFixed(2) : null}; },

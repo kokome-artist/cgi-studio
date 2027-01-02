@@ -1,6 +1,6 @@
 # CGI Studio — an AI-first VFX / CGI editor in one HTML file
 
-**Version v34.0 · 2027-01-02** — `index.html` is the whole editor: a browser VFX compositor
+**Version v35.0 · 2027-01-02** — `index.html` is the whole editor: a browser VFX compositor
 plus a three.js scene with a real rigged human, a wet-stone reflective arena, cannon-es
 physics and a ragdoll, a procedural sound-effect engine, and a scripting surface on
 `window.CGI` that any agent can drive. No build step, no install, no server needed. This
@@ -20,7 +20,7 @@ Five steps. Commands are examples — adapt paths to your checkout.
    A local server is the safe choice: `file://` blocks `models/*.glb` fetches in most browsers.
    In a headless browser, `page.goto('http://localhost:8000/index.html')` and allow downloads
    so exports land in the download folder.
-2. **Read `AGENTS.md`.** That is the contract: the 82 methods, the **186** `setFx` keys with
+2. **Read `AGENTS.md`.** That is the contract: the 83 methods, the **189** `setFx` keys with
    their ranges and defaults, the **35** keyable parameters, the 21 SFX generators, the async
    semantics (`renderAt`, `loadMedia`, `exportVideo` are Promises) and the limits worth knowing.
    `CGI.describe()` returns the same schema at runtime — trust it over any doc on disagreement.
@@ -34,7 +34,7 @@ Five steps. Commands are examples — adapt paths to your checkout.
    run it again. That edit-run loop is the workflow.
 5. **Make your video.** Build your own scene from the recipes:
    ```js
-   const d = await page.evaluate(() => CGI.describe());          // 186 fx keys, 82 methods
+   const d = await page.evaluate(() => CGI.describe());          // 189 fx keys, 83 methods
    await page.evaluate(() => CGI.setFx({ t3dOn: 1, t3dRefl: 0.6, t3dWet: 0.7, bloom: 0.4 }));
    await page.evaluate(() => { CGI.setKey('t3dYaw', 0, 0.4); CGI.setKey('t3dYaw', 6, 1.9, 'ease'); });
    await page.evaluate(() => CGI.sfxAdd('metalClash', 1.5, { gain: -3, pan: 0.2 }));
@@ -88,7 +88,7 @@ Five steps. Commands are examples — adapt paths to your checkout.
 Everything lives on `window.CGI`. These ten calls cover a whole video; `AGENTS.md` has the other 72.
 
 ```js
-CGI.describe();                     // {version, methods, fx (186), keyable (35), presets, sfx, counts, hint}
+CGI.describe();                     // {version, methods, fx (189), keyable (37), presets, sfx, counts, hint}
 CGI.state();                        // {time, duration, fps, outW, outH, engine, sfx, clips, layers, human:{on,want,ready,ragdoll,clips}, …}
 CGI.setFx('bloom', 0.6);            // one key → true/false;  CGI.setFx({…}) → {ok, applied, errors}
 CGI.setKey('t3dYaw', 3, 1.2, 'ease');   // keyframe: value at t, ease = linear | ease | hold
@@ -110,7 +110,7 @@ is corrected rather than rejected, so read the `errors` array.
 | `index.html` | The entire editor and the `window.CGI` API. Read it when a doc is silent — it is the source of truth. |
 | `models/human.glb` | MakeHuman CC0 human, 53-bone rig, idle/walk/run/fly clips, skin and cloth detail maps. |
 | `models/RobotExpressive.glb` | CC0 demo robot from the three.js examples; the default glTF clip demo. |
-| `AGENTS.md` | The API contract: 82 methods, 186 fx keys with ranges and defaults, 35 keyable params, 21 SFX generators, async semantics, limits. |
+| `AGENTS.md` | The API contract: 83 methods, 189 fx keys with ranges and defaults, 37 keyable params, 21 SFX generators, async semantics, limits. |
 | `SKILL.md` | The task-level skill: how to go from a request to a finished video, in the order a shot is built. |
 | `docs/AI_PLAYBOOK.md` | The agent playbook — shot planning, camera blocking, beat timing, scoring, delivery. |
 | `docs/COOKBOOK.md` | Finished, copyable shot recipes with the exact `setFx` / `setKey` / `sfxAdd` calls. |

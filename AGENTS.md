@@ -2,8 +2,8 @@
 
 CGI Studio is a plain page with a scripting surface on `window.CGI`. Any browser agent
 (Playwright, Puppeteer, an MCP browser tool, a human in devtools) can operate it.
-This document covers **v34.0** (the page stamps `v34.0 · 2027-01-02`; `CGI.version` and
-`CGI.state().version` both read `34.0`).
+This document covers **v35.0** (the page stamps `v35.0 · 2027-01-02`; `CGI.version` and
+`CGI.state().version` both read `35.0`).
 
 ## Load it
 
@@ -14,7 +14,7 @@ await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///
 ## Typical recipe
 
 ```js
-// 0. ask the page what it can do (186 fx keys, 82 methods, 35 keyable params, 21 SFX generators)
+// 0. ask the page what it can do (189 fx keys, 83 methods, 37 keyable params, 21 SFX generators)
 const d = await page.evaluate(() => CGI.describe());
 
 // 1. bring in media (URL or File) — the promise resolves once the clip is really loaded
@@ -71,12 +71,12 @@ await page.evaluate(() => CGI.freeze(false));   // hand the loop back
 
 ## The API, grouped by purpose
 
-All 82 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
+All 83 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
 
 **Introspection, state and timing**
-- `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 186 entries of `{key, type, group, min, max, step, options, default, current}`.
+- `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 189 entries of `{key, type, group, min, max, step, options, default, current}`.
 - `CGI.state()` — `{version, three, physics, model, duration, hasVideo, hasImage, exporting, playing, gl, rate, time, frozen, width, height, outW, outH, previewScale, fps, engine, seqFmt, beatsReady, beats, audioError, sfx:{cues, engine, on}, captions, clips, layers, human: {on, want, ready, ragdoll, clips}}`.
-- `CGI.getFx()` — a copy of all 186 current fx values.
+- `CGI.getFx()` — a copy of all 189 current fx values.
 - `CGI.getTime()` — `{time, duration, frozen, playing}`.
 - `CGI.freeze(on)` — pause the live loop (default `on = true`); `freeze(false)` resumes and returns `false`.
 - `CGI.lastExport()` — `{mime, bytes, audio, clipAudio, cues}` of the last `exportVideo`, or `null`.
@@ -97,6 +97,14 @@ All 82 methods on `window.CGI` (this is the same list `CGI.describe().methods` r
 - `CGI.setRamp(key, on, toValue)` — two-key shortcut (0 → duration).
 - `CGI.getKeys()` — all keyframe tracks.
 - `CGI.clearKeys(key)` — drop one track, or all of them with no argument.
+- `CGI.cameraMove(name, t0, t1, opts)` — write a whole camera move as keyframes on `t3dYaw`,
+  `t3dPitch`, `t3dDist` (plus `t3dHeight` for `face`) between `t0` and `t1`; returns
+  `{ok, keys, preset, from, to, tracks}`. Presets: `orbit`, `push-in`, `crane-up`, `reveal`, `face`.
+  `opts = {ease, clear}` — `ease` defaults to `'ease'` (smoothstep, same as `setKey`), `clear`
+  defaults to `true` and drops the previous camera tracks first (`clear: false` layers moves).
+  Needs media loaded, because keyframe times are clamped to the clip duration. The `face` preset
+  uses a distance of 1.3, below the 2.5 slider minimum — the keyframe value is not clamped, only
+  the panel slider is.
 
 **Media, timeline, playhead**
 - `CGI.loadMedia(fileOrUrl)` — **Promise** → `{ok, name, duration, index}`.
@@ -185,7 +193,7 @@ All 82 methods on `window.CGI` (this is the same list `CGI.describe().methods` r
 - `CGI.blenderScript()` — the bpy script text for the current scene.
 - `CGI.blenderDownload()` — download it as `.py`.
 
-## Effects: the 186 `setFx` keys
+## Effects: the 189 `setFx` keys
 
 `CGI.setFx(key, value)` accepts every key in this list, and nothing else — an unknown key
 returns `false`. `CGI.getFx()` returns them all; `CGI.describe().fx` returns the schema at
@@ -398,11 +406,12 @@ list it in `errors`).
 | --- | --- | --- | --- | --- |
 | `layerOrder` | Bottom → top | select | 0 = 2 › 3 › 4, 1 = 2 › 4 › 3, 2 = 3 › 2 › 4, 3 = 3 › 4 › 2, 4 = 4 › 2 › 3, 5 = 4 › 3 › 2 | 0 |
 
-### 3D Scene (three.js) (31 keys)
+### 3D Scene (three.js) (34 keys)
 
 | Key | Control | Type | Range / options | Default |
 | --- | --- | --- | --- | --- |
 | `t3dOn` | Show 3D scene | check | 0 / 1 | 0 |
+| `t3dQuality` | Quality preset — pure preset: key shadow map 512 / 1024 / 2048, first brazier shadow off / 512 / 1024, Reflector render target 256 / 256 / 512, light shafts off / on / on, moon fill off / on / on. Never writes the `t3dReflRes` / `t3dShadows` / `t3dVol` / `t3dMoon` fx keys | select | 0 = low, 1 = medium (the v34.0 look), 2 = high | 1 |
 | `t3dOpacity` | Opacity | range | 0 – 1 (step 0.01) | 1 |
 | `t3dYaw` | Orbit yaw | range | -3.14 – 3.14 (step 0.01) | 0.6 |
 | `t3dPitch` | Orbit pitch | range | -0.2 – 1.2 (step 0.01) | 0.28 |
@@ -427,12 +436,14 @@ list it in `errors`).
 | `chReal` | Real human (`models/human.glb`: MakeHuman CC0 mesh, skin normal/roughness maps, cloth roughness map, eye clearcoat, 53-bone rig, idle/walk/run/fly clips) — 1 = human (default), 0 = primitive robot | check | 0 / 1 | 1 |
 | `t3dRefl` | Floor reflection — planar three.js Reflector (r 1.98 disc at y 0.221, white tint) alpha-blended over the stone (wet-stone mirror) | range | 0 – 1 (step 0.01) | 0.45 |
 | `t3dReflRes` | Reflection resolution (render-target size; 256 is the software-GL-safe default) | select | 256 / 512 / 1024 | 256 |
+| `t3dReflMode` | Mirror mode — 0 = alpha-blended `Reflector` (v34.0), 1 = opaque wet-stone fresnel reflector (512² RT, built lazily on the first mode-1 frame) | select | 0 = alpha blend, 1 = wet fresnel | 0 |
 | `t3dEnv` | Environment reflections — scales `envMapIntensity` on stone, bronze, ground, gold, suit and every human material | range | 0 – 3 (step 0.01) | 0.9 |
 | `t3dWet` | Wet floor gloss — lowers the dais stone roughness (0.80 → 0.25) | range | 0 – 1 (step 0.01) | 0.45 |
 | `t3dShadows` | Shadows — shadow maps on/off (warm key light 2048 + two brazier point lights 1024) | check | 0 / 1 | 1 |
 | `t3dFog` | Fog density — `FogExp2` density (0 = clear air, 0.03 = thick haze) | range | 0 – 0.06 (step 0.002) | 0.016 |
 | `t3dVol` | Light shafts — additive cones above the braziers | range | 0 – 1 (step 0.01) | 0.5 |
 | `t3dMoon` | Moon light — cool directional fill from the moon | range | 0 – 2 (step 0.01) | 1 |
+| `t3dShake` | Handheld shake — deterministic camera noise in `renderThree` (yaw/pitch/dist sin sums of `t`) | range | 0 – 1 (step 0.01) | 0 |
 
 ### Physics (cannon-es) (4 keys)
 
@@ -475,7 +486,7 @@ clip index, physics bounciness).
 
 ## Keyable parameters
 
-`CGI.describe().keyable` — the 35 parameters shown in the keyframe graph. `setKey` accepts
+`CGI.describe().keyable` — the 37 parameters shown in the keyframe graph. `setKey` accepts
 any fx key; the ones below are also listed in `describe().keyable`.
 
 | Key | Label | Keyable range |
@@ -509,11 +520,13 @@ any fx key; the ones below are also listed in `describe().keyable`.
 | `t3dOpacity` | 3D opacity | 0 – 1 |
 | `t3dRefl` | Floor reflection | 0 – 1 |
 | `t3dEnv` | Environment reflections | 0 – 3 |
+| `t3dReflMode` | Mirror mode | 0 – 1 |
 | `t3dWet` | Wet floor gloss | 0 – 1 |
 | `t3dShadows` | Shadows | 0 – 1 |
 | `t3dFog` | Fog density | 0 – 0.06 |
 | `t3dVol` | Light shafts | 0 – 1 |
 | `t3dMoon` | Moon light | 0 – 2 |
+| `t3dShake` | Camera shake | 0 – 1 |
 | `chRagdoll` | Ragdoll physics | 0 – 1 |
 
 **v31.1:** `renderThree()` now reads the effective (keyframed) fx, so the three.js camera
@@ -766,6 +779,25 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
   seeded RNG, damping and sleep; `world.step(1/120, dt, 8)`; the kinematic character collider now carries a
   real velocity. (4) **Docs**: new `docs/AI_PLAYBOOK.md`, `docs/COOKBOOK.md`, `docs/WORLD.md`, `examples/shot.js`,
   new AI-first `README.md`. 186 fx keys, 35 keyable.
+- **v35.0** — six merged feature passes. (1) **Light / shadow**: `shadowMap.autoUpdate = false` with a
+  single `shadowMap.needsUpdate = true` per frame in `renderThree` (the Reflector's inner pass no longer
+  re-renders the shadow maps), hemisphere 0.55 → 0.32, fill light 0.35 → 0.20, every `envMats` base
+  × 0.60, key light (5, 9, 6) → (-7, 4.6, -2) so the hero's shadow falls across the dais, rim 0.9 → 1.4,
+  brazier point light (2.6, 12, 2) → (3.0, 16, 1.6) with the flicker × 1.5. (2) **World**: boulders
+  welded (position-based 2-octave displacement on icosahedron detail 2 instead of per-vertex jitter),
+  bronze sconces with shadowless point lights on the 4 bare pillars, 8 iron chain catenaries between the
+  capitals, and a fogged r 58 hill silhouette ring hiding the ground/sky seam. (3) **Human**
+  (`loadHumanGLB`): skin 0.62/0.55/0.48, env base 0.45, normalScale 0.45; eyes clearcoat 1.0,
+  roughness 0.04, env 1.6, emissive 0.03; teeth roughness 0.25 / env 0.7; hair `alphaTest` 0.3 +
+  `alphaToCoverage` + `depthWrite`; brows and lashes `alphaTest` 0.3, still blended, `depthWrite: false`.
+  (4) **Mirror**: new `t3dReflMode` (0 = alpha blend, 1 = wet-stone fresnel) with a lazily built opaque
+  fresnel `Reflector` (512² RT, fbm stone texture, fresnel mix driven by `t3dRefl`).
+  (5) **Camera**: new `CGI.cameraMove(name, t0, t1, opts)` with the `CAM_MOVES` table (`orbit`,
+  `push-in`, `crane-up`, `reveal`, `face`) and the new keyable fx key `t3dShake` (deterministic handheld
+  noise in `renderThree`, read from the effective fx). (6) **Performance**: new `t3dQuality` preset
+  (0 low / 1 medium / 2 high) — `QUALITY` table + `applyQuality(q)` driving the key shadow map size, the
+  first brazier's shadow, the Reflector render target, shaft opacity (`T.qShafts`) and the moon fill;
+  the preset wins over `t3dReflRes` for the reflection resolution. 189 fx keys, 37 keyable.
 - **v31.2**: `physicsClear()` removes all cannon-es bodies and their meshes (clean arena for renders);
   with `physicsSet({physOn: 0})` nothing falls afterwards.
 - **v31.1**: `renderThree()` uses the effective fx (keyframed 3D camera orbit, light, height,
