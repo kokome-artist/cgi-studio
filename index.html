@@ -4563,9 +4563,9 @@ async function initThree(){
     // soft contact shadow under the human (a radial-gradient decal just above the mirror)
     const cCv = document.createElement('canvas'); cCv.width = cCv.height = 128;
     const cg = cCv.getContext('2d'); const cgrd = cg.createRadialGradient(64, 64, 4, 64, 64, 62);
-    cgrd.addColorStop(0, 'rgba(0,0,0,0.90)'); cgrd.addColorStop(0.5, 'rgba(0,0,0,0.50)'); cgrd.addColorStop(1, 'rgba(0,0,0,0)');
+    cgrd.addColorStop(0, 'rgba(0,0,0,0.95)'); cgrd.addColorStop(0.35, 'rgba(0,0,0,0.62)'); cgrd.addColorStop(0.7, 'rgba(0,0,0,0.18)'); cgrd.addColorStop(1, 'rgba(0,0,0,0)');
     cg.fillStyle = cgrd; cg.fillRect(0, 0, 128, 128);
-    const contactShadow = new THREE.Mesh(new THREE.CircleGeometry(0.62, 40),
+    const contactShadow = new THREE.Mesh(new THREE.CircleGeometry(0.48, 40),
       new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(cCv), transparent: true, depthWrite: false, opacity: 0.75}));
     contactShadow.rotation.x = -Math.PI / 2; contactShadow.position.y = 0.2225; contactShadow.renderOrder = 3; contactShadow.visible = false;
     scene.add(contactShadow);
@@ -5215,7 +5215,7 @@ function renderThree(t, W, H){
       hu.root.scale.set(hs, hs, hs);
       hu.root.position.set(0, 0.22 + E.t3dHeight + 0.825 * hs, 0);   // human.glb origin is at the hips: feet are 0.825 below it
       hu.root.rotation.y = t * E.t3dSpin;
-      if (T.contactShadow){ const cs = T.contactShadow; cs.visible = true; cs.position.set(0, 0.2225, 0); cs.scale.setScalar(E.chHeight); cs.material.opacity = 0.75 * Math.max(0.12, 1 - Math.abs(E.t3dHeight) * 0.75); }
+      if (T.contactShadow){ const cs = T.contactShadow; cs.visible = true; cs.position.set(0, 0.2225, 0); cs.scale.setScalar(E.chHeight); cs.material.opacity = 0.88 * Math.max(0.12, 1 - Math.abs(E.t3dHeight) * 0.75); }
       const hspeed = Math.max(0.05, +E.t3dClipSpeed || 1);
       const want = ['idle', 'walk', 'run', 'fly'][Math.max(0, Math.min(3, Math.round(E.t3dAnim)))];
       const act = hu.actions[want];
