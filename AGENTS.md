@@ -2,8 +2,8 @@
 
 CGI Studio is a plain page with a scripting surface on `window.CGI`. Any browser agent
 (Playwright, Puppeteer, an MCP browser tool, a human in devtools) can operate it.
-This document covers **v31.2** (the page stamps `v31.2 · 2027-01-01`; `CGI.version` and
-`CGI.state().version` both read `31.2`).
+This document covers **v32.0** (the page stamps `v32.0 · 2027-01-01`; `CGI.version` and
+`CGI.state().version` both read `32.0`).
 
 ## Load it
 
@@ -14,7 +14,7 @@ await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///
 ## Typical recipe
 
 ```js
-// 0. ask the page what it can do (176 fx keys, 79 methods, 27 keyable params, 21 SFX generators)
+// 0. ask the page what it can do (177 fx keys, 79 methods, 28 keyable params, 21 SFX generators)
 const d = await page.evaluate(() => CGI.describe());
 
 // 1. bring in media (URL or File) — the promise resolves once the clip is really loaded
@@ -74,9 +74,9 @@ await page.evaluate(() => CGI.freeze(false));   // hand the loop back
 All 79 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
 
 **Introspection, state and timing**
-- `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 176 entries of `{key, type, group, min, max, step, options, default, current}`.
+- `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 177 entries of `{key, type, group, min, max, step, options, default, current}`.
 - `CGI.state()` — `{version, three, physics, model, duration, hasVideo, hasImage, exporting, playing, gl, rate, time, frozen, width, height, outW, outH, previewScale, fps, engine, seqFmt, beatsReady, beats, audioError, sfx:{cues, engine, on}, captions, clips, layers}`.
-- `CGI.getFx()` — a copy of all 176 current fx values.
+- `CGI.getFx()` — a copy of all 177 current fx values.
 - `CGI.getTime()` — `{time, duration, frozen, playing}`.
 - `CGI.freeze(on)` — pause the live loop (default `on = true`); `freeze(false)` resumes and returns `false`.
 - `CGI.lastExport()` — `{mime, bytes, audio, clipAudio, cues}` of the last `exportVideo`, or `null`.
@@ -182,7 +182,7 @@ All 79 methods on `window.CGI` (this is the same list `CGI.describe().methods` r
 - `CGI.blenderScript()` — the bpy script text for the current scene.
 - `CGI.blenderDownload()` — download it as `.py`.
 
-## Effects: the 176 `setFx` keys
+## Effects: the 177 `setFx` keys
 
 `CGI.setFx(key, value)` accepts every key in this list, and nothing else — an unknown key
 returns `false`. `CGI.getFx()` returns them all; `CGI.describe().fx` returns the schema at
@@ -421,6 +421,7 @@ list it in `errors`).
 | `chWeb` | Web pattern | check | 0 / 1 | 0 |
 | `chEmblem` | Emblem | check | 0 / 1 | 0 |
 | `t3dClipSpeed` | Clip speed | range | 0 – 3 (step 0.05) | 1 |
+| `chReal` | Real human (`models/human.glb`: MakeHuman CC0 mesh, 53-bone rig, idle/walk/run/fly clips) — 1 = human (default), 0 = primitive robot | check | 0 / 1 | 1 |
 
 ### Physics (cannon-es) (3 keys)
 
@@ -494,6 +495,7 @@ any fx key; the ones below are also listed in `describe().keyable`.
 | `t3dLight` | 3D key light | 0 – 4 |
 | `t3dAnim` | 3D animation | 0 – 3 |
 | `t3dOpacity` | 3D opacity | 0 – 1 |
+| `chReal` | Real human | 0 – 1 |
 
 **v31.1:** `renderThree()` now reads the effective (keyframed) fx, so the three.js camera
 orbit (`t3dYaw` / `t3dPitch` / `t3dDist`), key light, character height, animation mode and
@@ -713,6 +715,11 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
 - **Corrections to this file**: `charPreset` is 0-based (0 Custom, 1 Hero, 2 Spider-Man,
   3 Venom, 4 Iron Armour); `exportFrames()` defaults to JPEG, not PNG; `renderAt(t)` does
   seek the media; the `setFx` key list is now complete (176 keys, 27 keyable).
+- **v32.0**: the three.js character is a **real human** by default (`fx.chReal` = 1): `models/human.glb` — MakeHuman
+  CC0 hm08 base mesh with skin, eyes, brows, lashes, teeth, short hair, shirt, jeans and shoes (9 textures, ~3.8 MB),
+  a 53-bone MakeHuman game_engine skeleton with MPFB weights, and four clips `idle`, `walk`, `run`, `fly` that follow
+  `t3dAnim` (0/1/2/3) with a 0.28 s crossfade. `chReal` = 0 brings the old primitive robot back. `state().human`
+  reports `{on, ready, clips}`. 177 fx keys, 28 keyable.
 - **v31.2**: `physicsClear()` removes all cannon-es bodies and their meshes (clean arena for renders);
   with `physicsSet({physOn: 0})` nothing falls afterwards.
 - **v31.1**: `renderThree()` uses the effective fx (keyframed 3D camera orbit, light, height,

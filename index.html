@@ -79,7 +79,7 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v31.2 · 2027-01-01</div>
+<div id="stamp">v32.0 · 2027-01-01</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <!-- ==== CGISfx: procedural sound-effects engine (v1.0.0), pure JS, no DOM ==== -->
@@ -1439,7 +1439,7 @@
 (() => {
 "use strict";
 
-const VERSION = '31.2';
+const VERSION = '32.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -1498,7 +1498,7 @@ const fx = {
   sfxOn:1, sfxMaster:0, sfxClip:0.8,
   mkShape:0, mkX:0, mkY:0.5, mkZ:0, mkSize:0.6, mkColor:'#c8402f',
   t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5,
-  t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
+  chReal:1, t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
   physOn:1, physGravity:9.82, physRestitution:0.35, physChar:1,
   paintOn:0, paintOpacity:1, paintBrush:22, paintColor:'#ffffff', paintErase:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
@@ -1534,6 +1534,7 @@ const KF_DEFS = [
   {k:'t3dLight', label:'3D key light', min:0, max:4},
   {k:'t3dAnim', label:'3D animation', min:0, max:3},
   {k:'t3dOpacity', label:'3D opacity', min:0, max:1},
+  {k:'chReal', label:'Real human', min:0, max:1},
 ];
 const KF_BY_KEY = {};
 KF_DEFS.forEach(d => { KF_BY_KEY[d.k] = d; });
@@ -1734,6 +1735,7 @@ CONTROLS.push({title:'3D Scene (three.js)', items:[
   {k:'chWeb', label:'Web pattern', type:'check'},
   {k:'chEmblem', label:'Emblem', type:'check'},
   {k:'t3dClipSpeed', label:'Clip speed', type:'range', min:0, max:3, step:0.05},
+  {k:'chReal', label:'Real human (models/human.glb)', type:'check'},
 ]});
 CONTROLS.push({title:'Physics (cannon-es)', items:[
   {k:'physOn', label:'Simulate', type:'check'},
@@ -4755,7 +4757,11 @@ async function initThree(){
     const chRefs = {suit: suit, gold: gold, dark: dark, glow: glow, head: head, chest: chest, abdomen: abdomen, hips: hips,
             armL: cArmL, armR: cArmR, legL: cLegL, legR: cLegR, emblem: emblem, webTex: null, char: char};
 
-    T = {THREE: THREE, CANNON: CANNON, ch: chRefs, loader: GLTFLoader ? new GLTFLoader() : null, exporter: GLTFExporter ? new GLTFExporter() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
+    // real human character: MakeHuman CC0 mesh + 53-bone skeleton + idle/walk/run/fly clips (models/human.glb)
+    const humanRoot = new THREE.Group(); humanRoot.visible = false; scene.add(humanRoot);
+    const human = {root: humanRoot, mixer: null, actions: {}, clips: {}, cur: null, curName: '', ready: false, loading: false, failed: false, lastT: 0};
+
+    T = {THREE: THREE, CANNON: CANNON, ch: chRefs, human: human, GLTF: GLTFLoader, loader: GLTFLoader ? new GLTFLoader() : null, exporter: GLTFExporter ? new GLTFExporter() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
          char: char, key: key, ground: ground, grid: grid, pillars: pillars, braziers: braziers,
          suit: suit, glow: glow, coreLight: coreLight, limbs: limbs, w: 1280, h: 720,
          embers: embers, emberBase: emberBase, sky: skyDome};
@@ -4886,8 +4892,33 @@ function renderThree(t, W, H){
     }
     T.mixer.setTime(t * E.t3dClipSpeed);
   }
+  // real human character (models/human.glb) replaces the primitive figure when E.chReal is on
+  const hu = T.human;
+  const useHuman = !!(hu && Math.round(E.chReal));
+  if (useHuman && !hu.ready && !hu.loading && !hu.failed) loadHumanGLB();
+  if (hu){
+    hu.root.visible = useHuman && hu.ready;
+    if (hu.ready){
+      const hs = 1.16 * E.chHeight;                       // 1.69 m mesh -> ~1.96 m on the dais
+      hu.root.scale.set(hs, hs, hs);
+      hu.root.position.set(0, 0.22 + E.t3dHeight + 0.825 * hs, 0);   // human.glb origin is at the hips: feet are 0.825 below it
+      hu.root.rotation.y = t * E.t3dSpin;
+      const hmode = Math.max(0, Math.min(3, Math.round(E.t3dAnim)));
+      const want = ['idle', 'walk', 'run', 'fly'][hmode];
+      const act = hu.actions[want];
+      if (act && hu.curName !== want){
+        const prev = hu.cur;
+        act.reset(); act.setEffectiveTimeScale(1); act.setEffectiveWeight(1); act.play();
+        if (prev && prev !== act) prev.crossFadeTo(act, 0.28, true);
+        hu.cur = act; hu.curName = want;
+      }
+      let hdt = t - hu.lastT; if (hdt < 0 || hdt > 0.5) hdt = 0.04;
+      hu.lastT = t;
+      hu.mixer.update(hdt);
+    }
+  }
   if (T.modelRoot){ T.modelRoot.visible = true; T.char.visible = false; T.modelRoot.rotation.y = t * E.t3dSpin; }
-  else { T.char.visible = true; }
+  else { T.char.visible = !(hu && hu.root.visible); }
   T.char.rotation.y = t * E.t3dSpin;
 
   // limbs order: [armL, legL, armR, legR]
@@ -5078,6 +5109,26 @@ function applyCharacterPreset(i){
 }
 
 /* ---------- glTF / GLB character import ---------- */
+function loadHumanGLB(){
+  if (!T || !T.human || T.human.loading || T.human.ready || T.human.failed) return;
+  if (!T.GLTF){ T.human.failed = true; console.warn('human.glb: GLTFLoader unavailable'); return; }
+  T.human.loading = true;
+  new T.GLTF().load('models/human.glb', gltf => {
+    const h = T.human, root = gltf.scene;
+    root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+    root.traverse(o => { if (o.isMesh && o.material){ const m = o.material; m.envMapIntensity = 0.7; if (m.name === 'skin'){ m.color.setRGB(0.90, 0.84, 0.78); m.roughness = 0.55; } else if (m.name === 'clothes'){ m.roughness = 0.85; } } });   // tame the washed-out skin under the arena key light
+    h.root.add(root);
+    h.mixer = new T.THREE.AnimationMixer(root);
+    for (const c of gltf.animations) h.clips[c.name.toLowerCase()] = c;
+    ['idle', 'walk', 'run', 'fly'].forEach((n, i) => {
+      const clip = h.clips[n] || gltf.animations[i];
+      if (clip){ const a = h.mixer.clipAction(clip); a.loop = T.THREE.LoopRepeat; h.actions[n] = a; }
+    });
+    h.ready = true; h.loading = false; h.lastT = 0; h.curName = '';
+    console.log('human.glb ready: ' + Object.keys(h.actions).join(', ') + ' (' + gltf.animations.length + ' clips)');
+  }, undefined, err => { T.human.loading = false; T.human.failed = true; console.warn('human.glb failed to load', err); });
+}
+
 function loadGltfFile(file){
   if (!T || !T.loader) { console.warn('glTF loader unavailable'); return; }
   const reader = new FileReader();
@@ -6014,7 +6065,8 @@ window.CGI = {
   state(){ return {version: VERSION, three: threeReady, physics: !!(T && T.world), model: !!(T && T.modelRoot), duration, hasVideo: !!video, hasImage: !!img, exporting, playing, gl: !!GL,
                    rate: fx.speed, time: playhead, frozen, width: out.width, height: out.height, outW: outW, outH: outH, previewScale: previewScale, fps: parseInt((document.getElementById('fps') || {}).value, 10) || 30,
                    engine: (GL && USE_GL) ? 'gl' : 'cpu', seqFmt: (document.getElementById('seqFmt') || {}).value || 'jpeg', beatsReady, beats: beats.length, audioError: lastAudioError,
-                   sfx: {cues: audioCues.length, engine: window.CGISfx ? window.CGISfx.version : null, on: !!fx.sfxOn}, captions: captions.length, clips: clips.length, layers: [2, 3, 4].map(n => layers[n] ? layers[n].name : null)}; },
+                   sfx: {cues: audioCues.length, engine: window.CGISfx ? window.CGISfx.version : null, on: !!fx.sfxOn}, captions: captions.length, clips: clips.length, layers: [2, 3, 4].map(n => layers[n] ? layers[n].name : null),
+                   human: {on: !!fx.chReal, ready: !!(T && T.human && T.human.ready), clips: (T && T.human && T.human.ready) ? Object.keys(T.human.actions) : []}}; },
   setOutput(w, h){ outW = Math.max(64, Math.round(+w || outW)); outH = Math.max(64, Math.round(+h || outH)); setOutSize(); return {outW, outH}; },
   setPreviewScale(s){ previewScale = Math.max(0.25, Math.min(1, +s || 1)); setOutSize(); return previewScale; },
   setEngine(e){ USE_GL = (e === 'gl') && !!GL; const sel = document.getElementById('engine'); if (sel) sel.value = USE_GL ? 'gl' : 'cpu'; return USE_GL ? 'gl' : 'cpu'; },
