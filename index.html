@@ -1497,7 +1497,7 @@ const fx = {
   sharpen:0, halation:0, streak:0, rays:0, trail:0,
   sfxOn:1, sfxMaster:0, sfxClip:0.8,
   mkShape:0, mkX:0, mkY:0.5, mkZ:0, mkSize:0.6, mkColor:'#c8402f',
-  t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5, t3dRefl:0.42, t3dReflRes:256, t3dEnv:0.9, t3dWet:0.45,
+  t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5, t3dRefl:0.45, t3dReflRes:256, t3dEnv:0.9, t3dWet:0.45,
   chReal:1, chRagdoll:0, t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
   physOn:1, physGravity:9.82, physRestitution:0.35, physChar:1,
   paintOn:0, paintOpacity:1, paintBrush:22, paintColor:'#ffffff', paintErase:0,
@@ -4548,8 +4548,8 @@ async function initThree(){
     if (Reflector){
       try {
         const rs = Reflector.ReflectorShader;
-        refl = new Reflector(new THREE.CircleGeometry(2.17, 64), {
-          textureWidth: 256, textureHeight: 256, color: 0x9fb0c8, clipBias: 0.003,
+        refl = new Reflector(new THREE.CircleGeometry(1.98, 64), {
+          textureWidth: 256, textureHeight: 256, color: 0xffffff, clipBias: 0.003,
           shader: { uniforms: Object.assign({}, rs.uniforms, { uStrength: { value: 0.55 } }), vertexShader: rs.vertexShader,
                     fragmentShader: rs.fragmentShader.replace('uniform vec3 color;', 'uniform vec3 color;\nuniform float uStrength;').replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
                                                                'gl_FragColor = vec4( blendOverlay( base.rgb, color ), uStrength );') } });
