@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "note": "Indian meme cutaways for news Shorts. id -> when to use it, and the line that lands it. Risk: green = safe anywhere, amber = avoid on politics/religion.",
+  "memes": [
+    {"id": "67", "name": "67 (six-seven)", "use_when": "any meaningless number or stat in the story", "line": "Six-seven! Koi matlab nahi, bas viral hai.", "risk": "green"},
+    {"id": "ravi_kishan_money", "name": "Money follows my brother", "use_when": "money, funding, salary, profit story", "line": "Paisa bhagta nahi, bhai — paisa follow karta hai.", "risk": "green"},
+    {"id": "its_done_bro", "name": "It's done bro", "use_when": "something finally finishes after a long fight", "line": "It's done bro. Khatam. Next.", "risk": "amber"},
+    {"id": "bachcha_hai_tu_mera", "name": "Bachcha hai tu mera", "use_when": "a big power mocking a small one", "line": "Bachcha hai tu mera.", "risk": "green"},
+    {"id": "krish_ka_gaana", "name": "Krrish ka gaana sunega", "use_when": "anything absurd, sudden, chaotic", "line": "Le beta, Krrish ka gaana sunega?", "risk": "green"},
+    {"id": "low_cortisol", "name": "Low cortisol", "use_when": "someone staying calm in a disaster", "line": "Low cortisol energy.", "risk": "green"},
+    {"id": "santy_iphone", "name": "Santy Sharma iPhone", "use_when": "insane price of a gadget or luxury item", "line": "Ek kidney gayi, phone aaya.", "risk": "green"},
+    {"id": "shanaya_village", "name": "Everyone is from the village, Shanaya", "use_when": "elitism, city-vs-village, class jibe", "line": "Everyone is from the village, Shanaya.", "risk": "green"}
+  ]
+}

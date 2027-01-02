@@ -2,8 +2,8 @@
 
 CGI Studio is a plain page with a scripting surface on `window.CGI`. Any browser agent
 (Playwright, Puppeteer, an MCP browser tool, a human in devtools) can operate it.
-This document covers **v38.0** (the page stamps `v38.0 · 2027-01-02`; `CGI.version` and
-`CGI.state().version` both read `35.0`).
+This document covers **v39.0** (the page stamps `v39.0 · 2027-01-02`; `CGI.version` and
+`CGI.state().version` both read `39.0`).
 
 ## Load it
 

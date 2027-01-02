@@ -10,6 +10,31 @@ surface got there.
 
 ---
 
+## v39.0 — editing lab + emotion engine v3
+
+A second toolchain next to the browser editor: a news-Shorts pipeline, and a faster acting
+layer to feed it.
+
+- **`tools/editing_lab.py`** — script.json → plan → captions.ass → acted voice → mp4.
+  1080×1920, host band on top (cropped to 1020 px), footage band below (900 px), caption
+  sticker on the seam, one beat per ffmpeg pass then concat (a single concat filtergraph
+  needs gigabytes and dies in a small container). `check` lints a script against the
+  format: 35-58 s, hook inside 3.5 s, a meme cutaway, no beat over 9 s.
+- **`docs/EDITING_LAB.md`** — the format, measured off the ExtraOrdinary channel
+  (@ExtraOrdinaryNeuz, 356K subs, ~163 Shorts per 28 days, median 0:46): what he posts,
+  what performs (absurd India stories, 100-460K) and what does not (earnestly explained
+  geopolitics, 4K).
+- **`tools/lab/meme_bank.json`** — dated meme cutaways with `use_when`, the line that
+  lands them, and a risk flag.
+- **emotion engine v3** — vectorised STFT/ISTFT (exact edges, 1.8e-7 round-trip), FFT
+  filters on a 5-smooth length, cached reference formant envelope, wav read without
+  ffmpeg. `scream` 139→32 ms, `cry` 197→47 ms, `angry` 77→20 ms.
+- **Recipe presets** — `tools/emotion_presets.json`: a preset is a list of stages, so a
+  new emotion is JSON, not a code branch. 8 delivery presets added (hype, newsread,
+  deadpan, mock, panic, bhai, conspiracy, meme) on top of the 18 code presets.
+- **`--arc A:B`** (intensity ramps across the line), **`--batch/--jobs`** (a folder in
+  parallel), **`--profile`** (per-stage milliseconds).
+
 ## v34.0 — the world, light and physics pass
 
 186 fx keys, 35 keyable.

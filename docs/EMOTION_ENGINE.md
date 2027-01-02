@@ -131,3 +131,98 @@ Measured (high-frequency share of the spectrum / spectral centroid):
 Rule of thumb: `--smooth 0.5` for a shout you still want to bite, `0.7–0.8` for a natural voice, `0`
 for the raw rough take. Demo: `audio_lab_samples/18_emotion_engine_smooth.mp3` (rough → smooth,
 scream / cry / roar).
+
+---
+
+# v3 — speed, recipes, arc, batch
+
+Same 18 code presets and the same CLI; v3 makes them fast and adds a way to add new ones
+without touching the code.
+
+## Speed
+
+Measured on a 3.0 s 48 kHz mono clip, same machine, warm cache, seconds per line:
+
+| preset | v2 | v3 | |
+| --- | --- | --- | --- |
+| `scream` | 139 ms | 32 ms | 4.3× |
+| `cry` | 197 ms | 47 ms | 4.2× |
+| `angry` | 77 ms | 20 ms | 3.9× |
+| `laugh` | 42 ms | 14 ms | 3.0× |
+| `dramatic` | 32 ms | 30 ms | 1.1× |
+
+What changed:
+
+- **STFT / ISTFT are vectorised.** v2 looped in Python, one rfft per frame; v3 builds the
+  frame matrix once and does one rfft over it, and the overlap-add is one add per
+  hop-block instead of one per frame. The ISTFT round-trip error is now 1.8e-7.
+- **Edges are exact.** v2 lost the first ~20 ms to the window ramp; v3 pads one window on
+  each side and slices it back.
+- **FFT filters run on a 5-smooth length** (`fast_len`): a full-length FFT on an arbitrary
+  clip length (197679 samples) is ~5× slower than on the next smooth length. This was the
+  single biggest cost in `scream` and `cry`.
+- **The reference formant envelope is cached** per clip (`ref_envelope`), so the 2nd–6th
+  formant stage in a chain no longer recomputes it; the envelope path runs at hop 512.
+- **A wav loads without spawning ffmpeg** (direct `wave` read); mp3/m4a still go through
+  ffmpeg.
+
+## Recipe presets — `tools/emotion_presets.json`
+
+A preset is data now: an ordered list of stages. Add one by editing the JSON; `--list`
+picks it up on the next run.
+
+```json
+"hype": [
+  {"fn": "scoop",      "p": {"start": 1.4, "end": 2.6, "jit": 0.18}},
+  {"fn": "formant",    "p": {"strength": 0.85}},
+  {"fn": "accent",     "p": {"beats": 3, "amount": 0.28}},
+  {"fn": "saturate",   "p": {"drive": 0.26}},
+  {"fn": "filter",     "p": {"lo": 120, "hi": 9000}},
+  {"fn": "compressor", "p": {"thresh": -18, "ratio": 5}},
+  {"fn": "reverb",     "p": {"t60": 0.8, "mix": 0.10}}
+]
+```
+
+Stages: `scoop` (pitch contour, semitones start→end), `vibrato`, `tremolo`, `saturate`,
+`compressor`, `filter` (lo/hi band, `soft` slope), `formant` (restore the speaker's
+envelope), `breath`, `aspiration`, `whisper`, `reverb`, `sobs`, `bursts`, `cracks`,
+`accent` (word accents), `stretch`, `pitch` (rubberband factor), `soften`.
+
+Keys in `I_KEYS` (`start, end, jit, depth, drive, amount, drop, factor, mix, strength`)
+scale with `--intensity`; keys in `ROUGH` (`drive, amount, drop, depth`) also scale down
+with `--smooth`; `factor` scales as `1 + (f-1)·i`. Everything else is a fixed setting.
+
+Shipped delivery presets for the news-Shorts voice:
+
+| preset | what it is for |
+| --- | --- |
+| `hype` | the hook line — excited, lifted, a bit of drive |
+| `newsread` | the clean broadcast read — almost no colour |
+| `deadpan` | the punch line — flat, dry, no pitch movement |
+| `mock` | sarcasm — rises, then falls away |
+| `panic` | fast and rattled — vibrato, breath |
+| `bhai` | street Hinglish swagger — accent beats, light drive |
+| `conspiracy` | whispered, slowed, low |
+| `meme` | the cutaway voice — pitched up 3.5→5 st |
+
+## `--arc`, `--batch`, `--profile`
+
+```bash
+# a line that starts calm and ends shouting
+python3 tools/emotion_engine.py line.wav -e hype --arc 0.5:1.6 -o line.hype.wav
+
+# a whole folder of lines, 8 at a time
+python3 tools/emotion_engine.py --batch lines/ -e newsread --out acted/ --jobs 8
+
+# where the time went
+python3 tools/emotion_engine.py line.wav -e scream --profile
+```
+
+`--arc A:B` cuts the line into 6 overlapping segments, acts each at its own intensity and
+cross-fades — 30 ms overlaps, so a ramp is smooth, not stepped. `--batch` uses
+`multiprocessing.Pool`; `--profile` prints per-stage milliseconds.
+
+## With the editing lab
+
+`tools/editing_lab.py voice plan.json --voices lines/ --out acted/` calls the engine once
+per beat with the beat's `emotion`, `intensity` and `arc` — see `docs/EDITING_LAB.md`.

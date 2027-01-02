@@ -1,6 +1,6 @@
 # CGI Studio — an AI-first VFX / CGI editor in one HTML file
 
-**Version v35.0 · 2027-01-02** — `index.html` is the whole editor: a browser VFX compositor
+**Version v39.0 · 2027-01-02** — `index.html` is the whole editor: a browser VFX compositor
 plus a three.js scene with a real rigged human, a wet-stone reflective arena, cannon-es
 physics and a ragdoll, a procedural sound-effect engine, and a scripting surface on
 `window.CGI` that any agent can drive. No build step, no install, no server needed. This
