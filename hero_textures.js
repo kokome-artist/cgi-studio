@@ -25,7 +25,7 @@ function heroTextures(THREE) {
   }
   function toTexture(canvas, opts) {
     const t = new THREE.CanvasTexture(canvas);
-    t.colorSpace = THREE.SRGBColorSpace;
+    t.colorSpace = (opts && opts.linear) ? THREE.NoColorSpace : THREE.SRGBColorSpace;   // v40: normal / roughness maps stay linear
     if (opts && opts.wrap) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
     t.anisotropy = 8;
     t.needsUpdate = true;
@@ -49,187 +49,458 @@ function heroTextures(THREE) {
     }
   }
 
+  // ---------- v40: shared helpers for the realism pass ----------
+  // soft blur of a canvas in place (Chromium supports ctx.filter; the try/catch keeps older engines alive)
+  function blurCanvas(cv, px) {
+    const g = cv.getContext('2d');
+    try {
+      const c2 = makeCanvas(cv.width, cv.height), g2 = c2.getContext('2d');
+      g2.filter = 'blur(' + px + 'px)';
+      g2.drawImage(cv, 0, 0);
+      g.filter = 'none';
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.drawImage(c2, 0, 0);
+    } catch (e) { /* no canvas filter: keep the crisp height field */ }
+    return cv;
+  }
+
+  // height (luminance) canvas -> tangent-space normal map canvas. wrap=true makes it tile.
+  function heightToNormal(hc, strength, wrap) {
+    const w = hc.width, h = hc.height;
+    const src = hc.getContext('2d').getImageData(0, 0, w, h).data;
+    const out = makeCanvas(w, h), octx = out.getContext('2d');
+    const img = octx.createImageData(w, h), d = img.data;
+    const s = (strength === undefined) ? 2 : strength;
+    const H = function (x, y) {
+      if (wrap) { x = ((x % w) + w) % w; y = ((y % h) + h) % h; }
+      else { x = x < 0 ? 0 : (x > w - 1 ? w - 1 : x); y = y < 0 ? 0 : (y > h - 1 ? h - 1 : y); }
+      return src[(y * w + x) * 4] / 255;
+    };
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = (H(x + 1, y) - H(x - 1, y)) * s;      // +u
+        const dy = (H(x, y + 1) - H(x, y - 1)) * s;      // +row == -v after flipY, so ny = +dy is OpenGL (+Y up)
+        let nx = -dx, ny = dy, nz = 1;
+        const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        const i = (y * w + x) * 4;
+        d[i]     = Math.round((nx / l * 0.5 + 0.5) * 255);
+        d[i + 1] = Math.round((ny / l * 0.5 + 0.5) * 255);
+        d[i + 2] = Math.round((nz / l * 0.5 + 0.5) * 255);
+        d[i + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    return out;
+  }
+
+  // height canvas -> normal CanvasTexture (linear colour space, never sRGB)
+  function normalFromHeight(hc, strength, wrap) {
+    const t = toTexture(heightToNormal(hc, strength, wrap), { linear: true, wrap: !!wrap });
+    t.userData = { normalMap: true };
+    return t;
+  }
+
+  // linear-space grayscale CanvasTexture (roughness / metalness maps)
+  function grayTexture(cv, wrap) {
+    const t = toTexture(cv, { linear: true, wrap: !!wrap });
+    t.userData = { dataMap: true };
+    return t;
+  }
+
+  // ---- S-shield geometry, shared by the colour / normal / roughness maps (1024 design space) ----
+  // k = inset amount; the shape shrinks about its own centre.
+  function sShieldPath(ctx, k) {
+    const s = 1 - (k || 0) * 0.0016;
+    const X = function (x) { return 512 + (x - 512) * s; };
+    const Y = function (y) { return 528 + (y - 528) * s; };
+    ctx.beginPath();
+    ctx.moveTo(X(512), Y(118));                                             // top centre peak
+    ctx.bezierCurveTo(X(676), Y(126), X(822), Y(148), X(946), Y(208));      // right shoulder
+    ctx.bezierCurveTo(X(932), Y(330), X(912), Y(430), X(886), Y(508));      // right flank -> widest point
+    ctx.bezierCurveTo(X(802), Y(704), X(680), Y(842), X(512), Y(938));      // right lower edge -> bottom point
+    ctx.bezierCurveTo(X(344), Y(842), X(222), Y(704), X(138), Y(508));      // left lower edge
+    ctx.bezierCurveTo(X(112), Y(430), X(92), Y(330), X(78), Y(208));        // left flank
+    ctx.bezierCurveTo(X(202), Y(148), X(348), Y(126), X(512), Y(118));      // left shoulder -> top peak
+    ctx.closePath();
+  }
+
+  // the bold 'S' as a stroked centre-line (even weight, font-independent, original drawing)
+  function sSStroke(ctx, width) {
+    ctx.lineWidth = width || 120;
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(772, 430);                                                   // top-right terminal
+    ctx.bezierCurveTo(742, 320, 640, 244, 512, 244);                        // top arc -> crown
+    ctx.bezierCurveTo(390, 244, 300, 306, 300, 372);                        // left shoulder of the S
+    ctx.bezierCurveTo(300, 452, 380, 484, 520, 502);                        // into the spine
+    ctx.bezierCurveTo(650, 520, 724, 546, 724, 612);                        // spine -> lower bowl
+    ctx.bezierCurveTo(724, 686, 630, 736, 512, 736);                        // bottom arc
+    ctx.bezierCurveTo(390, 736, 296, 676, 268, 574);                        // bottom-left terminal
+  }
+
+  // stroke the S (path points are baked in device space, so the transform is live while stroking)
+  function sSPath(ctx, width, style) {
+    sSStroke(ctx, width);
+    if (style) ctx.strokeStyle = style;
+    ctx.stroke();
+  }
+
   // =====================================================================
-  // 1) supermanChest() — 512x512 decal, transparent background.
-  //    Use: plane (or decal) on the chest, MeshBasicMaterial map, transparent:true,
-  //    polygonOffset so it sits over the suit. Classic S-shield, drawn original.
+  // 1) supermanChest() — 1024x1024 S-shield decal, transparent background.
+  //    v40: bevelled gold border, red enamel field, gold 'S', gloss + wear.
+  //    Use: plane (or decal) on the chest, MeshPhysicalMaterial map, transparent:true,
+  //    alphaTest ~0.4, polygonOffset so it sits over the suit.
+  //    Pairs with supermanChestNormal() / supermanChestRough() (identical layout).
   // =====================================================================
   function supermanChest(seed) {
     const rand = rng(seed || 0x5C0DE1);
-    const S = 512;
+    const S = 1024;
     const c = makeCanvas(S, S), ctx = c.getContext('2d');
     ctx.clearRect(0, 0, S, S);
 
-    // --- shield outline: a 5-point diamond-pentagon (top-left/right shoulders, side points, bottom point)
-    function shieldPath(inset) {
-      const k = inset;
-      ctx.beginPath();
-      ctx.moveTo(256, 40 + k);          // top centre dip
-      ctx.lineTo(470 - k, 74 + k);      // right shoulder
-      ctx.lineTo(452 - k, 250);         // right side point
-      ctx.lineTo(256, 472 - k);         // bottom point
-      ctx.lineTo(60 + k, 250);          // left side point
-      ctx.lineTo(42 + k, 74 + k);       // left shoulder
-      ctx.closePath();
-    }
-
-    // yellow field with red border
-    shieldPath(0);
-    ctx.fillStyle = '#d81f26';
-    ctx.fill();
-    shieldPath(26);
-    ctx.fillStyle = '#f6c81f';
-    ctx.fill();
-
-    // --- stylised bold 'S' as a hand-built path (not a font, so it is original and font-independent)
+    // --- 1. gold border: the full shield, lit from the top-left so the rim reads as a bevel
     ctx.save();
-    ctx.fillStyle = '#d81f26';
-    ctx.beginPath();
-    // outer top curve of the S
-    ctx.moveTo(365, 150);
-    ctx.bezierCurveTo(320, 100, 205, 96, 158, 140);
-    ctx.bezierCurveTo(120, 178, 140, 226, 200, 240);
-    ctx.lineTo(310, 262);
-    ctx.bezierCurveTo(352, 272, 366, 300, 340, 320);
-    ctx.bezierCurveTo(300, 352, 205, 348, 150, 306);
-    // lower arm (thick block terminal)
-    ctx.lineTo(132, 372);
-    ctx.bezierCurveTo(200, 420, 340, 420, 390, 350);
-    ctx.bezierCurveTo(432, 290, 400, 236, 330, 220);
-    ctx.lineTo(220, 198);
-    ctx.bezierCurveTo(196, 192, 192, 176, 210, 168);
-    ctx.bezierCurveTo(248, 152, 320, 158, 348, 196);
-    ctx.closePath();
-    ctx.fill();
-    // inner negative-space slit to suggest the classic S silhouette
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath();
-    ctx.moveTo(300, 286);
-    ctx.bezierCurveTo(330, 292, 338, 306, 322, 314);
-    ctx.bezierCurveTo(296, 328, 252, 326, 224, 310);
-    ctx.lineTo(214, 336);
-    ctx.bezierCurveTo(258, 358, 322, 356, 350, 332);
-    ctx.bezierCurveTo(374, 310, 360, 288, 330, 280);
-    ctx.closePath();
+    sShieldPath(ctx, 0);
+    const goldG = ctx.createLinearGradient(140, 90, 880, 940);
+    goldG.addColorStop(0.00, '#fff6bc');
+    goldG.addColorStop(0.14, '#f4d471');
+    goldG.addColorStop(0.36, '#cda033');
+    goldG.addColorStop(0.56, '#f0cd6a');
+    goldG.addColorStop(0.78, '#a2761e');
+    goldG.addColorStop(1.00, '#6b4910');
+    ctx.fillStyle = goldG;
     ctx.fill();
     ctx.restore();
 
-    // subtle wear: light scuffs + slight edge darkening so it doesn't look vector-flat
+    // --- 2. red enamel field, inset so the gold reads as a border, with a contact shadow rim
+    ctx.save();
+    sShieldPath(ctx, 42);
+    const redG = ctx.createRadialGradient(392, 268, 40, 512, 540, 660);
+    redG.addColorStop(0.00, '#f43b42');
+    redG.addColorStop(0.30, '#db2029');
+    redG.addColorStop(0.66, '#ab131c');
+    redG.addColorStop(1.00, '#6b0a10');
+    ctx.fillStyle = redG;
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    sShieldPath(ctx, 42);
+    ctx.strokeStyle = 'rgba(56,3,7,0.62)'; ctx.lineWidth = 9; ctx.stroke();
+    ctx.restore();
+
+    // --- 3. bevel highlights: a bright lip on the outer gold edge and a soft inner shade
+    ctx.save();
+    sShieldPath(ctx, 2);
+    ctx.strokeStyle = 'rgba(255,248,200,0.80)'; ctx.lineWidth = 6; ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    sShieldPath(ctx, 26);
+    ctx.strokeStyle = 'rgba(92,62,6,0.42)'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.restore();
+
+    // --- 4. the 'S' in gold with its own bevel (dark drop, gold body, lit upper edge)
+    ctx.save();
+    ctx.translate(6, 10); sSPath(ctx, 120, 'rgba(46,4,8,0.50)'); ctx.translate(-6, -10);   // contact shadow on the enamel
+    const sG = ctx.createLinearGradient(300, 180, 720, 700);
+    sG.addColorStop(0.00, '#fff4b4');
+    sG.addColorStop(0.32, '#f3d271');
+    sG.addColorStop(0.66, '#c69530');
+    sG.addColorStop(1.00, '#8a6214');
+    sSPath(ctx, 120, sG);
+    ctx.save();
+    ctx.translate(-4, -5); sSPath(ctx, 104, 'rgba(255,251,224,0.34)'); ctx.restore();
+    ctx.save();
+    ctx.translate(5, 6); sSPath(ctx, 78, 'rgba(74,42,4,0.30)'); ctx.restore();
+    ctx.restore();
+
+    // --- 5. gloss: one broad diagonal sheen band + two sharp speculars, clipped to the shield
     ctx.save();
     ctx.globalCompositeOperation = 'source-atop';
-    for (let i = 0; i < 40; i++) {
-      blob(ctx, rand() * S, rand() * S, 10 + rand() * 30, 'rgba(0,0,0,0.05)');
+    const sh = ctx.createLinearGradient(110, 80, 800, 880);
+    sh.addColorStop(0.00, 'rgba(255,255,255,0)');
+    sh.addColorStop(0.26, 'rgba(255,255,255,0.24)');
+    sh.addColorStop(0.40, 'rgba(255,255,255,0.04)');
+    sh.addColorStop(0.58, 'rgba(255,255,255,0)');
+    sh.addColorStop(0.74, 'rgba(255,255,255,0.11)');
+    sh.addColorStop(1.00, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, S, S);
+    ctx.save();
+    ctx.translate(300, 190); ctx.rotate(-0.62);
+    const sp = ctx.createLinearGradient(0, 0, 250, 0);
+    sp.addColorStop(0, 'rgba(255,255,255,0)');
+    sp.addColorStop(0.5, 'rgba(255,255,255,0.34)');
+    sp.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sp; ctx.fillRect(0, 0, 250, 26);
+    ctx.restore();
+    ctx.restore();
+
+    // --- 6. wear: light scuffs, faint edge darkening and grain so it is not vector-flat
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 46; i++) blob(ctx, rand() * S, rand() * S, 10 + rand() * 34, 'rgba(0,0,0,0.055)');
+    for (let i = 0; i < 26; i++) {
+      const x = rand() * S, y = rand() * S, l = 20 + rand() * 70, a = rand() * Math.PI;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.03 + rand() * 0.07) + ')';
+      ctx.lineWidth = 0.8 + rand();
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
     }
-    grain(ctx, S, S, rand, 2200, 0.05);
+    grain(ctx, S, S, rand, 5200, 0.05);
     ctx.restore();
 
     const t = toTexture(c);
-    t.userData = { size: 512, use: 'chest decal (transparent plane)' };
+    t.userData = { size: 1024, use: 'chest decal (transparent plane)' };
     return t;
   }
 
   // =====================================================================
-  // 2) supermanSuit() — 1024x1024 blue suit fabric COLOUR MAP.
-  //    Use as material.map MULTIPLIED over the MakeHuman clothes map
-  //    (clothes.map = humanClothesTex, colour map = this, or blend in a canvas).
+  // 1b) supermanChestNormal() — 512x512 bevel normal map for the shield.
+  //     Border and 'S' stand proud, the enamel field is recessed.
+  // =====================================================================
+  function supermanChestNormal(seed) {
+    const S = 512;
+    const h = makeCanvas(S, S), g = h.getContext('2d');
+    g.fillStyle = '#000000'; g.fillRect(0, 0, S, S);
+    g.save();
+    g.scale(S / 1024, S / 1024);
+    sShieldPath(g, 0); g.fillStyle = '#585858'; g.fill();          // gold border plateau
+    sShieldPath(g, 42); g.fillStyle = '#3a3a3a'; g.fill();          // enamel: recessed
+    sSPath(g, 120, '#8e8e8e');                                      // the S stands proud
+    g.restore();
+    blurCanvas(h, 4.5);
+    return normalFromHeight(h, 3.4, false);
+  }
+
+  // =====================================================================
+  // 1c) supermanChestRough() — 512x512 roughness map (G channel):
+  //     gold satin ~0.22, enamel gloss ~0.09, gold S ~0.16, plus dust.
+  // =====================================================================
+  function supermanChestRough(seed) {
+    const rand = rng(seed || 0x5C0DE2);
+    const S = 512;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgb(128,128,128)'; ctx.fillRect(0, 0, S, S);
+    ctx.save();
+    ctx.scale(S / 1024, S / 1024);
+    sShieldPath(ctx, 0); ctx.fillStyle = 'rgb(58,58,58)'; ctx.fill();
+    sShieldPath(ctx, 42); ctx.fillStyle = 'rgb(24,24,24)'; ctx.fill();
+    sSPath(ctx, 120, 'rgb(42,42,42)');
+    ctx.restore();
+    for (let i = 0; i < 2600; i++) {
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.02 + rand() * 0.07) + ')';
+      ctx.fillRect(rand() * S, rand() * S, 1 + rand() * 2, 1 + rand() * 2);
+    }
+    return grayTexture(c, false);
+  }
+
+  // =====================================================================
+  // 2) supermanSuit() — 1024x1024 blue suit fabric COLOUR MAP (v40).
+  //    Fine diagonal knit, stitched shoulder + side seams, subtle muscle gradient.
+  //    Pairs with supermanSuitNormal() / supermanSuitRough() (same UV layout, 1024).
   // =====================================================================
   function supermanSuit(seed) {
     const rand = rng(seed || 0x50E17);
     const S = 1024;
     const c = makeCanvas(S, S), ctx = c.getContext('2d');
 
-    // base blue with a soft vertical gradient (darker toward hem)
+    // base blue: lifted toward the shoulders, deeper toward the hem
     const g = ctx.createLinearGradient(0, 0, 0, S);
-    g.addColorStop(0, '#2f6fd0');
-    g.addColorStop(0.55, '#2a63bd');
-    g.addColorStop(1, '#214e9c');
+    g.addColorStop(0.00, '#3472d2');
+    g.addColorStop(0.45, '#2b60c2');
+    g.addColorStop(0.80, '#244ea6');
+    g.addColorStop(1.00, '#1e3f8c');
     ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
 
-    // lighter chest panel (soft rounded rectangle, upper third)
+    // --- muscle shading via a subtle gradient: lit chest dome, pec split, darker flanks/waist
     ctx.save();
-    const pg = ctx.createRadialGradient(512, 300, 40, 512, 300, 420);
-    pg.addColorStop(0, 'rgba(140,195,255,0.34)');
-    pg.addColorStop(1, 'rgba(140,195,255,0)');
+    const pg = ctx.createRadialGradient(512, 292, 40, 512, 292, 430);
+    pg.addColorStop(0.00, 'rgba(150,205,255,0.22)');
+    pg.addColorStop(0.55, 'rgba(140,195,255,0.07)');
+    pg.addColorStop(1.00, 'rgba(140,195,255,0)');
     ctx.fillStyle = pg;
-    ctx.beginPath();
-    ctx.ellipse(512, 300, 360, 250, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(512, 292, 380, 250, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // form shadow: soft elliptical lobes only — no hard-edged shapes (the anatomy-aligned
+    // muscle shading is done in the material's fragment shader, see buildHeroes)
+    ctx.save();
+    const lobe = function (x, y, rx, ry, rgba) {
+      const gg = ctx.createRadialGradient(x, y, 0, x, y, 1);
+      gg.addColorStop(0, rgba);
+      gg.addColorStop(1, rgba.replace(/[\d.]+\)$/, '0)'));
+      ctx.save();
+      ctx.translate(x, y); ctx.scale(rx, ry); ctx.translate(-x, -y);
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(x, y, 1, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    };
+    lobe(512, 430, 150, 210, 'rgba(8,22,56,0.13)');          // sternum / centre-line shade
+    lobe(430, 250, 190, 150, 'rgba(150,205,255,0.10)');      // lit pec
+    lobe(600, 250, 190, 150, 'rgba(150,205,255,0.10)');      // lit pec
+    lobe(512, 700, 260, 190, 'rgba(8,22,56,0.12)');          // waist shade
+    lobe(120, 512, 190, 620, 'rgba(6,18,48,0.22)');          // left flank
+    lobe(904, 512, 190, 620, 'rgba(6,18,48,0.22)');          // right flank
     ctx.restore();
 
-    // weave noise: tiny cross-hatch fibres
+    // --- fine diagonal knit: two crossing ridge families (twill), light + dark every other row
     ctx.save();
-    ctx.globalAlpha = 0.10;
-    for (let i = 0; i < 9000; i++) {
-      const x = rand() * S, y = rand() * S;
-      ctx.fillStyle = rand() < 0.5 ? '#ffffff' : '#0a1e3f';
-      ctx.fillRect(x, y, 1 + rand() * 2, 1);
+    ctx.lineWidth = 1;
+    for (let d = -S; d < S * 2; d += 4) {
+      const light = ((d / 4) & 1) === 0;
+      ctx.strokeStyle = light ? 'rgba(205,232,255,0.075)' : 'rgba(8,22,54,0.085)';
+      ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + S, S); ctx.stroke();
     }
-    ctx.restore();
-    ctx.save();
-    ctx.globalAlpha = 0.05;
-    for (let i = 0; i < 2600; i++) {
-      const x = rand() * S, y = rand() * S;
-      ctx.fillStyle = rand() < 0.5 ? '#ffffff' : '#08152e';
-      ctx.fillRect(x, y, 1, 1 + rand() * 2);
+    for (let d = -S; d < S * 2; d += 4) {
+      const light = ((d / 4) & 1) === 0;
+      ctx.strokeStyle = light ? 'rgba(205,232,255,0.040)' : 'rgba(8,22,54,0.050)';
+      ctx.beginPath(); ctx.moveTo(d + S, 0); ctx.lineTo(d, S); ctx.stroke();
     }
     ctx.restore();
 
-    // muscle / seam shading: soft vertical streaks and darker fold lines
-    for (let i = 0; i < 26; i++) {
-      const x = rand() * S, w = 6 + rand() * 22;
-      const lg = ctx.createLinearGradient(x, 0, x + w, 0);
-      lg.addColorStop(0, 'rgba(6,18,40,0)');
-      lg.addColorStop(0.5, 'rgba(6,18,40,' + (0.06 + rand() * 0.10) + ')');
-      lg.addColorStop(1, 'rgba(6,18,40,0)');
-      ctx.fillStyle = lg;
-      ctx.fillRect(x, 0, w, S);
-    }
-    // a few lighter highlight streaks to imply muscle volume
-    for (let i = 0; i < 14; i++) {
-      const x = rand() * S, w = 8 + rand() * 20;
-      const lg = ctx.createLinearGradient(x, 0, x + w, 0);
-      lg.addColorStop(0, 'rgba(170,210,255,0)');
-      lg.addColorStop(0.5, 'rgba(170,210,255,' + (0.05 + rand() * 0.08) + ')');
-      lg.addColorStop(1, 'rgba(170,210,255,0)');
-      ctx.fillStyle = lg;
-      ctx.fillRect(x, 0, w, S);
-    }
-    // stitched seam lines (faint dashes down the sides and across the chest)
+    // --- seams: shoulder yoke lines across the top of each torso island, side seams down the flanks
     ctx.save();
-    ctx.strokeStyle = 'rgba(10,25,55,0.28)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([10, 8]);
-    for (const x of [180, 844]) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, S); ctx.stroke();
-    }
-    ctx.beginPath(); ctx.moveTo(180, 430); ctx.lineTo(844, 430); ctx.stroke();
+    ctx.lineCap = 'butt';
+    const seam = function (pts, w, a) {
+      ctx.strokeStyle = 'rgba(6,18,46,' + a + ')'; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(190,220,255,' + (a * 0.55) + ')'; ctx.lineWidth = w * 0.5;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    // shirt-front island (upper-left of the MakeHuman clothes atlas): shoulder yoke + side seams
+    seam([[118, 372], [206, 344], [300, 356]], 4, 0.34);
+    seam([[92, 396], [104, 560], [126, 668]], 4, 0.30);
+    seam([[292, 386], [306, 540], [300, 660]], 4, 0.28);
+    // shirt-back island (lower-left): matching yoke + sides
+    seam([[70, 792], [186, 758], [300, 778]], 4, 0.30);
+    seam([[54, 820], [70, 940], [96, 1010]], 4, 0.26);
+    seam([[300, 800], [318, 920], [310, 1006]], 4, 0.26);
     ctx.restore();
 
-    // broad low-frequency tonal variation so the fabric is not flat
-    for (let i = 0; i < 18; i++) {
-      blob(ctx, rand() * S, rand() * S, 80 + rand() * 160, 'rgba(20,50,110,0.05)');
-    }
-    grain(ctx, S, S, rand, 8000, 0.035);
+    // --- broad low-frequency tonal variation so the fabric is not flat
+    for (let i = 0; i < 18; i++) blob(ctx, rand() * S, rand() * S, 80 + rand() * 160, 'rgba(20,50,110,0.05)');
+    for (let i = 0; i < 10; i++) blob(ctx, rand() * S, rand() * S, 70 + rand() * 140, 'rgba(150,200,255,0.035)');
+    grain(ctx, S, S, rand, 9000, 0.03);
 
     const t = toTexture(c, { wrap: true });
-    t.userData = { size: 1024, use: 'suit colour map (multiply over clothes map)' };
+    t.userData = { size: 1024, use: 'suit colour map (composited over the clothes map)' };
     return t;
   }
 
   // =====================================================================
-  // 3) supermanCape() — 512x1024 red cape cloth colour map.
-  //    Use as material.map on a cape mesh (plane/cloth); DoubleSide.
+  // 2b) supermanSuitNormal() — 1024x1024 fabric weave normal map (tiles).
+  //     Fine diagonal knit ridges + raised stitch seams. linear colour space.
   // =====================================================================
-  function supermanCape(seed) {
+  function supermanSuitNormal(seed) {
+    const rand = rng(seed || 0x50E18);
+    const S = 1024;
+    const h = makeCanvas(S, S), ctx = h.getContext('2d');
+    ctx.fillStyle = '#666666'; ctx.fillRect(0, 0, S, S);
+
+    // twill ridges: +45 deg lit, -45 deg grooved
+    ctx.lineWidth = 2;
+    for (let d = -S; d < S * 2; d += 8) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.80)';
+      ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + S, S); ctx.stroke();
+    }
+    for (let d = -S; d < S * 2; d += 8) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath(); ctx.moveTo(d + S, 0); ctx.lineTo(d, S); ctx.stroke();
+    }
+    // knit loops: small bright knots on the 8px lattice (keeps the tile seamless)
+    for (let i = 0; i < 9000; i++) {
+      const x = Math.floor(rand() * (S / 8)) * 8, y = Math.floor(rand() * (S / 8)) * 8;
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.10 + rand() * 0.22) + ')';
+      ctx.fillRect(x, y, 2, 2);
+    }
+    blurCanvas(h, 1.2);
+
+    // stitched seams sit proud of the weave
+    ctx.save();
+    ctx.lineCap = 'butt';
+    const seam = function (pts, w) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.stroke();
+    };
+    seam([[118, 372], [206, 344], [300, 356]], 7);
+    seam([[92, 396], [104, 560], [126, 668]], 7);
+    seam([[292, 386], [306, 540], [300, 660]], 7);
+    seam([[70, 792], [186, 758], [300, 778]], 7);
+    seam([[54, 820], [70, 940], [96, 1010]], 7);
+    seam([[300, 800], [318, 920], [310, 1006]], 7);
+    ctx.restore();
+    blurCanvas(h, 1.6);
+
+    return normalFromHeight(h, 1.7, true);
+  }
+
+  // =====================================================================
+  // 2c) supermanSuitRough() — 1024x1024 roughness map (G channel).
+  //     Knit valleys rougher (~0.74), ridges smoother (~0.52), seams rougher.
+  //     Multiply by material.roughness (set to 1.0 so this map is the value).
+  // =====================================================================
+  function supermanSuitRough(seed) {
+    const rand = rng(seed || 0x50E19);
+    const S = 1024;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgb(162,162,162)'; ctx.fillRect(0, 0, S, S);      // ~0.64 base
+
+    // weave: alternate ridge / valley
+    ctx.lineWidth = 2;
+    for (let d = -S; d < S * 2; d += 8) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.34)';                    // valley = rougher
+      ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + S, S); ctx.stroke();
+    }
+    for (let d = -S; d < S * 2; d += 8) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.30)';                          // ridge = smoother (a little sheen)
+      ctx.beginPath(); ctx.moveTo(d + S, 0); ctx.lineTo(d, S); ctx.stroke();
+    }
+    blurCanvas(c, 1.1);
+
+    // seams are duller than the cloth
+    ctx.save();
+    ctx.lineCap = 'butt';
+    const seam = function (pts, w) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.stroke();
+    };
+    seam([[118, 372], [206, 344], [300, 356]], 8);
+    seam([[92, 396], [104, 560], [126, 668]], 8);
+    seam([[292, 386], [306, 540], [300, 660]], 8);
+    seam([[70, 792], [186, 758], [300, 778]], 8);
+    seam([[54, 820], [70, 940], [96, 1010]], 8);
+    seam([[300, 800], [318, 920], [310, 1006]], 8);
+    ctx.restore();
+
+    // worn/smoother patches + dust so it never reads as a constant
+    for (let i = 0; i < 26; i++) blob(ctx, rand() * S, rand() * S, 60 + rand() * 160, 'rgba(0,0,0,0.10)');
+    for (let i = 0; i < 20; i++) blob(ctx, rand() * S, rand() * S, 50 + rand() * 130, 'rgba(255,255,255,0.07)');
+    grain(ctx, S, S, rand, 9000, 0.05);
+
+    return grayTexture(c, true);
+  }
+
+  // =====================================================================
+  // 3) supermanCape() — 512x1024 red cape cloth colour map (v40).
+  //    Twill weave + folds + hem + collar seam. This is the OUTER (bright) face.
+  //    supermanCapeInner() is the same cloth, darker, for the lining that faces the body.
+  // =====================================================================
+  function capeMap(seed, inner) {
     const rand = rng(seed || 0xCA9E);
     const W = 512, H = 1024;
     const c = makeCanvas(W, H), ctx = c.getContext('2d');
 
     // deep red base, slightly darker at the bottom (in shadow)
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#b2121a');
-    g.addColorStop(0.6, '#9c0f16');
-    g.addColorStop(1, '#7d0c12');
+    if (inner) { g.addColorStop(0, '#780d12'); g.addColorStop(0.6, '#660a0f'); g.addColorStop(1, '#4c070b'); }
+    else       { g.addColorStop(0, '#b2121a'); g.addColorStop(0.6, '#9c0f16'); g.addColorStop(1, '#7d0c12'); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
     // vertical fold streaks: alternating dark and light soft bands
@@ -238,7 +509,7 @@ function heroTextures(THREE) {
       const dark = rand() < 0.68;
       const lg = ctx.createLinearGradient(x, 0, x + w, 0);
       const col = dark ? '40,4,8' : '255,150,140';
-      const a = dark ? 0.10 + rand() * 0.22 : 0.05 + rand() * 0.10;
+      const a = (dark ? 0.10 + rand() * 0.22 : 0.05 + rand() * 0.10) * (inner ? 0.7 : 1);
       lg.addColorStop(0, 'rgba(' + col + ',0)');
       lg.addColorStop(0.5, 'rgba(' + col + ',' + a + ')');
       lg.addColorStop(1, 'rgba(' + col + ',0)');
@@ -252,18 +523,29 @@ function heroTextures(THREE) {
       let x = rand() * W;
       ctx.strokeStyle = 'rgba(50,5,10,' + (0.10 + rand() * 0.16) + ')';
       ctx.beginPath(); ctx.moveTo(x, 0);
-      for (let y = 0; y <= H; y += 64) {
-        x += (rand() - 0.5) * 26;
-        ctx.lineTo(x, y);
-      }
+      for (let y = 0; y <= H; y += 64) { x += (rand() - 0.5) * 26; ctx.lineTo(x, y); }
       ctx.stroke();
+    }
+    ctx.restore();
+
+    // --- v40: fine twill weave across the cloth
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (let d = -H; d < W + H; d += 4) {
+      const light = ((d / 4) & 1) === 0;
+      ctx.strokeStyle = light ? 'rgba(255,190,180,' + (inner ? 0.035 : 0.065) + ')' : 'rgba(40,4,8,' + (inner ? 0.06 : 0.09) + ')';
+      ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + H, H); ctx.stroke();
+    }
+    for (let d = -H; d < W + H; d += 4) {
+      ctx.strokeStyle = 'rgba(40,4,8,' + (inner ? 0.04 : 0.055) + ')';
+      ctx.beginPath(); ctx.moveTo(d + H, 0); ctx.lineTo(d, H); ctx.stroke();
     }
     ctx.restore();
 
     // hem line near the bottom: a darker band + a stitched line
     ctx.fillStyle = 'rgba(45,3,6,0.35)';
     ctx.fillRect(0, H - 44, W, 44);
-    ctx.strokeStyle = 'rgba(255,210,200,0.22)';
+    ctx.strokeStyle = 'rgba(255,210,200,' + (inner ? 0.12 : 0.22) + ')';
     ctx.lineWidth = 2;
     ctx.setLineDash([12, 8]);
     ctx.beginPath(); ctx.moveTo(0, H - 48); ctx.lineTo(W, H - 48); ctx.stroke();
@@ -276,12 +558,59 @@ function heroTextures(THREE) {
     // cloth grain
     grain(ctx, W, H, rand, 14000, 0.045);
     for (let i = 0; i < 12; i++) {
-      blob(ctx, rand() * W, rand() * H, 60 + rand() * 120, 'rgba(255,120,110,0.04)');
+      blob(ctx, rand() * W, rand() * H, 60 + rand() * 120, inner ? 'rgba(255,120,110,0.025)' : 'rgba(255,120,110,0.04)');
     }
+    return c;
+  }
 
-    const t = toTexture(c, { wrap: true });
-    t.userData = { size: '512x1024', use: 'cape cloth colour map' };
+  function supermanCape(seed) {
+    const t = toTexture(capeMap(seed || 0xCA9E, false), { wrap: true });
+    t.userData = { size: '512x1024', use: 'cape cloth colour map (outer face)' };
     return t;
+  }
+
+  // the lining that faces the body: same weave, roughly half the value and a touch cooler
+  function supermanCapeInner(seed) {
+    const t = toTexture(capeMap((seed || 0xCA9E) ^ 0x1F, true), { wrap: true });
+    t.userData = { size: '512x1024', use: 'cape cloth colour map (inner / lining face)' };
+    return t;
+  }
+
+  // =====================================================================
+  // 3c) supermanCapeNormal() — 512x1024 twill weave + fold normal map.
+  // =====================================================================
+  function supermanCapeNormal(seed) {
+    const rand = rng(seed || 0xCA9F);
+    const W = 512, H = 1024;
+    const h = makeCanvas(W, H), ctx = h.getContext('2d');
+    ctx.fillStyle = '#666666'; ctx.fillRect(0, 0, W, H);
+    ctx.lineWidth = 2;
+    for (let d = -H; d < W + H; d += 8) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+      ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + H, H); ctx.stroke();
+    }
+    for (let d = -H; d < W + H; d += 8) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.38)';
+      ctx.beginPath(); ctx.moveTo(d + H, 0); ctx.lineTo(d, H); ctx.stroke();
+    }
+    blurCanvas(h, 1.2);
+    // long soft fold ridges so the cloth has shape even where the mesh is flat
+    ctx.save();
+    for (let i = 0; i < 14; i++) {
+      let x = rand() * W;
+      const w = 14 + rand() * 40;
+      const gg = ctx.createLinearGradient(x - w, 0, x + w, 0);
+      gg.addColorStop(0, 'rgba(255,255,255,0)');
+      gg.addColorStop(0.5, 'rgba(255,255,255,' + (0.18 + rand() * 0.2) + ')');
+      gg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = gg; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x, 0);
+      for (let y = 0; y <= H; y += 64) { x += (rand() - 0.5) * 22; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    ctx.restore();
+    blurCanvas(h, 3);
+    return normalFromHeight(h, 2.2, true);
   }
 
   // =====================================================================
@@ -632,6 +961,146 @@ function heroTextures(THREE) {
     return t;
   }
 
+  // =====================================================================
+  // 9) supermanSkin() — 1024x1024 skin TINT MAP, multiplied over the MakeHuman
+  //    skin map: pores, fine mottling, a little warmth variation. Near-neutral so
+  //    the base skin map keeps its own large-scale detail.
+  // =====================================================================
+  function supermanSkin(seed) {
+    const rand = rng(seed || 0x5C1A);
+    const S = 1024;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.fillStyle = '#ece6e2'; ctx.fillRect(0, 0, S, S);
+
+    // low-frequency mottling: warm patches and paler patches (never flat)
+    for (let i = 0; i < 90; i++) blob(ctx, rand() * S, rand() * S, 30 + rand() * 90, 'rgba(214,168,150,' + (0.04 + rand() * 0.07) + ')');
+    for (let i = 0; i < 70; i++) blob(ctx, rand() * S, rand() * S, 24 + rand() * 70, 'rgba(255,246,240,' + (0.04 + rand() * 0.06) + ')');
+
+    // pores: dark pinpricks with a soft lit lip — the main "this is skin" cue
+    for (let i = 0; i < 20000; i++) {
+      const x = rand() * S, y = rand() * S, r = 0.6 + rand() * 1.0;
+      ctx.fillStyle = 'rgba(110,70,56,' + (0.025 + rand() * 0.055) + ')';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      if (rand() < 0.40) {
+        ctx.fillStyle = 'rgba(255,246,240,' + (0.02 + rand() * 0.035) + ')';
+        ctx.beginPath(); ctx.arc(x - r * 0.8, y - r * 0.8, r * 0.7, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // freckle-ish specks + fine skin grain
+    for (let i = 0; i < 520; i++) blob(ctx, rand() * S, rand() * S, 2 + rand() * 4, 'rgba(150,100,78,0.035)');
+    grain(ctx, S, S, rand, 9000, 0.03);
+
+    const t = toTexture(c, { wrap: true });
+    t.userData = { size: 1024, use: 'skin tint map (multiply over the base skin map)' };
+    return t;
+  }
+
+  // =====================================================================
+  // 9b) supermanSkinRough() — 512x512 roughness map (G channel): a soft sheen
+  //     (base ~0.52), pores rougher, oily patches smoother.
+  // =====================================================================
+  function supermanSkinRough(seed) {
+    const rand = rng(seed || 0x5C1B);
+    const S = 512;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgb(156,156,156)'; ctx.fillRect(0, 0, S, S);          // ~0.61
+
+    // oily patches: smoother (darker)
+    for (let i = 0; i < 46; i++) blob(ctx, rand() * S, rand() * S, 30 + rand() * 110, 'rgba(0,0,0,0.12)');
+    // dry patches: rougher (lighter)
+    for (let i = 0; i < 34; i++) blob(ctx, rand() * S, rand() * S, 24 + rand() * 90, 'rgba(255,255,255,0.12)');
+    // pores
+    for (let i = 0; i < 11000; i++) {
+      const x = rand() * S, y = rand() * S;
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.10 + rand() * 0.22) + ')';
+      ctx.fillRect(x, y, 1 + rand() * 1.4, 1 + rand() * 1.4);
+    }
+    blurCanvas(c, 0.6);
+    return grayTexture(c, true);
+  }
+
+  // =====================================================================
+  // 10) supermanHair() — 1024x1024 hair STRAND texture, dark blue-black.
+  //     Drawn with source-atop over the GLB hair map so its alpha silhouette survives.
+  // =====================================================================
+  function supermanHair(seed) {
+    const rand = rng(seed || 0x4A1E);
+    const S = 1024;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.fillStyle = '#090b12'; ctx.fillRect(0, 0, S, S);            // blue-black base
+
+    // long strands flowing down the atlas
+    for (let i = 0; i < 5200; i++) {
+      const x = rand() * S, y0 = rand() * S - 120, len = 90 + rand() * 420;
+      const a = 0.05 + rand() * 0.22, t = rand();
+      ctx.strokeStyle = t > 0.86 ? 'rgba(104,134,196,' + (a * 1.5) + ')'
+        : (t > 0.46 ? 'rgba(44,60,102,' + a + ')' : 'rgba(2,3,8,' + (a * 1.2) + ')');
+      ctx.lineWidth = 0.6 + rand() * 1.7;
+      ctx.beginPath(); ctx.moveTo(x, y0);
+      let px = x, py = y0;
+      for (let s = 0; s < 6; s++) { px += (rand() - 0.5) * 16; py += len / 6; ctx.lineTo(px, py); }
+      ctx.stroke();
+    }
+    // a few broad blue sheen bands so the mass is not a black hole
+    for (let i = 0; i < 14; i++) {
+      const x = rand() * S, w = 20 + rand() * 60;
+      const gg = ctx.createLinearGradient(x - w, 0, x + w, 0);
+      gg.addColorStop(0, 'rgba(70,96,150,0)');
+      gg.addColorStop(0.5, 'rgba(70,96,150,' + (0.05 + rand() * 0.07) + ')');
+      gg.addColorStop(1, 'rgba(70,96,150,0)');
+      ctx.fillStyle = gg; ctx.fillRect(x - w, 0, w * 2, S);
+    }
+    grain(ctx, S, S, rand, 12000, 0.03);
+
+    const t = toTexture(c, { wrap: true });
+    t.userData = { size: 1024, use: 'hair strand colour map (source-atop over the hair map)' };
+    return t;
+  }
+
+  // =====================================================================
+  // 10b) supermanHairNormal() — 1024x1024 strand normal map.
+  // =====================================================================
+  function supermanHairNormal(seed) {
+    const rand = rng(seed || 0x4A1F);
+    const S = 1024;
+    const h = makeCanvas(S, S), ctx = h.getContext('2d');
+    ctx.fillStyle = '#606060'; ctx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 3800; i++) {
+      let x = rand() * S, y = rand() * S - 80;
+      const len = 80 + rand() * 360;
+      ctx.strokeStyle = rand() < 0.5 ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.5)';
+      ctx.lineWidth = 0.8 + rand() * 1.6;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let s = 0; s < 6; s++) { x += (rand() - 0.5) * 14; y += len / 6; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    blurCanvas(h, 0.8);
+    return normalFromHeight(h, 2.0, true);
+  }
+
+  // =====================================================================
+  // 10c) supermanBrows() — 512x512 brow / lash tint: near-black with a blue cast and
+  //      a little strand structure. Used source-atop over the GLB brow / lash maps so
+  //      their alpha shape (the actual hairs) is preserved.
+  // =====================================================================
+  function supermanBrows(seed) {
+    const rand = rng(seed || 0xB4A);
+    const S = 512;
+    const c = makeCanvas(S, S), ctx = c.getContext('2d');
+    ctx.fillStyle = '#0b0a0c'; ctx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2600; i++) {
+      const x = rand() * S, y = rand() * S;
+      ctx.strokeStyle = 'rgba(52,56,74,' + (0.05 + rand() * 0.18) + ')';
+      ctx.lineWidth = 0.6 + rand();
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineTo(x + (rand() - 0.5) * 12, y + 6 + rand() * 16);
+      ctx.stroke();
+    }
+    const t = toTexture(c, { wrap: true });
+    t.userData = { size: 512, use: 'brow / lash tint (source-atop, keeps alpha)' };
+    return t;
+  }
+
   // Convenience bundle: call once, get all eight textures.
   function all(seed) {
     const s = seed || 1234;
@@ -643,7 +1112,19 @@ function heroTextures(THREE) {
       hulkPants: hulkPants(s + 5),
       heatVisionBeam: heatVisionBeam(s + 6),
       shockwaveRing: shockwaveRing(s + 7),
-      impactFlash: impactFlash(s + 8)
+      impactFlash: impactFlash(s + 8),
+      // v40 Superman realism set
+      supermanChestNormal: supermanChestNormal(s + 9),
+      supermanChestRough: supermanChestRough(s + 10),
+      supermanSuitNormal: supermanSuitNormal(s + 11),
+      supermanSuitRough: supermanSuitRough(s + 12),
+      supermanCapeInner: supermanCapeInner(s + 13),
+      supermanCapeNormal: supermanCapeNormal(s + 14),
+      supermanSkin: supermanSkin(s + 15),
+      supermanSkinRough: supermanSkinRough(s + 16),
+      supermanHair: supermanHair(s + 17),
+      supermanHairNormal: supermanHairNormal(s + 18),
+      supermanBrows: supermanBrows(s + 19)
     };
   }
 
@@ -656,6 +1137,18 @@ function heroTextures(THREE) {
     heatVisionBeam: heatVisionBeam,
     shockwaveRing: shockwaveRing,
     impactFlash: impactFlash,
+    // v40 Superman realism set (normal / roughness / inner-face companions)
+    supermanChestNormal: supermanChestNormal,
+    supermanChestRough: supermanChestRough,
+    supermanSuitNormal: supermanSuitNormal,
+    supermanSuitRough: supermanSuitRough,
+    supermanCapeInner: supermanCapeInner,
+    supermanCapeNormal: supermanCapeNormal,
+    supermanSkin: supermanSkin,
+    supermanSkinRough: supermanSkinRough,
+    supermanHair: supermanHair,
+    supermanHairNormal: supermanHairNormal,
+    supermanBrows: supermanBrows,
     all: all
   };
 }
@@ -670,6 +1163,17 @@ function hulkPants(THREE, seed) { return heroTextures(THREE).hulkPants(seed); }
 function heatVisionBeam(THREE, seed) { return heroTextures(THREE).heatVisionBeam(seed); }
 function shockwaveRing(THREE, seed) { return heroTextures(THREE).shockwaveRing(seed); }
 function impactFlash(THREE, seed) { return heroTextures(THREE).impactFlash(seed); }
+function supermanChestNormal(THREE, seed) { return heroTextures(THREE).supermanChestNormal(seed); }
+function supermanChestRough(THREE, seed) { return heroTextures(THREE).supermanChestRough(seed); }
+function supermanSuitNormal(THREE, seed) { return heroTextures(THREE).supermanSuitNormal(seed); }
+function supermanSuitRough(THREE, seed) { return heroTextures(THREE).supermanSuitRough(seed); }
+function supermanCapeInner(THREE, seed) { return heroTextures(THREE).supermanCapeInner(seed); }
+function supermanCapeNormal(THREE, seed) { return heroTextures(THREE).supermanCapeNormal(seed); }
+function supermanSkin(THREE, seed) { return heroTextures(THREE).supermanSkin(seed); }
+function supermanSkinRough(THREE, seed) { return heroTextures(THREE).supermanSkinRough(seed); }
+function supermanHair(THREE, seed) { return heroTextures(THREE).supermanHair(seed); }
+function supermanHairNormal(THREE, seed) { return heroTextures(THREE).supermanHairNormal(seed); }
+function supermanBrows(THREE, seed) { return heroTextures(THREE).supermanBrows(seed); }
 
 // Node/browser-global export guard (harmless in the single-file editor).
 if (typeof module !== 'undefined' && module.exports) {
@@ -682,6 +1186,17 @@ if (typeof module !== 'undefined' && module.exports) {
     hulkPants: hulkPants,
     heatVisionBeam: heatVisionBeam,
     shockwaveRing: shockwaveRing,
-    impactFlash: impactFlash
+    impactFlash: impactFlash,
+    supermanChestNormal: supermanChestNormal,
+    supermanChestRough: supermanChestRough,
+    supermanSuitNormal: supermanSuitNormal,
+    supermanSuitRough: supermanSuitRough,
+    supermanCapeInner: supermanCapeInner,
+    supermanCapeNormal: supermanCapeNormal,
+    supermanSkin: supermanSkin,
+    supermanSkinRough: supermanSkinRough,
+    supermanHair: supermanHair,
+    supermanHairNormal: supermanHairNormal,
+    supermanBrows: supermanBrows
   };
 }

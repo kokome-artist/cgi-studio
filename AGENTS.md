@@ -14,7 +14,7 @@ await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///
 ## Typical recipe
 
 ```js
-// 0. ask the page what it can do (230 fx keys, 89 methods, 77 keyable params, 21 SFX generators)
+// 0. ask the page what it can do (248 fx keys, 90 methods, 83 keyable params, 21 SFX generators)
 const d = await page.evaluate(() => CGI.describe());
 
 // 1. bring in media (URL or File) — the promise resolves once the clip is really loaded
@@ -71,7 +71,7 @@ await page.evaluate(() => CGI.freeze(false));   // hand the loop back
 
 ## The API, grouped by purpose
 
-All 89 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
+All 90 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
 
 **Introspection, state and timing**
 - `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 189 entries of `{key, type, group, min, max, step, options, default, current}`.
@@ -726,6 +726,10 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
   `exportCharacter`/`makerExport` do not.
 - `renderAt` leaves the renderer frozen — always `await` it and call `freeze(false)` before
   returning to live playback.
+
+## v39.0 — realism wave 1
+
+New keys (18): `fxCityDetail`, `t3dKey`, `t3dShadowDir`, `camLookY`, `handheld`, `handheldSeed`, `lensBreath`, `letterboxRatio`, `filmCurve`, `curveSat`, `blackPoint`, `whitePoint`, `splitTone`, `satRed`, `satBlue`, `hlGuard`, `bloomThresh`, `caEdge`. New method: `CGI.camInfo()`. New LUT `daylight_grade.cube` (v40: black 0.020, white 0.959, slope 1.105). New `hero_textures.js` (14 textures: suit/cape/skin/hair/shield maps + normals/roughness). Buildings: facade in metres, inset windows, storefronts, roofs, grime. Cars: lofted body, wheels, glass, lamps, 4 body types. Road: Reflector on roadH, asphalt, puddles, crosswalk, kerbs, sidewalks.
 
 ## v38.0 — wave 3 (sky, fog, spray, AO, SSR, AA, speed lines)
 

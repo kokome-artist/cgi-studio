@@ -1497,12 +1497,16 @@ const fx = {
   layerOrder:0,
   speed:1, ca:0, distort:0, xDissolve:0.6,
   sharpen:0, halation:0, streak:0, rays:0, godrays:0, trail:0,
+  // v40 filmCurve grade + lens keys (all neutral at their defaults)
+  filmCurve:0, curveSat:1, blackPoint:0, whitePoint:1, splitTone:0, satRed:0, satBlue:0,
+  hlGuard:0, bloomThresh:0.5, caEdge:0,
   aa:0,                                  // v38: supersample factor for the three.js scene = 1 + aa
   speedlines:0, impactFrame:0,
-  dof:0, dofFocus:0.54, mblur:0, ssao:0,
+  dof:0, dofFocus:0, mblur:0, ssao:0,          // v40: dofFocus is now in METRES (0 = auto-focus on the look target)
+  camLookY:1.15, handheld:0.22, handheldSeed:7, lensBreath:0.35, letterboxRatio:2.39,   // v40 camera / lens
   sfxOn:1, sfxMaster:0, sfxClip:0.8,
   mkShape:0, mkX:0, mkY:0.5, mkZ:0, mkSize:0.6, mkColor:'#c8402f',
-  t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5, t3dRefl:0.45, t3dReflRes:256, t3dReflMode:0, t3dEnv:0.9, t3dWet:0.45, ssr:0, t3dShadows:1, t3dShadowSoft:0.5, t3dFog:0.016, t3dVol:0.5, t3dMoon:1, t3dQuality:1, t3dWorld:0, t3dSun:1, t3dClouds:0, t3dTerrain:1, t3dHaze:0.5,
+  fxCityDetail:1, t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5, t3dRefl:0.45, t3dReflRes:256, t3dReflMode:0, t3dEnv:0.9, t3dWet:0.45, ssr:0, t3dShadows:1, t3dShadowSoft:0.5, t3dFog:0.016, t3dVol:0.5, t3dMoon:1, t3dQuality:1, t3dWorld:0, t3dSun:1, t3dClouds:0, t3dTerrain:1, t3dHaze:0.5, t3dKey:0.5, t3dShadowDir:0,
   chReal:1, chRagdoll:0, t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:0, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1, t3dShake:0, ch2On:0, ch2X:2.4, ch2Y:0, ch2Z:-1.4, ch2Yaw:-1.2, ch2Anim:0, ch2Pose:0, ch2Scale:1, ch3On:0, ch3X:-2.6, ch3Y:0, ch3Z:1.6, ch3Yaw:1.2, ch3Anim:0, ch3Pose:0, ch3Scale:1, fxHeat:0, fxShock:0, fxFlash:0, fxTrail:0, fxDebris:0, fxSpray:1, vfog:0, vfogHeight:0.5, cloth:1,
   physOn:1, physGravity:9.82, physRestitution:0.35, physChar:1,
   paintOn:0, paintOpacity:1, paintBrush:22, paintColor:'#ffffff', paintErase:0,
@@ -1518,7 +1522,11 @@ const KF_DEFS = [
   {k:'bloom', label:'Bloom', min:0, max:1.5},
   {k:'mblur', label:'Motion blur', min:0, max:1},
   {k:'dof', label:'Depth of field', min:0, max:1},
-  {k:'dofFocus', label:'DOF focus', min:0, max:1},
+  {k:'dofFocus', label:'DOF focus (m, 0 = auto)', min:0, max:40},   // v40: metres, 0 = focus on the look target
+  {k:'camLookY', label:'Camera look-at height', min:-0.5, max:6},   // v40
+  {k:'handheld', label:'Handheld drift', min:0, max:1},             // v40
+  {k:'lensBreath', label:'Lens breathing', min:0, max:1},           // v40
+  {k:'letterboxRatio', label:'Letterbox aspect', min:1.33, max:2.76},   // v40
   {k:'ssao', label:'Ambient occlusion', min:0, max:1},
   {k:'glitch', label:'Glitch', min:0, max:1},
   {k:'vignette', label:'Vignette', min:0, max:1},
@@ -1564,6 +1572,8 @@ const KF_DEFS = [
   {k:'t3dClouds', label:'Clouds (day sky)', min:0, max:1},
   {k:'t3dTerrain', label:'Terrain (0 flat, 1 hills)', min:0, max:1},
   {k:'t3dHaze', label:'Haze / aerial perspective', min:0, max:1},
+  {k:'t3dKey', label:'Daylight key warm/cool (0 neutral, 1 amber)', min:0, max:1},
+  {k:'t3dShadowDir', label:'Sun azimuth offset °', min:-180, max:180},
   {k:'ch2On', label:'Hero 2 (Superman)', min:0, max:1}, {k:'ch2X', label:'Hero 2 X', min:-30, max:30}, {k:'ch2Y', label:'Hero 2 Y', min:-1, max:12}, {k:'ch2Z', label:'Hero 2 Z', min:-30, max:30}, {k:'ch2Yaw', label:'Hero 2 yaw', min:-6.3, max:6.3}, {k:'ch2Anim', label:'Hero 2 clip', min:0, max:3}, {k:'ch2Pose', label:'Hero 2 fight pose', min:0, max:6}, {k:'ch2Scale', label:'Hero 2 scale', min:0.5, max:2}, {k:'cloth', label:'Cape cloth', min:0, max:1},
   {k:'ch3On', label:'Hero 3 (Hulk)', min:0, max:1}, {k:'ch3X', label:'Hero 3 X', min:-30, max:30}, {k:'ch3Y', label:'Hero 3 Y', min:-1, max:12}, {k:'ch3Z', label:'Hero 3 Z', min:-30, max:30}, {k:'ch3Yaw', label:'Hero 3 yaw', min:-6.3, max:6.3}, {k:'ch3Anim', label:'Hero 3 clip', min:0, max:3}, {k:'ch3Pose', label:'Hero 3 fight pose', min:0, max:6}, {k:'ch3Scale', label:'Hero 3 scale', min:0.5, max:2},
   {k:'fxHeat', label:'Heat vision', min:0, max:1}, {k:'fxShock', label:'Shockwave', min:0, max:1}, {k:'fxFlash', label:'Impact flash', min:0, max:1}, {k:'fxTrail', label:'Flight trail', min:0, max:1}, {k:'fxDebris', label:'Impact debris', min:0, max:1}, {k:'fxSpray', label:'Water spray', min:0, max:1},
@@ -1667,7 +1677,7 @@ const CONTROLS = [
     {k:'blur', label:'Blur', type:'range', min:0, max:16, step:1},
     {k:'mblur', label:'Motion blur', type:'range', min:0, max:1, step:0.01},
     {k:'dof', label:'Depth of field', type:'range', min:0, max:1, step:0.01},
-    {k:'dofFocus', label:'DOF focus (0 = near, 1 = far)', type:'range', min:0, max:1, step:0.005},
+    {k:'dofFocus', label:'DOF focus (metres, 0 = auto on look target)', type:'range', min:0, max:40, step:0.05},
     {k:'ssao', label:'Ambient occlusion (SSAO)', type:'range', min:0, max:1, step:0.01},
     {k:'bloom', label:'Bloom', type:'range', min:0, max:1.5, step:0.01},
     {k:'halation', label:'Halation (film glow)', type:'range', min:0, max:1, step:0.01},
@@ -1683,6 +1693,15 @@ const CONTROLS = [
     {k:'pixelate', label:'Pixelate', type:'range', min:0, max:40, step:1},
     {k:'glitch', label:'Glitch', type:'range', min:0, max:1, step:0.01},
     {k:'scanlines', label:'Scanlines', type:'range', min:0, max:1, step:0.01},
+    {k:'filmCurve', label:'Filmic S-curve (v40)', type:'range', min:0, max:1, step:0.01},
+    {k:'blackPoint', label:'Film black point (in)', type:'range', min:0, max:0.3, step:0.005},
+    {k:'whitePoint', label:'Film white point (in)', type:'range', min:0.5, max:1.5, step:0.005},
+    {k:'splitTone', label:'Teal-orange split (v40)', type:'range', min:0, max:1, step:0.01},
+    {k:'satRed', label:'Saturation · reds (v40)', type:'range', min:-1, max:1, step:0.01},
+    {k:'satBlue', label:'Saturation · blues (v40)', type:'range', min:-1, max:1, step:0.01},
+    {k:'hlGuard', label:'Highlight guard (v40)', type:'range', min:0, max:1, step:0.01},
+    {k:'bloomThresh', label:'Glow threshold (v40)', type:'range', min:0.3, max:1.2, step:0.01},
+    {k:'caEdge', label:'CA edge-only (v40)', type:'range', min:0, max:1, step:0.01},
     {k:'grain', label:'Film grain', type:'range', min:0, max:1, step:0.01},
     {k:'vignette', label:'Vignette', type:'range', min:0, max:1, step:0.01},
     {k:'ca', label:'Chromatic aberration', type:'range', min:0, max:1, step:0.01},
@@ -1734,6 +1753,7 @@ const CONTROLS = [
     {k:'particleDensity', label:'Density', type:'range', min:10, max:220, step:1},
     {k:'flare', label:'Lens flare', type:'range', min:0, max:1, step:0.01},
     {k:'letterbox', label:'Cinematic bars', type:'check'},
+    {k:'letterboxRatio', label:'Letterbox aspect (2.39 = scope, 1.78 = flat)', type:'range', min:1.33, max:2.76, step:0.01},
     {k:'text', label:'Title text', type:'text'},
     {k:'textSize', label:'Text size', type:'range', min:16, max:140, step:1},
     {k:'textY', label:'Text height', type:'range', min:0.1, max:0.95, step:0.01},
@@ -1748,6 +1768,8 @@ const CONTROLS = [
     {k:'t3dClouds', label:'Clouds (day sky)', type:'range', min:0, max:1, step:0.01},
     {k:'t3dTerrain', label:'Terrain (hills, park, tree line)', type:'range', min:0, max:1, step:0.01},
     {k:'t3dHaze', label:'Haze / aerial perspective (day)', type:'range', min:0, max:1, step:0.01},
+    {k:'t3dKey', label:'Key warm/cool (0 neutral, 1 amber)', type:'range', min:0, max:1, step:0.01},
+    {k:'t3dShadowDir', label:'Sun azimuth offset °', type:'range', min:-180, max:180, step:1},
     {k:'ch2On', label:'Hero 2 · Superman', type:'check'}, {k:'ch2X', label:'Superman X', type:'range', min:-20, max:20, step:0.05}, {k:'ch2Y', label:'Superman Y', type:'range', min:0, max:8, step:0.05}, {k:'ch2Z', label:'Superman Z', type:'range', min:-20, max:20, step:0.05}, {k:'ch2Yaw', label:'Superman yaw', type:'range', min:-3.14, max:3.14, step:0.01}, {k:'ch2Anim', label:'Superman clip', type:'select', options:[['0','idle'],['1','walk'],['2','run'],['3','fly']]}, {k:'ch2Pose', label:'Superman fight pose', type:'select', options:[['0','none'],['1','punch'],['2','guard'],['3','roar'],['4','fly-forward'],['5','grab'],['6','hit-recoil']]}, {k:'ch2Scale', label:'Superman scale', type:'range', min:0.6, max:1.8, step:0.01}, {k:'cloth', label:'Cape cloth', type:'range', min:0, max:1, step:0.01},
     {k:'ch3On', label:'Hero 3 · Hulk', type:'check'}, {k:'ch3X', label:'Hulk X', type:'range', min:-20, max:20, step:0.05}, {k:'ch3Y', label:'Hulk Y', type:'range', min:0, max:8, step:0.05}, {k:'ch3Z', label:'Hulk Z', type:'range', min:-20, max:20, step:0.05}, {k:'ch3Yaw', label:'Hulk yaw', type:'range', min:-3.14, max:3.14, step:0.01}, {k:'ch3Anim', label:'Hulk clip', type:'select', options:[['0','idle'],['1','walk'],['2','run'],['3','fly']]}, {k:'ch3Pose', label:'Hulk fight pose', type:'select', options:[['0','none'],['1','punch'],['2','guard'],['3','roar'],['4','fly-forward'],['5','grab'],['6','hit-recoil']]}, {k:'ch3Scale', label:'Hulk scale', type:'range', min:0.6, max:2.2, step:0.01},
     {k:'fxHeat', label:'Heat vision', type:'range', min:0, max:1, step:0.01}, {k:'fxShock', label:'Shockwave', type:'range', min:0, max:1, step:0.01}, {k:'fxFlash', label:'Impact flash', type:'range', min:0, max:1, step:0.01}, {k:'fxTrail', label:'Flight trail', type:'range', min:0, max:1, step:0.01}, {k:'fxDebris', label:'Impact debris', type:'range', min:0, max:1, step:0.01}, {k:'fxSpray', label:'Water spray', type:'range', min:0, max:1, step:0.01},
@@ -1789,11 +1811,13 @@ CONTROLS.push({title: 'Layer order', items: [
 ]});
 
 CONTROLS.push({title:'3D Scene (three.js)', items:[
+  {k:'fxCityDetail', label:'City facade detail (v40: windows, shopfronts, roofs)', type:'range', min:0, max:1, step:0.01},
   {k:'t3dOn', label:'Show 3D scene', type:'check'},
   {k:'t3dQuality', label:'Quality preset', type:'select', options:[['0','Low'],['1','Medium'],['2','High']]},
   {k:'t3dOpacity', label:'Opacity', type:'range', min:0, max:1, step:0.01},
   {k:'t3dYaw', label:'Orbit yaw', type:'range', min:-3.14, max:3.14, step:0.01},
   {k:'t3dPitch', label:'Orbit pitch', type:'range', min:-0.2, max:1.2, step:0.01},
+  {k:'camLookY', label:'Look-at height (aim the lens here)', type:'range', min:-0.5, max:6, step:0.01},
   {k:'t3dDist', label:'Distance', type:'range', min:2.5, max:16, step:0.1},
   {k:'t3dSpin', label:'Turn speed', type:'range', min:-3, max:3, step:0.05},
   {k:'t3dLight', label:'Key light', type:'range', min:0, max:4, step:0.05},
@@ -1826,6 +1850,9 @@ CONTROLS.push({title:'3D Scene (three.js)', items:[
   {k:'t3dVol', label:'Light shafts', type:'range', min:0, max:1, step:0.01},
   {k:'t3dMoon', label:'Moon light', type:'range', min:0, max:2, step:0.01},
   {k:'t3dShake', label:'Handheld shake', type:'range', min:0, max:1, step:0.01},
+  {k:'handheld', label:'Handheld drift (seeded low-freq noise)', type:'range', min:0, max:1, step:0.01},
+  {k:'handheldSeed', label:'Handheld drift seed', type:'range', min:0, max:99, step:1},
+  {k:'lensBreath', label:'Lens breathing (FOV change on focus)', type:'range', min:0, max:1, step:0.01},
 ]});
 CONTROLS.push({title:'Physics (cannon-es)', items:[
   {k:'physOn', label:'Simulate', type:'check'},
@@ -3431,6 +3458,18 @@ function chromaPass(d, W, H){
   }
 }
 
+// v40: the CPU twin of the GL post-LUT daylight grade (black point + contrast). Called from applyFx().
+function cityGradePass(d){
+  const bp = Math.max(0, Math.min(0.5, CITY_GRADE.black)), inv = 1 / Math.max(0.001, 1 - bp), con = 1 + CITY_GRADE.contrast;
+  for (let i = 0; i < d.length; i += 4){
+    for (let c = 0; c < 3; c++){
+      let v = (d[i + c] / 255 - bp) * inv;
+      v = (v - 0.5) * con + 0.5;
+      d[i + c] = v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
+    }
+  }
+}
+
 function colorPass(d, W, H){
   const ex = Math.pow(2, F.exposure * 2);
   const con = 1 + F.contrast;
@@ -3546,6 +3585,53 @@ function vignettePass(d, W, H, amt){
   }
 }
 
+// v40 — CPU twin of the GL film stage (same maths, so both engines render the same look)
+function filmGradeCPU(d, W, H){
+  const fc = F.filmCurve || 0, sp = F.splitTone || 0, sR = F.satRed || 0, sB = F.satBlue || 0;
+  if (fc <= 0.001 && sp <= 0.001 && sR <= 0.001 && sB <= 0.001) return;
+  const bp = F.blackPoint || 0, wp = Math.max(F.whitePoint === undefined ? 1 : F.whitePoint, bp + 0.05);
+  const S = 0.78, R = 0.22;
+  for (let i = 0; i < d.length; i += 4){
+    let r = d[i] / 255, g = d[i+1] / 255, b = d[i+2] / 255;
+    if (fc > 0.001){
+      let t = [r, g, b].map(v => Math.max((v - bp) / (wp - bp), 0));
+      t = t.map(v => v > S ? S + R * (1 - Math.exp(-(v - S) / R)) : v);
+      t = t.map(v => { const s = v * v * (3 - 2 * v); const m = v + (s - v) * fc; return Math.min(1, Math.max(0, m)); });
+      const tr = 0.02 + 0.93 * t[0], tg = 0.02 + 0.93 * t[1], tb = 0.02 + 0.93 * t[2];
+      const cs = F.curveSat === undefined ? 1 : F.curveSat;
+      const L0 = Math.max(r * 0.2126 + g * 0.7152 + b * 0.0722, 1e-4);
+      const L1 = tr * 0.2126 + tg * 0.7152 + tb * 0.0722;
+      const kk = L1 / L0;
+      r = r * kk + (tr - r * kk) * cs; g = g * kk + (tg - g * kk) * cs; b = b * kk + (tb - b * kk) * cs;
+    }
+    if (sp > 0.001){
+      const lum = r * 0.2126 + g * 0.7152 + b * 0.0722;
+      const sw = 1 - smooth01(0.0, 0.42, lum), hw = smooth01(0.45, 0.95, lum);
+      const k = sw * sp, j = hw * sp;
+      r *= 1 + (0.90 - 1) * k; g *= 1 + (1.02 - 1) * k; b *= 1 + (1.12 - 1) * k;
+      r *= 1 + (1.06 - 1) * j; g *= 1 + (1.01 - 1) * j; b *= 1 + (0.935 - 1) * j;
+    }
+    if (sR > 0.001 || sB > 0.001){
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), dd = mx - mn;
+      let h = 0;
+      if (dd > 1e-5){
+        if (mx >= r && mx >= g) h = ((g - b) / dd + 6) % 6;
+        else if (mx >= g) h = (b - r) / dd + 2;
+        else h = (r - g) / dd + 4;
+        h /= 6;
+      }
+      const l3 = r * 0.2126 + g * 0.7152 + b * 0.0722;
+      const satC = dd / Math.max(mx, 1e-4);
+      const wR = (1 - smooth01(0.008, 0.065, Math.min(h, 1 - h))) * smooth01(0.40, 0.70, satC);
+      const wB = 1 - smooth01(0.03, 0.13, Math.abs(h - 0.60));
+      const k = 1 + sR * wR + sB * wB;
+      r = l3 + (r - l3) * k; g = l3 + (g - l3) * k; b = l3 + (b - l3) * k;
+    }
+    d[i] = clamp255(r * 255); d[i+1] = clamp255(g * 255); d[i+2] = clamp255(b * 255);
+  }
+}
+function smooth01(a, b, x){ const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
 function applyFx(id, W, H, t){
   const d = id.data;
   const anyPixel = F.blur || F.bloom || F.edge || F.pixelate || F.glitch || F.sharpen || F.halation || F.ca || F.distort || (lut && F.lutOn) ||
@@ -3575,10 +3661,12 @@ function applyFx(id, W, H, t){
   if (F.edge > 0) edgePass(d, W, H, F.edge);
   if (F.chromaOn) chromaPass(d, W, H);
   colorPass(d, W, H);
+  filmGradeCPU(d, W, H);                       // v40 filmCurve / split tone / hue-selective sat (CPU engine parity)
   if (F.grain) grainPass(d, W, H, F.grain);
   if (F.scanlines) scanlinePass(d, W, H, F.scanlines);
   if (F.vignette) vignettePass(d, W, H, F.vignette);
   if (lut && F.lutOn) applyLut(d);
+  if (CITY_GRADE.on && (CITY_GRADE.black > 0.0005 || CITY_GRADE.contrast > 0.0005)) cityGradePass(d);   // v40
   if (before) maskBlend(before, d, W, H);
 }
 
@@ -4107,7 +4195,15 @@ function makeZip(files){
 
 /* ---------- history ---------- */
 let undoStack = [], redoStack = [];
-function snapshot(){ return JSON.stringify({v: 2, fx, keys, audioCues, captions, range: {on: rangeOn, from: rangeFrom, to: rangeTo}}); }
+function snapshot(){ return JSON.stringify({v: 3, fx, keys, audioCues, captions, range: {on: rangeOn, from: rangeFrom, to: rangeTo}}); }
+// v40 — project files written before v40 stored dofFocus as a 0..1 log-mapped value; convert to metres so
+// an old project opens with the same focus plane it was saved with (value and any dofFocus keyframes).
+function migrateDofFocusToMetres(){
+  const n = 0.1, fa = 200;
+  const cv = u => { const x = Math.max(0, Math.min(1, +u || 0)); return x <= 0.001 ? 0 : +(n * Math.pow(fa / n, x)).toFixed(3); };
+  if (+fx.dofFocus > 0) fx.dofFocus = cv(fx.dofFocus);
+  if (keys.dofFocus && keys.dofFocus.length) keys.dofFocus.forEach(k => { k.v = cv(k.v); });
+}
 function pushHistory(){
   undoStack.push(snapshot());
   if (undoStack.length > 80) undoStack.shift();
@@ -4120,6 +4216,7 @@ function restoreState(json){
     if (o.fx && typeof o.fx === 'object') Object.assign(fx, o.fx);
     Object.keys(keys).forEach(k => delete keys[k]);
     if (o.keys && typeof o.keys === 'object') Object.assign(keys, o.keys);
+    if (!(o.v >= 3)) migrateDofFocusToMetres();      // v40: legacy 0..1 dofFocus -> metres
     if (Array.isArray(o.audioCues)) audioCues = sanitiseCues(o.audioCues);
     if (Array.isArray(o.captions)) captions = o.captions.map(k => ({t0: +k.t0, t1: +k.t1, text: String(k.text)}));
     if (o.range && typeof o.range === 'object'){ rangeOn = !!o.range.on; rangeFrom = +o.range.from || 0; rangeTo = +o.range.to || 0; }
@@ -4159,7 +4256,9 @@ uniform vec4 uMask;
 uniform float uLutOn, uLutSize, uBloom;
 uniform float uLutStrength;
 uniform float uSharpen, uStreak, uRays, uHalation;
+uniform float uFilmCurve, uCurveSat, uBlackPt, uWhitePt, uSplitTone, uSatRed, uSatBlue, uHlGuard, uBloomThresh, uCaEdge;
 uniform float uGod; uniform vec2 uGodPos;
+uniform vec2 uCityGrade;   // v40: x = post-LUT black point, y = post-LUT contrast (daylight world only)
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -4201,7 +4300,11 @@ void main(){
   if (uStage < 2.5){                       // stage 2 — bright pass
     vec3 c = texture(uTex, uv).rgb;
     float l = luma(c);
-    o = vec4(l > 0.5 ? (c - 0.5) * 2.0 : vec3(0.0), 1.0);
+    // v40: was a hard 0.5 cut, so every midtone over 0.5 fed bloom/halation/streak -> milked highlights.
+    // Now: an exposed threshold with a soft knee, and the source is proportional to how far over it sits.
+    float t = uBloomThresh;
+    float k = smoothstep(t, t + 0.30, l);
+    o = vec4(c * k * max(l - t, 0.0) / max(1.0 - t, 1e-3), 1.0);
     return;
   }
 
@@ -4210,15 +4313,19 @@ void main(){
   vec3 col = orig.rgb;
   if (uCA > 0.001){
     vec2 dd = uv - 0.5;
-    float amt = uCA * 0.03;
+    // v40: uCaEdge slides the aberration out to the corners (a real lens has none at the centre)
+    float amt = uCA * 0.03 * mix(1.0, 1.6 * smoothstep(0.14, 0.70, length(dd)), uCaEdge);
     col.r = texture(uTex, uv + dd * amt).r;
     col.b = texture(uTex, uv - dd * amt).b;
   }
 
-  if (uBloom > 0.001) col += texture(uTex2, uv).rgb * uBloom;
+  // v40: additive glow that would land on an already-bright pixel is scaled back, so bloom/halation
+  // add glow around highlights without pushing the highlights themselves towards white.
+  float hlG = 1.0 - uHlGuard * smoothstep(0.55, 0.98, luma(col));
+  if (uBloom > 0.001) col += texture(uTex2, uv).rgb * uBloom * hlG;
   if (uHalation > 0.001){                 // warm film halation around highlights
     vec3 hl = texture(uTex2, uv).rgb;
-    col += hl * vec3(1.0, 0.40, 0.20) * uHalation * 0.85;
+    col += hl * vec3(1.0, 0.40, 0.20) * uHalation * 0.85 * hlG;
   }
   if (uStreak > 0.001){                   // anamorphic horizontal flare
     vec3 st = vec3(0.0); float ws = 0.0;
@@ -4228,7 +4335,7 @@ void main(){
       st += texture(uTex2, uv + vec2(fi * (0.006 + 0.022 * uStreak), 0.0)).rgb * w;
       ws += w;
     }
-    col += (st / ws) * vec3(0.50, 0.72, 1.0) * uStreak * 2.2;
+    col += (st / ws) * vec3(0.50, 0.72, 1.0) * uStreak * 2.2 * hlG;
   }
   if (uRays > 0.001){                     // radial light shafts from the bright pass
     vec2 stepv = (vec2(0.5) - uv) * (0.62 / 12.0);
@@ -4286,6 +4393,49 @@ void main(){
   col = (col - 0.5) * (1.0 + uContrast) + 0.5;
   float l = luma(col);
   col = mix(vec3(l), col, 1.0 + uSat);
+
+  // ---- v40 filmic tone curve: black point -> S-curve -> film black 0.02 / film white 0.95 ----
+  if (uFilmCurve > 0.001){
+    float bp = uBlackPt, wp = max(uWhitePt, uBlackPt + 0.05);
+    vec3 t = max((col - bp) / (wp - bp), 0.0);
+    t = mix(t, 0.78 + 0.22 * (1.0 - exp(-(t - 0.78) / 0.22)), step(0.78, t));   // shoulder: rolls into the white point
+    vec3 s = t * t * (3.0 - 2.0 * t);                                           // zero slope at both ends = real toe + shoulder
+    t = clamp(mix(t, s, uFilmCurve), 0.0, 1.0);
+    vec3 toned = mix(vec3(0.02), vec3(0.95), t);
+    // per-channel curves gain saturation in the mids (skin goes red). uCurveSat blends towards a
+    // luminance-only curve that keeps the pixel's own chroma ratio: 1 = classic per-channel, 0 = hue-safe.
+    float L0 = max(luma(col), 1e-4), L1 = luma(toned);
+    col = mix(col * (L1 / L0), toned, uCurveSat);
+  }
+
+  // ---- v40 teal / orange split: cool shadows, warm highlights (multiplicative, keeps 0 at 0) ----
+  if (uSplitTone > 0.001){
+    float lum = luma(col);
+    float sw = 1.0 - smoothstep(0.0, 0.42, lum);
+    float hw = smoothstep(0.45, 0.95, lum);
+    col *= mix(vec3(1.0), vec3(0.90, 1.02, 1.12), sw * uSplitTone);
+    col *= mix(vec3(1.0), vec3(1.06, 1.01, 0.935), hw * uSplitTone);
+  }
+
+  // ---- v40 hue-selective saturation: suit red / brick and sky blue get their own push ----
+  if (uSatRed > 0.001 || uSatBlue > 0.001){
+    float mx = max(max(col.r, col.g), col.b), mn = min(min(col.r, col.g), col.b);
+    float d = mx - mn;
+    float h = 0.0;
+    if (d > 1e-5){
+      if (mx >= col.r && mx >= col.g)      h = mod((col.g - col.b) / d + 6.0, 6.0);
+      else if (mx >= col.g)                h = (col.b - col.r) / d + 2.0;
+      else                                 h = (col.r - col.g) / d + 4.0;
+      h /= 6.0;
+    }
+    float l3 = luma(col);
+    float satC = d / max(mx, 1e-4);
+    float wR = 1.0 - smoothstep(0.008, 0.065, min(h, 1.0 - h));        // narrow red band (suit red, not orange)
+    wR *= smoothstep(0.40, 0.70, satC);                                // only strongly coloured reds: skin stays skin
+    float wB = 1.0 - smoothstep(0.03, 0.13, abs(h - 0.60));            // cyan .. blue band (sky)
+    col = mix(vec3(l3), col, 1.0 + uSatRed * wR + uSatBlue * wB);
+  }
+
   if (uGamma != 1.0) col = pow(max(col, 0.0), vec3(1.0 / uGamma));
   if (uPoster > 0.5){
     float n = max(2.0, uPoster) - 1.0;
@@ -4297,6 +4447,13 @@ void main(){
     vec3 uvw = (clamp(col, 0.0, 1.0) * (uLutSize - 1.0) + 0.5) / uLutSize;
     vec3 lutCol = texture(uLut, uvw).rgb;
     col = mix(col, lutCol, uLutStrength);
+  }
+
+  // v40 daylight grade (cityOn only): the daylight LUT lifts the black point to ~0.064/0.075, so a real
+  // black is unreachable. Put the floor back, then add contrast around mid grey.
+  if (uCityGrade.x > 0.0005 || uCityGrade.y > 0.0005){
+    col = clamp((col - uCityGrade.x) / max(1.0 - uCityGrade.x, 0.001), 0.0, 1.0);
+    col = clamp((col - 0.5) * (1.0 + uCityGrade.y) + 0.5, 0.0, 1.0);
   }
 
   if (uScan > 0.001){
@@ -4481,11 +4638,22 @@ function applyGL(t, W, H){
   set('uLutOn', lut && F.lutOn ? 1 : 0);
   set('uLutSize', GL.lutSize || 2);
   set('uLutStrength', F.lutStrength === undefined ? 1 : F.lutStrength);
+  set('uCityGrade', CITY_GRADE.on ? [CITY_GRADE.black, CITY_GRADE.contrast] : [0, 0]);   // v40
   set('uBloom', F.bloom);
   set('uSharpen', F.sharpen || 0);
   set('uStreak', F.streak || 0);
   set('uRays', F.rays || 0);
   set('uHalation', F.halation || 0);
+  set('uFilmCurve', F.filmCurve || 0);
+  set('uCurveSat', F.curveSat === undefined ? 1 : F.curveSat);
+  set('uBlackPt', F.blackPoint || 0);
+  set('uWhitePt', F.whitePoint === undefined ? 1 : F.whitePoint);
+  set('uSplitTone', F.splitTone || 0);
+  set('uSatRed', F.satRed || 0);
+  set('uSatBlue', F.satBlue || 0);
+  set('uHlGuard', F.hlGuard || 0);
+  set('uBloomThresh', F.bloomThresh === undefined ? 0.5 : F.bloomThresh);
+  set('uCaEdge', F.caEdge || 0);
   const SUN = (F.godrays > 0.001) ? sunScreenUV() : null;   // v37: sun's screen position (null when there is no day sun)
   set('uGod', SUN ? F.godrays * SUN.gain : 0);
   set('uGodPos', SUN ? [SUN.u, SUN.v] : [0.5, 1.0]);
@@ -4715,9 +4883,22 @@ function drawCaptions(c, W, H, t){
 var T = null;          // {THREE, renderer, scene, camera, canvas, char, key, ground, grid, pillars}
 
 // ---- v37: daylight IBL + fake bounce (city world only) — the four tuning knobs ----
-const CITY_IBL_INTENSITY = 2.0;   // HDR multiplier for the daylight env: envMapIntensity on every city material
-const CITY_BOUNCE = 0.80;         // warm ground-colour fill, a DirectionalLight pointing straight up
-const CITY_FILL = 0.22;           // dim cool fill from the side away from the sun (opens the shadow side)
+const CITY_IBL_INTENSITY = 1.60;  // HDR multiplier for the daylight env: envMapIntensity on every city material  (v40: was 2.0 — the IBL was out-lighting the sun)
+const CITY_BOUNCE = 0.24;         // warm ground-colour fill, a DirectionalLight pointing straight up  (v40: was 0.80 — ambient was flattening the key)
+const CITY_FILL = 0.12;           // dim cool fill from the side away from the sun (opens the shadow side)  (v40: was 0.22)
+// ---- v40: golden-hour daylight rig ----------------------------------------------------------------
+const CITY_SUN_DIR = [0.143, 0.407, 0.902];   // direction TO the sun: elevation 24 deg, 9 deg off the street axis
+                                              // (behind-right of the camera). Shadows run 2.2x the caster height; a
+                                              // wider azimuth puts the whole canyon floor in the right-hand block shadow.
+const CITY_SUN_DIST = 110;        // directional-light distance; sets the depth window of the shadow camera
+const CITY_KEY = 6.0;             // sun intensity per unit of t3dLight (t3dLight 1.2 -> 7.2)
+const CITY_SKY = 0.34;            // cool hemisphere fill (0x9fc4ff sky / 0x3a3f4a ground)
+const CITY_RIM = 0.60;            // warm rim from the sun's opposite side
+const CITY_EXPOSURE = 1.10;       // renderer toneMappingExposure for the daylight world (was 0.95)
+// Post-LUT daylight grade. colorPass() / applyGL() read this; renderThree()'s cityOn branch sets `on`.
+// The daylight LUT lifts the black point to ~0.064/0.075 (teal), so the frame can never reach a real
+// black; this puts the floor back and adds the contrast the LUT's soft shoulder needs.
+const CITY_GRADE = {on: 0, black: 0.06, contrast: 0.14};
 var threeReady = false;
 
 function makeNoiseTexture(THREE, opts){
@@ -4890,7 +5071,7 @@ async function initThree(){
       S1: {x: 441, y: 1, z: 0.82, w: 0.30},   // sunE | sunfade | mieDirectionalG | sky exposure
       S2: {x: 1, y: 12, z: 0.45, w: 1},       // haze | hazeFalloff | hazeWarm | sunGlow
       S3: {x: 0, y: 3.2, z: 0.95, w: 0},      // veilAmt | veilPow | toneMappingExposure
-      A:  {x: 0, y: 18, z: 0.028, w: 0.6},    // strength | far start (m) | far ramp (1/m) | near density gain
+      A:  {x: 0, y: 34, z: 0.022, w: 0.6},    // strength | far start (m) | far ramp (1/m) | near density gain  (v40: far start 18 -> 34 m, ramp 0.028 -> 0.022 — crisp near, hazy only far)
       B:  {x: 0.85, y: 0.25, z: 0, w: 0}      // far amount | far blue mix | cloud cover (set per frame)
     };
     const HZ_UNI = {hzSunDir: {value: HZ.sunDir}, hzBetaR: {value: HZ.betaR}, hzBetaM: {value: HZ.betaM},
@@ -5785,12 +5966,265 @@ async function initThree(){
           g.fillStyle = rg; g.beginPath(); g.ellipse(0, 0, q.rx * w, q.ry * h, 0, 0, 6.3); g.fill(); g.restore();
         }
       }, [1, 11]);
-      const roadMat = new THREE.MeshStandardMaterial({map: roadTex, roughness: 1.0, metalness: 0.0, color: 0x5f646d,
-        normalMap: roadNrm, normalScale: new THREE.Vector2(1.25, 1.25), roughnessMap: roadORM, aoMap: roadORM, aoMapIntensity: 0.9});
+      // ===================== v40 ground: road, kerbs, gutter, crosswalk, sidewalks =====================
+      // Every generator below uses its OWN PRNG (grndG) — the v37 road/sidewalk generators above are left
+      // running untouched so the shared crnd()/nrnd() streams land on exactly the same values and the rest
+      // of the city is bit-identical to v38. Only the ground changes.
+      let grsG = 0x5EED1234;
+      const grndG = () => (grsG = (grsG * 1664525 + 1013904223) >>> 0) / 4294967296;
+      const gseedG = (s) => { grsG = s >>> 0; };
+      const ANISO = 4;   // v40: match the rest of the city (anisotropy 4) — 16 made SwiftShader ring/moire on the near road
+      const aniso = (t, a) => { t.anisotropy = a || ANISO; return t; };
+
+      // ------------------------------------------------------------------ 1. asphalt detail (2.5 m tile)
+      // Fine aggregate, pinholes and binder mottling at ~410 px/m, tiled 5.6 x 60 over the 14 x 150 m road.
+      const R_TILE = 2.5, roadRep = [14 / R_TILE, 150 / R_TILE];
+      const roadAlb = c2(1024, 1024, (g, w, h) => {
+        gseedG(0xA11CE7);
+        g.fillStyle = '#26282c'; g.fillRect(0, 0, w, h);                         // bitumen binder
+        for (let i = 0; i < 80; i++){                                            // binder-rich / binder-poor mottling
+          const x = grndG() * w, y = grndG() * h, r = 60 + grndG() * 190, v = 26 + grndG() * 26 | 0;
+          const rg = g.createRadialGradient(x, y, 0, x, y, r);
+          rg.addColorStop(0, 'rgba(' + v + ',' + (v + 1) + ',' + (v + 4) + ',0.55)'); rg.addColorStop(1, 'rgba(' + v + ',' + (v + 1) + ',' + (v + 4) + ',0)');
+          g.fillStyle = rg; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+        }
+        for (let i = 0; i < 34000; i++){                                         // exposed aggregate chips
+          const x = grndG() * w, y = grndG() * h, s = 1.3 + grndG() * 2.9;
+          const v = 54 + grndG() * 78 | 0;
+          g.fillStyle = 'rgba(' + v + ',' + (v + 2) + ',' + (v + 6) + ',' + (0.45 + grndG() * 0.5).toFixed(2) + ')';
+          g.beginPath(); g.ellipse(x, y, s, s * (0.55 + grndG() * 0.65), grndG() * 3.14, 0, 6.3); g.fill();
+        }
+        for (let i = 0; i < 3000; i++){                                          // pinholes / small voids
+          const x = grndG() * w, y = grndG() * h, s = 0.8 + grndG() * 1.5;
+          g.fillStyle = 'rgba(14,14,17,0.75)'; g.beginPath(); g.arc(x, y, s, 0, 6.3); g.fill();
+        }
+        for (let i = 0; i < 70; i++){                                            // tyre-polish streaks along the road
+          const x = grndG() * w, y = grndG() * h, sw = 2 + grndG() * 9, sh = 70 + grndG() * 280;
+          g.fillStyle = (grndG() < 0.5 ? 'rgba(16,17,20,' : 'rgba(70,72,76,') + (0.04 + grndG() * 0.08).toFixed(3) + ')';
+          g.fillRect(x, y, sw, sh);
+        }
+      }, roadRep); aniso(roadAlb);
+      // aggregate height field -> tangent-space normal (stones proud, binder between, voids sunk)
+      const roadNrm2 = aniso(sobelNormal(1024, 1024, (g, w, h) => {
+        gseedG(0x4A5F11);
+        g.fillStyle = '#7a7a7a'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 22000; i++){                                         // low-freq dither: no 8-bit banding
+          const x = grndG() * w, y = grndG() * h, r = 3 + grndG() * 9, v = 118 + grndG() * 22 | 0;
+          g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.5)';
+          g.beginPath(); g.ellipse(x, y, r, r * (0.6 + grndG() * 0.8), grndG() * 3.14, 0, 6.3); g.fill();
+        }
+        for (let i = 0; i < 30000; i++){                                         // aggregate stones
+          const x = grndG() * w, y = grndG() * h, s = 1.4 + grndG() * 3.0, v = 150 + grndG() * 90 | 0;
+          g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+          g.beginPath(); g.ellipse(x, y, s, s * (0.55 + grndG() * 0.65), grndG() * 3.14, 0, 6.3); g.fill();
+        }
+        for (let i = 0; i < 3600; i++){                                          // voids
+          const x = grndG() * w, y = grndG() * h, s = 1.0 + grndG() * 1.8;
+          g.fillStyle = 'rgba(38,38,38,0.85)'; g.beginPath(); g.arc(x, y, s, 0, 6.3); g.fill();
+        }
+      }, 2.4, roadRep));
+      // ------------------------------------------------------------------ 2. road macro layer (14 x 14 m)
+      // One 2048^2 tile mapped in WORLD space over the whole road: gutter concrete, edge lines, worn centre
+      // line, tar patches, crack-sealant snakes, cracks, oil stains. Sampled through vRoadWPosS in the shader
+      // (so it is independent of the detail tile's repeat) and repeated 150/14 times along the street.
+      const MS = 2048, MROAD = 14;
+      const mX = (S, x) => (x + 7) / MROAD * S;
+      const mZ = (S, z) => z / MROAD * S;
+      // shared feature layout so albedo / modulation / normal agree exactly
+      const mFeat = (() => {
+        gseedG(0xB0A2D5);
+        const f = { tar: [], snakes: [], cracks: [], oils: [], dash: [], edge: [], gutterJoints: [] };
+        for (let i = 0; i < 5; i++) f.tar.push({ x: (grndG() * 2 - 1) * 5.0, z: grndG() * 14, w: 1.0 + grndG() * 2.6, l: 1.8 + grndG() * 4.4, rot: (grndG() - 0.5) * 0.22, a: 0.62 + grndG() * 0.26 });
+        for (let i = 0; i < 7; i++){                                              // tar snakes (crack sealant beads)
+          const pts = []; let x = (grndG() * 2 - 1) * 5.5, z = grndG() * 14;
+          for (let k = 0; k < 10; k++){ pts.push([x, z]); x += (grndG() - 0.5) * 0.85; z += 0.65 + grndG() * 1.15; }
+          f.snakes.push({ pts: pts, w: 0.026 + grndG() * 0.030, a: 0.72 + grndG() * 0.24 });
+        }
+        for (let i = 0; i < 9; i++){                                              // cracks: mostly longitudinal walks
+          const pts = []; let x = (grndG() * 2 - 1) * 6.0, z = grndG() * 14;
+          const n = 9 + (grndG() * 9 | 0);
+          for (let k = 0; k < n; k++){ pts.push([x, z]); x += (grndG() - 0.5) * 0.42; z += 0.26 + grndG() * 0.52; }
+          f.cracks.push({ pts: pts, w: 0.011 + grndG() * 0.013, a: 0.72 + grndG() * 0.26 });
+          if (grndG() < 0.55){                                                     // a short branch
+            const b = [], j = 2 + (grndG() * (n - 4) | 0); let bx = pts[j][0], bz = pts[j][1];
+            for (let k = 0; k < 5; k++){ b.push([bx, bz]); bx += (grndG() - 0.5) * 0.7; bz += 0.12 + grndG() * 0.34; }
+            f.cracks.push({ pts: b, w: 0.008 + grndG() * 0.010, a: 0.6 + grndG() * 0.25 });
+          }
+        }
+        for (let i = 0; i < 10; i++) f.oils.push({ x: (grndG() * 2 - 1) * 5.2, z: grndG() * 14, r: 0.22 + grndG() * 0.62, a: 0.26 + grndG() * 0.34 });
+        for (let i = 0; i < 4; i++) f.dash.push({ z: i * 3.5 + 0.5, len: 2.0, w: 0.14 });   // worn centre lane line
+        for (const sgn of [-1, 1]) f.edge.push({ x: sgn * 6.02, w: 0.12 });
+        for (let i = 0; i < 14; i++) f.gutterJoints.push(i * 1.0);
+        return f;
+      })();
+      const strokeWrap = (g, S, pts, lw, style, alpha) => {
+        g.strokeStyle = style; g.lineWidth = Math.max(1, lw); g.globalAlpha = alpha; g.lineCap = 'round'; g.lineJoin = 'round';
+        for (const off of [-S, 0, S]){
+          g.beginPath();
+          for (let i = 0; i < pts.length; i++){ const x = mX(S, pts[i][0]), y = mZ(S, pts[i][1]) + off; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+      };
+      // erode a painted rectangle: chips, pinholes and edge wear (clipped, so it only eats the paint)
+      const wearRect = (g, S, x, y, pw, ph, n, rmin, rmax) => {
+        g.save(); g.beginPath(); g.rect(x, y, pw, ph); g.clip();
+        g.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < n; i++){
+          const hx = x + grndG() * pw, hy = y + grndG() * ph, r = rmin + grndG() * (rmax - rmin);
+          g.globalAlpha = 0.30 + grndG() * 0.70;
+          g.beginPath(); g.ellipse(hx, hy, r, r * (0.5 + grndG() * 0.9), grndG() * 3.14, 0, 6.3); g.fill();
+        }
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.restore();
+      };
+      const paintMacro = (g, S) => {
+        // ---- gutter: concrete channel between the kerb (x = +-7) and the asphalt edge (x = +-6.40) ----
+        for (const sgn of [-1, 1]){
+          const xa = Math.min(mX(S, sgn * 6.40), mX(S, sgn * 7.0)), wd = Math.abs(mX(S, sgn * 6.40) - mX(S, sgn * 7.0));
+          g.fillStyle = 'rgba(84,84,88,0.95)'; g.fillRect(xa, 0, wd, S);
+          for (let i = 0; i < 2600; i++){                                          // grit in the channel
+            const px = xa + grndG() * wd, py = grndG() * S, s = 1 + grndG() * 2.6, v = 60 + grndG() * 70 | 0;
+            g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 3) + ',' + (0.25 + grndG() * 0.4).toFixed(2) + ')';
+            g.fillRect(px, py, s, s);
+          }
+          const dg = g.createLinearGradient(xa + (sgn < 0 ? wd : 0), 0, xa + (sgn < 0 ? 0 : wd), 0);   // damp/dirt band
+          dg.addColorStop(0, 'rgba(22,22,26,0.55)'); dg.addColorStop(0.45, 'rgba(22,22,26,0.16)'); dg.addColorStop(1, 'rgba(22,22,26,0.0)');
+          g.fillStyle = dg; g.fillRect(xa, 0, wd, S);
+          g.fillStyle = 'rgba(18,18,20,0.85)';                                      // joint line where gutter meets asphalt
+          g.fillRect(mX(S, sgn * 6.40) - (sgn > 0 ? 0 : 2), 0, 2.5, S);
+          for (const z of mFeat.gutterJoints){                                      // transverse gutter joints
+            g.fillStyle = 'rgba(20,20,22,0.75)'; g.fillRect(xa, mZ(S, z), wd, Math.max(1, S * 0.006));
+          }
+        }
+        // ---- tar patches (bituminous inlays): dark, slightly proud, ragged edge ----
+        for (const q of mFeat.tar){
+          g.save(); g.translate(mX(S, q.x), mZ(S, q.z)); g.rotate(q.rot);
+          const pw = q.w / MROAD * S, pl = q.l / MROAD * S;
+          g.fillStyle = 'rgba(17,17,19,' + q.a.toFixed(2) + ')';
+          g.beginPath();
+          for (let i = 0; i <= 24; i++){                                            // ragged outline
+            const a = i / 24 * 6.283, rr = 1 + (grndG() - 0.5) * 0.16;
+            const px = Math.cos(a) * pw * 0.5 * rr, py = Math.sin(a) * pl * 0.5 * rr;
+            if (i) g.lineTo(px, py); else g.moveTo(px, py);
+          }
+          g.closePath(); g.fill();
+          g.restore();
+        }
+        // ---- tar snakes: sealant beads, glossy black ----
+        for (const s of mFeat.snakes) strokeWrap(g, S, s.pts, s.w / MROAD * S, 'rgb(13,13,15)', s.a);
+        // ---- cracks ----
+        for (const c of mFeat.cracks) strokeWrap(g, S, c.pts, c.w / MROAD * S, 'rgb(9,9,11)', c.a);
+        // ---- oil / fluid stains: dark, soft-edged, slightly blue ----
+        for (const o of mFeat.oils){
+          const ox = mX(S, o.x), oy = mZ(S, o.z), r = o.r / MROAD * S;
+          for (const off of [-S, 0, S]){
+            const rg = g.createRadialGradient(ox, oy + off, 0, ox, oy + off, r);
+            rg.addColorStop(0, 'rgba(8,9,12,' + o.a.toFixed(2) + ')'); rg.addColorStop(0.55, 'rgba(10,11,14,' + (o.a * 0.6).toFixed(2) + ')'); rg.addColorStop(1, 'rgba(10,11,14,0)');
+            g.fillStyle = rg; g.beginPath(); g.ellipse(ox, oy + off, r, r * 0.72, 0, 0, 6.3); g.fill();
+          }
+        }
+        // ---- worn centre lane line: dashes with chipped edges and tyre scuffing ----
+        for (const d of mFeat.dash){
+          const px = mX(S, 0) - d.w / 2 / MROAD * S, pw = d.w / MROAD * S, py = mZ(S, d.z), ph = d.len / MROAD * S;
+          for (const off of [-S, 0, S]){
+            g.fillStyle = 'rgba(226,219,196,0.86)'; g.fillRect(px, py + off, pw, ph);
+            wearRect(g, S, px, py + off, pw, ph, Math.round(pw * 1.4), 1, pw * 0.30);   // chips
+            g.save(); g.beginPath(); g.rect(px, py + off, pw, ph); g.clip();            // scuff streaks
+            for (let i = 0; i < 5; i++){ g.fillStyle = 'rgba(26,27,30,' + (0.15 + grndG() * 0.3).toFixed(2) + ')'; g.fillRect(px + grndG() * pw, py + off, pw * (0.2 + grndG() * 0.5), ph); }
+            g.restore();
+          }
+        }
+        // ---- worn edge lines ----
+        for (const e of mFeat.edge){
+          const px = mX(S, e.x) - e.w / 2 / MROAD * S, pw = e.w / MROAD * S;
+          for (const off of [-S, 0, S]){
+            g.fillStyle = 'rgba(220,213,190,0.80)'; g.fillRect(px, off, pw, S);
+            wearRect(g, S, px, off, pw, S, Math.round(S * 0.34), 1, pw * 0.5);
+          }
+        }
+      };
+      const roadMacro = c2(MS, MS, (g, w, h) => { gseedG(0xB0A2D5); g.clearRect(0, 0, w, h); paintMacro(g, w); });
+      roadMacro.wrapS = THREE.ClampToEdgeWrapping; roadMacro.wrapT = THREE.RepeatWrapping; aniso(roadMacro);
+      // modulation layer: R = ao, G = roughness multiplier (255 = 1.0), B = crack depth
+      const M2 = 1024;
+      const roadMacroM = c2lin(M2, M2, (g, w, h) => {
+        gseedG(0xB0A2D5);
+        g.fillStyle = 'rgb(255,255,0)'; g.fillRect(0, 0, w, h);
+        for (const sgn of [-1, 1]){ g.fillStyle = 'rgb(226,255,0)'; g.fillRect(Math.min(mX(w, sgn * 6.40), mX(w, sgn * 7)), 0, Math.abs(mX(w, sgn * 6.40) - mX(w, sgn * 7)), h); }
+        g.strokeStyle = 'rgb(168,206,255)'; g.lineCap = 'round'; g.lineJoin = 'round';      // cracks: ao down, glossy, depth 1
+        for (const c of mFeat.cracks){
+          g.lineWidth = Math.max(1.2, c.w / MROAD * w * 1.5);
+          for (const off of [-w, 0, w]){ g.beginPath(); for (let i = 0; i < c.pts.length; i++){ const x = mX(w, c.pts[i][0]), y = mZ(w, c.pts[i][1]) + off; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
+        }
+        g.strokeStyle = 'rgb(226,168,150)';                                                  // tar snakes: glossy, raised
+        for (const s of mFeat.snakes){
+          g.lineWidth = Math.max(1.6, s.w / MROAD * w * 1.6);
+          for (const off of [-w, 0, w]){ g.beginPath(); for (let i = 0; i < s.pts.length; i++){ const x = mX(w, s.pts[i][0]), y = mZ(w, s.pts[i][1]) + off; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
+        }
+        for (const q of mFeat.tar){                                                          // tar patches: ao 0.85, glossy
+          g.save(); g.translate(mX(w, q.x), mZ(w, q.z)); g.rotate(q.rot);
+          const pw = q.w / MROAD * w, pl = q.l / MROAD * w;
+          g.fillStyle = 'rgba(205,116,40,0.92)';
+          g.beginPath(); g.ellipse(0, 0, pw * 0.5, pl * 0.5, 0, 0, 6.3); g.fill(); g.restore();
+        }
+        for (const o of mFeat.oils){                                                         // oil: glossy, ao barely touched
+          const ox = mX(w, o.x), oy = mZ(w, o.z), r = o.r / MROAD * w;
+          for (const off of [-w, 0, w]){
+            const rg = g.createRadialGradient(ox, oy + off, 0, ox, oy + off, r);
+            rg.addColorStop(0, 'rgba(240,120,0,0.85)'); rg.addColorStop(1, 'rgba(240,120,0,0)');
+            g.fillStyle = rg; g.beginPath(); g.ellipse(ox, oy + off, r, r * 0.72, 0, 0, 6.3); g.fill();
+          }
+        }
+        for (const d of mFeat.dash){ g.fillStyle = 'rgba(255,214,0,0.9)'; g.fillRect(mX(w, 0) - d.w / 2 / MROAD * w, mZ(w, d.z), d.w / MROAD * w, d.len / MROAD * w); }
+        for (const e of mFeat.edge){ g.fillStyle = 'rgba(255,220,0,0.9)'; g.fillRect(mX(w, e.x) - e.w / 2 / MROAD * w, 0, e.w / MROAD * w, h); }
+      }, [1, 1]);
+      roadMacroM.wrapS = THREE.ClampToEdgeWrapping; roadMacroM.wrapT = THREE.RepeatWrapping; aniso(roadMacroM);
+      // macro relief: cracks recessed, tar beads proud, gutter lip
+      const roadMacroN = sobelNormal(M2, M2, (g, w, h) => {
+        gseedG(0xB0A2D5);
+        g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+        for (const sgn of [-1, 1]){ g.fillStyle = '#8e8e8e'; g.fillRect(Math.min(mX(w, sgn * 6.40), mX(w, sgn * 7)), 0, Math.abs(mX(w, sgn * 6.40) - mX(w, sgn * 7)), h); }
+        g.strokeStyle = '#3a3a3a'; g.lineCap = 'round'; g.lineJoin = 'round';
+        for (const c of mFeat.cracks){
+          g.lineWidth = Math.max(1.4, c.w / MROAD * w * 1.8);
+          for (const off of [-w, 0, w]){ g.beginPath(); for (let i = 0; i < c.pts.length; i++){ const x = mX(w, c.pts[i][0]), y = mZ(w, c.pts[i][1]) + off; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
+        }
+        g.strokeStyle = '#c8c8c8';
+        for (const s of mFeat.snakes){
+          g.lineWidth = Math.max(2, s.w / MROAD * w * 1.8);
+          for (const off of [-w, 0, w]){ g.beginPath(); for (let i = 0; i < s.pts.length; i++){ const x = mX(w, s.pts[i][0]), y = mZ(w, s.pts[i][1]) + off; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
+        }
+        for (const q of mFeat.tar){ g.save(); g.translate(mX(w, q.x), mZ(w, q.z)); g.rotate(q.rot); g.fillStyle = '#9c9c9c'; g.beginPath(); g.ellipse(0, 0, q.w / MROAD * w * 0.5, q.l / MROAD * w * 0.5, 0, 0, 6.3); g.fill(); g.restore(); }
+      }, 1.15, [1, 1]);
+      roadMacroN.wrapS = THREE.ClampToEdgeWrapping; roadMacroN.wrapT = THREE.RepeatWrapping; aniso(roadMacroN);
+
+      // detail ORM: R = ao (stone tops occlude the binder), G = roughness (~0.90 dry asphalt, varied by stone)
+      const roadORM2 = aniso(c2lin(1024, 1024, (g, w, h) => {
+        gseedG(0x0DDB11);
+        g.fillStyle = 'rgb(250,232,0)'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 26000; i++){                                          // stone tops: brighter, a touch smoother
+          const x = grndG() * w, y = grndG() * h, s = 1.4 + grndG() * 3.0, v = 206 + grndG() * 46 | 0;
+          g.fillStyle = 'rgba(' + (238 + grndG() * 17 | 0) + ',' + v + ',0,0.5)';
+          g.beginPath(); g.ellipse(x, y, s, s * 0.7, grndG() * 3.14, 0, 6.3); g.fill();
+        }
+        for (let i = 0; i < 2600; i++){                                           // voids: darker ao, rougher
+          const x = grndG() * w, y = grndG() * h, s = 1 + grndG() * 2;
+          g.fillStyle = 'rgba(150,255,0,0.7)'; g.beginPath(); g.arc(x, y, s, 0, 6.3); g.fill();
+        }
+        for (let i = 0; i < 40; i++){                                             // binder-rich patches: slightly glossier
+          const x = grndG() * w, y = grndG() * h, r = 70 + grndG() * 190;
+          const rg = g.createRadialGradient(x, y, 0, x, y, r);
+          rg.addColorStop(0, 'rgba(240,190,0,0.45)'); rg.addColorStop(1, 'rgba(240,190,0,0)');
+          g.fillStyle = rg; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+        }
+      }, roadRep));
+      // ------------------------------------------------------------------ 3. road material
+      const roadMat = new THREE.MeshStandardMaterial({map: roadAlb, roughness: 1.0, metalness: 0.0, color: 0x8e939b,
+        normalMap: roadNrm2, normalScale: new THREE.Vector2(1.0, 1.0), roughnessMap: roadORM2, aoMap: roadORM2, aoMapIntensity: 0.9});
       regEnv(roadMat, 0.95);
       probeMats.push(roadMat);          // v38: wet asphalt (puddles reflect the street, not the sky gradient)
-      // v37: puddle mask — one 256^2 fbm canvas shared by the asphalt darkening (below) and the road Reflector.
-      //   R = puddle coverage 0..1 (0 = dry asphalt, 1 = standing water), G = independent ripple noise.
+      // v40: puddle mask — R = standing water (unchanged from v37 so the spray/ripple code keeps its
+      // thresholds), G = fine ripple noise, B = medium-scale wetness variation (drives the wetness gradient).
       const puddleTex = (() => {
         const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
         const g = cv.getContext('2d'), im = g.createImageData(S, S);
@@ -5798,6 +6232,7 @@ async function initThree(){
         const rnd = () => (st = (st * 1664525 + 1013904223) >>> 0) / 4294967296;
         const G = 8, grid = []; for (let i = 0; i < G * G; i++) grid.push(rnd());
         const grid2 = []; for (let i = 0; i < G * G; i++) grid2.push(rnd());
+        const grid3 = []; for (let i = 0; i < G * G; i++) grid3.push(rnd());
         const sm = u => u * u * (3 - 2 * u);
         const at = (gr, x, y) => { const gx = x * G, gy = y * G, x0 = Math.floor(gx), y0 = Math.floor(gy), fx2 = sm(gx - x0), fy = sm(gy - y0);
           const v = (ix, iy) => gr[(((iy % G) + G) % G) * G + (((ix % G) + G) % G)];
@@ -5808,8 +6243,9 @@ async function initThree(){
           const u = x / S, w = y / S;
           const n = Math.max(0, Math.min(1, (fbm(grid, u, w) - 0.5) * 2.4 + 0.5));   // contrast boost -> distinct patches
           const r = Math.max(0, Math.min(1, fbm(grid2, u, w) * 1.2));
+          const b = Math.max(0, Math.min(1, (fbm(grid3, u, w) - 0.5) * 1.6 + 0.5));
           const q = (y * S + x) * 4;
-          im.data[q] = Math.round(n * 255); im.data[q + 1] = Math.round(r * 255); im.data[q + 2] = 0; im.data[q + 3] = 255;
+          im.data[q] = Math.round(n * 255); im.data[q + 1] = Math.round(r * 255); im.data[q + 2] = Math.round(b * 255); im.data[q + 3] = 255;
         }
         g.putImageData(im, 0, 0);
         const t = new THREE.CanvasTexture(cv);
@@ -5822,9 +6258,14 @@ async function initThree(){
       // v38: shock-ripple uniforms — shared objects, written every frame by renderThree()
       const roadShock = {origin: {value: new THREE.Vector2(0, 0)}, phase: {value: 0}, on: {value: 0}};
       const PUDDLE_UV = 'vec2( 3.5, 20.0 )';                 // ~4.0 m x ~7.5 m tiles, elongated along the 14 x 150 m road
-      // puddle darkening: wet asphalt goes darker + glossier only where the mask says water stands
+      // v40: wet asphalt shading — macro overlay (gutter / lane paint / tar / cracks / oil), a wetness
+      // gradient (dry at the kerb, wet in the middle), a SHARP-rimmed puddle mask, wet-film gloss and the
+      // macro relief (cracks recessed, tar beads proud).
       roadMat.onBeforeCompile = (sh) => {
         sh.uniforms.tPuddle = {value: puddleTex};
+        sh.uniforms.tRoadMacro = {value: roadMacro};
+        sh.uniforms.tRoadMacroM = {value: roadMacroM};
+        sh.uniforms.tRoadMacroN = {value: roadMacroN};
         sh.uniforms.uWet = roadWet;
         sh.uniforms.uShockO = roadShock.origin; sh.uniforms.uShock = roadShock.phase; sh.uniforms.uShockOn = roadShock.on;
         sh.vertexShader = sh.vertexShader
@@ -5832,11 +6273,48 @@ async function initThree(){
           .replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvPuddleUv = uv;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvRoadWPosS = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
         sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec2 vPuddleUv;\nvarying vec3 vRoadWPosS;\nuniform sampler2D tPuddle;\nuniform float uWet;\nuniform vec2 uShockO;\nuniform float uShock;\nuniform float uShockOn;')
-          .replace('#include <map_fragment>', '#include <map_fragment>\n\tfloat pudM = smoothstep( 0.62, 0.92, texture2D( tPuddle, vPuddleUv * ' + PUDDLE_UV + ' ).r ) * clamp( uWet, 0.0, 1.0 );\n\tdiffuseColor.rgb *= mix( 1.0, 0.45, pudM );\n\tfloat skD = length( vRoadWPosS.xz - uShockO );\n\tfloat skW = skD - ( 3.0 + 11.0 * uShock );\n\tfloat skB = exp( - skW * skW * 0.55 ) * uShockOn * ( 1.0 - 0.75 * uShock );\n\tfloat skRip = sin( skW * 5.5 ) * skB;\n\tdiffuseColor.rgb *= 1.0 + 0.55 * skRip * ( 0.25 + 0.75 * pudM );')
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, 0.05, pudM );\n\troughnessFactor = mix( roughnessFactor, 0.035, clamp( skB * 0.85, 0.0, 1.0 ) );');
+          .replace('#include <common>', '#include <common>\nvarying vec2 vPuddleUv;\nvarying vec3 vRoadWPosS;\nuniform sampler2D tPuddle;\nuniform sampler2D tRoadMacro;\nuniform sampler2D tRoadMacroM;\nuniform sampler2D tRoadMacroN;\nuniform float uWet;\nuniform vec2 uShockO;\nuniform float uShock;\nuniform float uShockOn;')
+          .replace('#include <map_fragment>', '#include <map_fragment>\n' + [
+            '\tvec2 muv = vec2( ( vRoadWPosS.x + 7.0 ) / 14.0, ( vRoadWPosS.z + 75.0 ) / 14.0 );',
+            '\tvec4 mac = texture2D( tRoadMacro, muv );',
+            '\tvec4 macM = texture2D( tRoadMacroM, muv );',
+            '\tvec3 macN = texture2D( tRoadMacroN, muv ).xyz * 2.0 - 1.0;',
+            '\tdiffuseColor.rgb = mix( diffuseColor.rgb, mac.rgb, mac.a );',
+            '\tdiffuseColor.rgb *= macM.r;',
+            '\tvec2 puvS = vPuddleUv * vec2( 3.5, 20.0 );',
+            '\tfloat pudRaw = texture2D( tPuddle, puvS ).r;',
+            '\tfloat nWet = texture2D( tPuddle, puvS * 0.83 + vec2( 0.31, 0.17 ) ).b;',
+            '\tfloat wetG = 1.0 - smoothstep( 1.6, 6.4, abs( vRoadWPosS.x ) + ( nWet - 0.5 ) * 2.4 );',
+            '\tfloat uW = clamp( uWet, 0.0, 1.0 );',
+            '\tfloat pudSrc = pudRaw * ( 0.58 + 0.42 * wetG );',
+            '\tfloat pudM = smoothstep( 0.76, 0.81, pudSrc ) * uW * smoothstep( 0.0, 0.4, wetG );',
+            '\tfloat halo = smoothstep( 0.60, 0.76, pudSrc ) * ( 1.0 - pudM ) * uW;',
+            '\tfloat rim = smoothstep( 0.750, 0.795, pudSrc ) * ( 1.0 - smoothstep( 0.795, 0.870, pudSrc ) ) * uW * smoothstep( 0.0, 0.4, wetG );',
+            '\tfloat pudD = smoothstep( 0.84, 0.96, pudSrc ) * uW;',
+            '\tfloat film = uW * wetG * ( 1.0 - pudM );',
+            '\tdiffuseColor.rgb *= mix( 1.0, 0.22, pudM );',
+            '\tdiffuseColor.rgb *= mix( 1.0, 0.52, pudD );',
+            '\tdiffuseColor.rgb *= mix( 1.0, 0.60, rim );',
+            '\tdiffuseColor.rgb *= mix( 1.0, 0.66, halo );',
+            '\tdiffuseColor.rgb *= mix( 1.0, 0.66, film );',
+            '\tfloat skD = length( vRoadWPosS.xz - uShockO );',
+            '\tfloat skW = skD - ( 3.0 + 11.0 * uShock );',
+            '\tfloat skB = exp( - skW * skW * 0.55 ) * uShockOn * ( 1.0 - 0.75 * uShock );',
+            '\tfloat skRip = sin( skW * 5.5 ) * skB;',
+            '\tdiffuseColor.rgb *= 1.0 + 0.55 * skRip * ( 0.25 + 0.75 * pudM );'
+          ].join('\n'))
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + [
+            '\troughnessFactor *= macM.g;',
+            '\troughnessFactor = mix( roughnessFactor, mix( 0.70, 0.54, wetG ), film * 0.9 );',
+            '\troughnessFactor = mix( roughnessFactor, 0.035, pudM );',
+            '\troughnessFactor = mix( roughnessFactor, 0.035, clamp( skB * 0.85, 0.0, 1.0 ) );'
+          ].join('\n'))
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + [
+            '\tnormal = normalize( normal + ( viewMatrix * vec4( macN.x * 0.55, 0.0, -macN.y * 0.55, 0.0 ) ).xyz );',
+            '\tnormal = normalize( mix( normal, ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, clamp( pudM * 0.97 + film * 0.93, 0.0, 1.0 ) ) );'
+          ].join('\n'));
       };
-      roadMat.customProgramCacheKey = () => 'roadPuddle38';
+      roadMat.customProgramCacheKey = () => 'roadPuddle40';
       // ---- V37 vertex displacement detail -------------------------------------------------
       // deterministic value noise in world metres — shared by the ground and the prop passes
       const dHash = (i, j) => { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + 20270102) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -5875,26 +6353,33 @@ async function initThree(){
       }
       const road = new THREE.Mesh(roadGeo, roadMat);
       road.rotation.x = -Math.PI / 2; road.position.set(0, 0.01, 0); road.receiveShadow = true; city.add(road);
-      // v37: wet-road planar reflection — a SECOND Reflector over the road, city-only (child of `city`,
-      // gated on cityOn in renderThree). The night arena's dais mirror (T.refl / T.reflFres) is untouched.
-      // 256^2 RT (low res = free blur) + 5-tap box blur + puddle-modulated ripple + alpha-blend over the asphalt.
       let roadRefl = null;
       if (Reflector){
         try {
-          const rs = Reflector.ReflectorShader, RRT = 256;
-          roadRefl = new Reflector(new THREE.PlaneGeometry(14, 150), {
+          const rs = Reflector.ReflectorShader, RRT = 512;      // v40: 512^2 mirror (was 256^2) -> a sharp wet reflection
+          // v40: the mirror FOLLOWS the road surface. A flat plane at y = 0.018 cut straight through the
+          // 3 cm crown and the 4 cm gutter sag, so the reflection only survived where the asphalt dipped
+          // below it — that was the "soft white blob" look. Same displacement as roadGeo, lifted 20 mm.
+          const rrGeo = new THREE.PlaneGeometry(14, 150, 28, 300);
+          {
+            const p = rrGeo.attributes.position;
+            for (let i = 0; i < p.count; i++) p.setZ(i, roadH(p.getX(i), -p.getY(i)) + 0.020);
+            p.needsUpdate = true;
+          }
+          roadRefl = new Reflector(rrGeo, {
             textureWidth: RRT, textureHeight: RRT, color: 0xffffff, clipBias: 0.003,
             shader: {
               name: 'WetRoadReflectorShader',
               uniforms: Object.assign({}, rs.uniforms, {
-                uStrength:    {value: 0},                             // = t3dWet * 0.6, written every frame
+                uStrength:    {value: 0},                             // = t3dWet * 1.6, written every frame
                 tPuddle:      {value: puddleTex},
                 uShockO:      roadShock.origin,                       // v38: shock ripple — origin xz / phase / enable
                 uShock:       roadShock.phase,
                 uShockOn:     roadShock.on,
+                uTime:        {value: 0},                             // v40: seconds — drives the wind ripples
                 resolution:   {value: new THREE.Vector2(RRT, RRT)},
-                ripple:       {value: 2.5},                           // wet unevenness, in reflection texels
-                blur:         {value: 2.2},                           // roughness blur, in reflection texels (5-tap)
+                ripple:       {value: 1.1},                           // wet unevenness, in reflection texels
+                blur:         {value: 1.7},                           // roughness blur, in reflection texels
                 puddleScale:  {value: new THREE.Vector2(3.5, 20.0)}
               }),
               vertexShader: rs.vertexShader
@@ -5902,41 +6387,97 @@ async function initThree(){
                 .replace('vUv = textureMatrix * vec4( position, 1.0 );', 'vUv = textureMatrix * vec4( position, 1.0 );\n\t\t\tvPuddleUv = uv;\n\t\t\tvec4 rwp = modelMatrix * vec4( position, 1.0 );\n\t\t\tvRoadWPos = rwp.xyz;\n\t\t\tgl_Position = projectionMatrix * viewMatrix * rwp;')
                 .replace('gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );', ''),
               fragmentShader: rs.fragmentShader
-                .replace('uniform vec3 color;', 'uniform vec3 color;\n\t\tuniform float uStrength;\n\t\tuniform sampler2D tPuddle;\n\t\tuniform vec2 resolution;\n\t\tuniform float ripple;\n\t\tuniform float blur;\n\t\tuniform vec2 puddleScale;\n\t\tuniform vec2 uShockO;\n\t\tuniform float uShock;\n\t\tuniform float uShockOn;\n\t\tvarying vec2 vPuddleUv;\n\t\tvarying vec3 vRoadWPos;')
+                .replace('uniform vec3 color;', 'uniform vec3 color;\n\t\tuniform float uStrength;\n\t\tuniform sampler2D tPuddle;\n\t\tuniform vec2 resolution;\n\t\tuniform float ripple;\n\t\tuniform float blur;\n\t\tuniform vec2 puddleScale;\n\t\tuniform vec2 uShockO;\n\t\tuniform float uShock;\n\t\tuniform float uShockOn;\n\t\tuniform float uTime;\n\t\tvarying vec2 vPuddleUv;\n\t\tvarying vec3 vRoadWPos;')
                 .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
                   'vec2 texel = 1.0 / resolution;\n'
                 + 'vec2 puv = vPuddleUv * puddleScale;\n'
-                + 'float pud = texture2D( tPuddle, puv ).r;\n'
-                + 'float mask = smoothstep( 0.62, 0.92, pud );\n'
+                + 'float pudRaw = texture2D( tPuddle, puv ).r;\n'
+                + 'float nWet = texture2D( tPuddle, puv * 0.83 + vec2( 0.31, 0.17 ) ).b;\n'
+                + 'float wetG = 1.0 - smoothstep( 1.6, 6.4, abs( vRoadWPos.x ) + ( nWet - 0.5 ) * 2.4 );\n'
+                + 'float mask = smoothstep( 0.76, 0.81, pudRaw * ( 0.58 + 0.42 * wetG ) ) * smoothstep( 0.0, 0.4, wetG );\n'
+                + 'float rim = smoothstep( 0.750, 0.795, pudRaw * ( 0.58 + 0.42 * wetG ) ) * ( 1.0 - smoothstep( 0.795, 0.870, pudRaw * ( 0.58 + 0.42 * wetG ) ) ) * smoothstep( 0.0, 0.4, wetG );\n'
+                + 'float film = ( 1.0 - mask ) * wetG;\n'
                 + 'float skD = length( vRoadWPos.xz - uShockO );\n'
                 + 'float skW = skD - ( 3.0 + 11.0 * uShock );\n'
                 + 'float skB = exp( - skW * skW * 0.5 ) * uShockOn * ( 1.0 - 0.7 * uShock );\n'
                 + 'vec2 skDir = ( skD > 0.001 ) ? ( vRoadWPos.xz - uShockO ) / skD : vec2( 0.0 );\n'
                 + 'float skRip = sin( skW * 6.0 ) * skB;\n'
-                + 'float nz = texture2D( tPuddle, puv * 2.7 + vec2( 0.37, 0.11 ) ).g - 0.5;\n'
+                + 'vec2 ruv = puv * 3.1 + vec2( uTime * 0.021, uTime * 0.012 );\n'
+                + 'float r0 = texture2D( tPuddle, ruv ).g;\n'
+                + 'float rgx = texture2D( tPuddle, ruv + vec2( 0.007, 0.0 ) ).g - r0;\n'
+                + 'float rgy = texture2D( tPuddle, ruv + vec2( 0.0, 0.007 ) ).g - r0;\n'
+                + 'vec2 rip = vec2( rgx, rgy ) * 15.0;\n'
+                + 'float ph = dot( vRoadWPos.xz, vec2( 0.85, 0.3 ) ) * 2.6 + uTime * 1.7;\n'
+                + 'rip += vec2( 0.85, 0.3 ) * ( sin( ph ) + 0.5 * sin( ph * 1.73 + 1.1 ) ) * 0.22 * mask;\n'
                 + 'vec2 uv = vUv.xy / vUv.w;\n'
-                + 'uv += vec2( nz, nz * 0.7 ) * ripple * texel * mix( 1.0, 0.35, mask );\n'
+                + 'uv += rip * ripple * texel * mix( 0.16, 0.32, mask );\n'
                 + 'uv += skDir * skRip * 12.0 * texel;\n'
-                + 'float b = blur * mix( 1.0, 0.28, mask );\n'
-                + 'vec3 refl = texture2D( tDiffuse, uv ).rgb\n'
-                + '          + texture2D( tDiffuse, uv + vec2( texel.x * b, 0.0 ) ).rgb\n'
-                + '          + texture2D( tDiffuse, uv - vec2( texel.x * b, 0.0 ) ).rgb\n'
-                + '          + texture2D( tDiffuse, uv + vec2( 0.0, texel.y * b ) ).rgb\n'
-                + '          + texture2D( tDiffuse, uv - vec2( 0.0, texel.y * b ) ).rgb;\n'
-                + 'refl *= 0.2;\n'
-                + 'float fr = pow( 1.0 - clamp( dot( normalize( cameraPosition - vRoadWPos ), vec3( 0.0, 1.0, 0.0 ) ), 0.0, 1.0 ), 3.0 );\n'
-                + 'gl_FragColor = vec4( refl * color * 0.85, clamp( uStrength * mask * ( 0.42 + 0.58 * fr ) + skB * mask * 0.30, 0.0, 1.0 ) );')
+                + 'float b = blur * mix( 1.0, 0.10, mask );\n'
+                + 'vec3 refl = texture2D( tDiffuse, uv ).rgb * 0.34\n'
+                + '          + texture2D( tDiffuse, uv + vec2( 0.0, texel.y * b * 1.7 ) ).rgb * 0.22\n'
+                + '          + texture2D( tDiffuse, uv - vec2( 0.0, texel.y * b * 1.7 ) ).rgb * 0.22\n'
+                + '          + texture2D( tDiffuse, uv + vec2( texel.x * b * 0.8, 0.0 ) ).rgb * 0.11\n'
+                + '          + texture2D( tDiffuse, uv - vec2( texel.x * b * 0.8, 0.0 ) ).rgb * 0.11;\n'
+                + 'float cosT = clamp( dot( normalize( cameraPosition - vRoadWPos ), vec3( 0.0, 1.0, 0.0 ) ), 0.0, 1.0 );\n'
+                + 'float F = 0.04 + 0.96 * pow( 1.0 - cosT, 3.5 );\n'
+                + 'float aPud = uStrength * mask * ( 0.10 + 0.90 * F );\n'
+                + 'float aFilm = uStrength * film * ( 0.010 + 0.40 * F ) * 0.45;\n'
+                + 'float alpha = clamp( aPud + aFilm + rim * 0.34 * uStrength + skB * mask * 0.25, 0.0, 1.0 );\n'
+                + 'gl_FragColor = vec4( refl * color * ( 0.88 + 0.12 * F ), alpha );')
             }
           });
-          roadRefl.rotation.x = -Math.PI / 2; roadRefl.position.set(0, 0.018, 0);
+          roadRefl.rotation.x = -Math.PI / 2; roadRefl.position.set(0, 0.01, 0);
           roadRefl.material.transparent = true; roadRefl.material.depthWrite = false;
           roadRefl.renderOrder = 1; roadRefl.receiveShadow = false;
           roadRefl.visible = false;                                  // shown by renderThree only when cityOn
           city.add(roadRefl);
         } catch (e) { roadRefl = null; console.warn('Road reflector unavailable', e); }
       }
-      const cwTex = c2(256, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e8e2c8'; for (let i = 0; i < 8; i++) g.fillRect(8 + i * 30, 4, 18, h - 8); });
-      cwTex.wrapS = cwTex.wrapT = THREE.ClampToEdgeWrapping;
+      // v40: worn crosswalk — 8 bars of thermoplastic paint with chips, tyre scuffing, hairline cracks and
+      // aggregate showing through (alpha = paint coverage, blended so the wear reads as fading, not holes).
+      const cwTex = c2(1024, 256, (g, w, h) => {
+        gseedG(0xC0FFEE);
+        g.clearRect(0, 0, w, h);
+        for (let i = 0; i < 8; i++){ g.fillStyle = '#b9b295'; g.fillRect(32 + i * 120, 10, 72, h - 20); }
+        g.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < 14000; i++){                                 // chips + pinholes
+          const x = grndG() * w, y = grndG() * h, r = 0.5 + grndG() * 1.7;
+          g.globalAlpha = 0.12 + grndG() * 0.5;
+          g.beginPath(); g.ellipse(x, y, r, r * (0.5 + grndG() * 0.9), grndG() * 3.14, 0, 6.3); g.fill();
+        }
+        for (let i = 0; i < 34; i++){                                    // big worn-through patches (paint gone to aggregate)
+          const x = grndG() * w, y = grndG() * h, r = 12 + grndG() * 34;
+          g.globalAlpha = 0.45 + grndG() * 0.4;
+          g.beginPath(); g.ellipse(x, y, r, r * (0.35 + grndG() * 0.5), grndG() * 3.14, 0, 6.3); g.fill();
+        }
+        for (const tx of [0.16, 0.33, 0.67, 0.84]){                      // tyre tracks run along v
+          const gr = g.createLinearGradient((tx - 0.07) * w, 0, (tx + 0.07) * w, 0);
+          gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.globalAlpha = 0.6; g.fillStyle = gr; g.fillRect((tx - 0.07) * w, 0, 0.14 * w, h);
+        }
+        for (let i = 0; i < 4; i++){                                     // worn ends of the bars (soft, along the bar edge)
+          const x = 32 + i * 240;
+          for (const ex of [x - 6, x + 68]){
+            const eg = g.createLinearGradient(ex, 0, ex + 10, 0);
+            eg.addColorStop(0, 'rgba(0,0,0,0.55)'); eg.addColorStop(1, 'rgba(0,0,0,0)');
+            g.globalAlpha = 0.8; g.fillStyle = eg; g.fillRect(ex, 0, 10, h);
+            g.save(); g.translate(ex + 10, 0); g.scale(-1, 1); g.fillStyle = eg; g.fillRect(0, 0, 10, h); g.restore();
+          }
+        }
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        g.strokeStyle = 'rgba(26,26,28,0.8)'; g.lineWidth = 1.4; g.lineCap = 'round';
+        for (let i = 0; i < 10; i++){                                    // hairline cracks through the paint
+          let x = grndG() * w, y = grndG() * h; g.beginPath(); g.moveTo(x, y);
+          for (let k = 0; k < 6; k++){ x += (grndG() - 0.5) * 40; y += 8 + grndG() * 26; g.lineTo(x, y); }
+          g.stroke();
+        }
+        for (let i = 0; i < 900; i++){                                   // dirt / aggregate specks sitting on the paint
+          const x = grndG() * w, y = grndG() * h, v = 40 + grndG() * 40 | 0;
+          g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 3) + ',' + (0.1 + grndG() * 0.25).toFixed(2) + ')';
+          g.fillRect(x, y, 1 + grndG() * 2.5, 1 + grndG() * 2.5);
+        }
+      });
+      cwTex.wrapS = cwTex.wrapT = THREE.ClampToEdgeWrapping; aniso(cwTex);
       // V37: subdivided so the crosswalk rides the crown instead of floating over it
       const cwGeo = new THREE.PlaneGeometry(13, 3.2, 26, 6);
       {
@@ -5945,37 +6486,81 @@ async function initThree(){
         p.needsUpdate = true;
         cwGeo.computeVertexNormals();
       }
-      const cw = new THREE.Mesh(cwGeo, new THREE.MeshStandardMaterial({map: cwTex, roughness: 0.8, color: 0x5e5a50}));
-      cw.rotation.x = -Math.PI / 2; cw.position.set(0, 0.02, 0); city.add(cw);
+      const cw = new THREE.Mesh(cwGeo, new THREE.MeshStandardMaterial({map: cwTex, roughness: 0.62, color: 0xffffff,
+        transparent: true, depthWrite: false, alphaTest: 0.02}));
+      cw.rotation.x = -Math.PI / 2; cw.position.set(0, 0.02, 0); cw.renderOrder = 0; city.add(cw);
       cw.receiveShadow = true;   // v37: the crosswalk is the main sunlit ground the heroes stand on
-      // sidewalks
-      const walkTex = c2(256, 256, (g, w, h) => {
-        g.fillStyle = '#9aa0a8'; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 3500; i++){ const v = 130 + crnd() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v},0.25)`; g.fillRect(crnd() * w, crnd() * h, 2, 2); }
-        g.strokeStyle = 'rgba(60,64,70,0.5)'; g.lineWidth = 2;
-        for (let i = 0; i <= 4; i++){ g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 4); g.lineTo(w, i * h / 4); g.stroke(); }
-      }, [3, 30]);
-      // v37: sidewalk slabs - joints cut into the height field -> normal map, ORM for roughness breakup
-      const walkNrm = sobelNormal(256, 256, (g, w, h) => {
+      // v40: sidewalk concrete slabs — ONE 2.3 x 2.5 m slab per tile, so the joints in the map land exactly
+      // on the 2.5 m geometry rows (the v37 map's 4x4 grid did not match them). Stains, gum, a hairline
+      // crack, a chipped corner and damp patches that also drive the roughness.
+      const walkRep = [2, 60];
+      const walkAlb = c2(512, 512, (g, w, h) => {
+        gseedG(0x51AB01);
+        g.fillStyle = '#8d9095'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 26; i++){                                    // broad tonal clouds
+          const x = grndG() * w, y = grndG() * h, r = 50 + grndG() * 170, v = 128 + grndG() * 36 | 0;
+          const rg = g.createRadialGradient(x, y, 0, x, y, r);
+          rg.addColorStop(0, 'rgba(' + v + ',' + (v + 1) + ',' + (v + 3) + ',0.35)'); rg.addColorStop(1, 'rgba(' + v + ',' + (v + 1) + ',' + (v + 3) + ',0)');
+          g.fillStyle = rg; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+        }
+        for (let i = 0; i < 14000; i++){                                 // aggregate + grit
+          const x = grndG() * w, y = grndG() * h, s = 1 + grndG() * 2.4, v = 110 + grndG() * 70 | 0;
+          g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 4) + ',' + (0.2 + grndG() * 0.4).toFixed(2) + ')';
+          g.fillRect(x, y, s, s);
+        }
+        for (let i = 0; i < 7; i++){                                     // damp / drip stains
+          const x = grndG() * w, y = grndG() * h, r = 26 + grndG() * 78;
+          const rg = g.createRadialGradient(x, y, 2, x, y, r);
+          rg.addColorStop(0, 'rgba(52,54,58,' + (0.22 + grndG() * 0.22).toFixed(2) + ')'); rg.addColorStop(1, 'rgba(52,54,58,0)');
+          g.fillStyle = rg; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + grndG() * 0.5), grndG() * 3, 0, 6.3); g.fill();
+        }
+        for (let i = 0; i < 130; i++){                                   // gum / tar spots
+          const x = grndG() * w, y = grndG() * h, r = 1.4 + grndG() * 3.2;
+          g.fillStyle = 'rgba(30,31,34,' + (0.35 + grndG() * 0.4).toFixed(2) + ')';
+          g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill();
+        }
+        g.strokeStyle = 'rgba(38,40,44,0.55)'; g.lineWidth = 1.1;        // hairline crack
+        { let x = w * 0.18, y = 0; g.beginPath(); g.moveTo(x, y); while (y < h){ x += (grndG() - 0.5) * 34; y += 24 + grndG() * 40; g.lineTo(x, y); } g.stroke(); }
+        for (let i = 0; i < 3; i++){                                     // chipped corners
+          const cx = grndG() < 0.5 ? 0 : w, cy = grndG() < 0.5 ? 0 : h, r = 10 + grndG() * 26;
+          const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+          rg.addColorStop(0, 'rgba(52,54,58,0.85)'); rg.addColorStop(1, 'rgba(52,54,58,0)');
+          g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, r, 0, 6.3); g.fill();
+        }
+        g.fillStyle = 'rgba(38,39,42,0.85)';                             // joint groove on the tile border (wraps)
+        g.fillRect(0, 0, 4, h); g.fillRect(w - 4, 0, 4, h); g.fillRect(0, 0, w, 4); g.fillRect(0, h - 4, w, 4);
+        g.fillStyle = 'rgba(196,198,202,0.35)';                          // joint edge bevel highlight
+        g.fillRect(4, 0, 2, h); g.fillRect(w - 6, 0, 2, h); g.fillRect(0, 4, w, 2); g.fillRect(0, h - 6, w, 2);
+      }, walkRep); aniso(walkAlb);
+      const walkNrm = aniso(sobelNormal(512, 512, (g, w, h) => {
+        gseedG(0x51AB02);
         g.fillStyle = '#c0c0c0'; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 4200; i++){ const v = 150 + nrnd() * 90 | 0; g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(nrnd() * w, nrnd() * h, 3, 3); }
-        g.strokeStyle = '#4a4a4a'; g.lineWidth = 3;
-        for (let i = 0; i <= 4; i++){ g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 4); g.lineTo(w, i * h / 4); g.stroke(); }
-        g.strokeStyle = '#9a9a9a'; g.lineWidth = 1;                       // slab edge bevel
-        for (let i = 0; i <= 4; i++){ g.beginPath(); g.moveTo(i * w / 4 + 3, 0); g.lineTo(i * w / 4 + 3, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 4 + 3); g.lineTo(w, i * h / 4 + 3); g.stroke(); }
-      }, 1.5, [3, 30]);
-      const walkORM = c2lin(256, 256, (g, w, h) => {
-        g.fillStyle = 'rgb(240,214,0)'; g.fillRect(0, 0, w, h);           // concrete: ao .94, roughness .84
-        for (let i = 0; i < 500; i++){ const v = 190 + nrnd() * 60 | 0; g.fillStyle = `rgba(240,${v},0,0.5)`; g.fillRect(nrnd() * w, nrnd() * h, 5, 5); }
-        for (let i = 0; i < 4; i++){ const cx = nrnd() * w, cy = nrnd() * h, r = 18 + nrnd() * 40;      // damp stains: smoother
+        for (let i = 0; i < 2600; i++){                                  // low-freq dither: no 8-bit banding
+          const x = grndG() * w, y = grndG() * h, r = 5 + grndG() * 20, v = 176 + grndG() * 40 | 0;
+          g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.45)';
+          g.beginPath(); g.ellipse(x, y, r, r * (0.6 + grndG() * 0.8), grndG() * 3.14, 0, 6.3); g.fill();
+        }
+        for (let i = 0; i < 9000; i++){                                  // pitting / exposed grit
+          const x = grndG() * w, y = grndG() * h, s = 1 + grndG() * 2.2, v = 140 + grndG() * 100 | 0;
+          g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.35)'; g.fillRect(x, y, s, s);
+        }
+        g.fillStyle = '#3c3c3c'; g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h); g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
+        g.fillStyle = '#9a9a9a'; g.fillRect(5, 0, 2, h); g.fillRect(w - 7, 0, 2, h); g.fillRect(0, 5, w, 2); g.fillRect(0, h - 7, w, 2);
+      }, 1.6, walkRep));
+      const walkORM = aniso(c2lin(512, 512, (g, w, h) => {
+        gseedG(0x51AB03);
+        g.fillStyle = 'rgb(242,214,0)'; g.fillRect(0, 0, w, h);          // concrete: ao .95, roughness .84
+        for (let i = 0; i < 1400; i++){ const v = 186 + grndG() * 64 | 0; g.fillStyle = 'rgba(242,' + v + ',0,0.45)'; g.fillRect(grndG() * w, grndG() * h, 4, 4); }
+        for (let i = 0; i < 7; i++){                                     // damp stains: smoother
+          const cx = grndG() * w, cy = grndG() * h, r = 26 + grndG() * 78;
           const rg = g.createRadialGradient(cx, cy, 2, cx, cy, r);
-          rg.addColorStop(0, 'rgba(210,150,0,0.8)'); rg.addColorStop(1, 'rgba(240,214,0,0)');
-          g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, r, 0, 6.3); g.fill(); }
-        g.strokeStyle = 'rgb(120,246,0)'; g.lineWidth = 3;                // joints: darker ao, rougher
-        for (let i = 0; i <= 4; i++){ g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 4); g.lineTo(w, i * h / 4); g.stroke(); }
-      }, [3, 30]);
-      const walkMat = new THREE.MeshStandardMaterial({map: walkTex, roughness: 1.0, color: 0x6e7278,
-        normalMap: walkNrm, normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: walkORM, aoMap: walkORM, aoMapIntensity: 0.9});
+          rg.addColorStop(0, 'rgba(214,146,0,0.8)'); rg.addColorStop(1, 'rgba(242,214,0,0)');
+          g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, r, 0, 6.3); g.fill();
+        }
+        g.fillStyle = 'rgb(96,248,0)'; g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h); g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);   // joints: darker ao, rougher
+      }, walkRep));
+      const walkMat = new THREE.MeshStandardMaterial({map: walkAlb, roughness: 1.0, color: 0xbfc2c6,
+        normalMap: walkNrm, normalScale: new THREE.Vector2(1.2, 1.2), roughnessMap: walkORM, aoMap: walkORM, aoMapIntensity: 0.9});
       regEnv(walkMat, 0.95);
       for (const sgn of [-1, 1]){
         // V37: 60 x 2.5 m slabs — each slab gets its own height offset and its own tilt, so the joints read as light-catching creases
@@ -5998,22 +6583,93 @@ async function initThree(){
         const sw = new THREE.Mesh(swGeo, walkMat);
         sw.position.set(sgn * 9.3, 0.07, 0); sw.receiveShadow = true; city.add(sw);
       }
+      // v40: granite kerb stones — one instanced box per stone, 18 mm joints between them, per-stone tone
+      // and height jitter, top 12 mm proud of the sidewalk. The gutter channel itself is painted into the
+      // road macro layer (x = +-6.40 .. +-7.0), so the kerb base sits in it.
+      {
+        const kerbTex = c2(256, 128, (g, w, h) => {
+          gseedG(0x4B3B77);
+          g.fillStyle = '#8b8e93'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 9000; i++){                              // granite speckle
+            const x = grndG() * w, y = grndG() * h, s = 1 + grndG() * 2.2, v = 74 + grndG() * 110 | 0;
+            g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 4) + ',' + (0.25 + grndG() * 0.5).toFixed(2) + ')';
+            g.fillRect(x, y, s, s);
+          }
+          for (let i = 0; i < 6; i++){                                 // grime bands + damp
+            const y = grndG() * h, hh = 6 + grndG() * 22;
+            g.fillStyle = 'rgba(44,46,50,' + (0.08 + grndG() * 0.16).toFixed(2) + ')'; g.fillRect(0, y, w, hh);
+          }
+        }, [1, 1]); aniso(kerbTex);
+        const kerbNrm = sobelNormal(256, 128, (g, w, h) => {
+          gseedG(0x4B3B78);
+          g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 5000; i++){ const v = 90 + grndG() * 110 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.5)'; g.fillRect(grndG() * w, grndG() * h, 2 + grndG() * 2, 2 + grndG() * 2); }
+        }, 1.4, [1, 1]);
+        const kerbMat = regEnv(new THREE.MeshStandardMaterial({map: kerbTex, normalMap: kerbNrm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.88, metalness: 0.0}), 0.9);
+        const kItems = [], KL = 1.05, KG = 0.018;
+        for (const sgn of [-1, 1]) for (let z = -75 + KL * 0.5; z < 75; z += KL){
+          kItems.push({ p: [sgn * 7.02 + (grndG() - 0.5) * 0.006, 0.075 + (grndG() - 0.5) * 0.007, z + (grndG() - 0.5) * 0.008],
+                        r: [0, (grndG() - 0.5) * 0.012, (grndG() - 0.5) * 0.01],
+                        s: [0.20, 0.155, KL - KG] });
+        }
+        const km = instAdd(UBOX, kerbMat, kItems, false, true);
+        if (km){
+          const kc = new THREE.Color();
+          for (let i = 0; i < kItems.length; i++){ const v = 0.78 + grndG() * 0.34; km.setColorAt(i, kc.setRGB(v, v, v * 0.985)); }
+          km.instanceColor.needsUpdate = true;
+        }
+      }
       // facade textures: brick / concrete / glass
-      const FAC = {cols: 5, rows: 12, mw: 14, mh: 12};
-      const facRect = (c, r, w, h) => { const ww = (w - FAC.mw * (FAC.cols + 1)) / FAC.cols, wh = (h - FAC.mh * (FAC.rows + 1)) / FAC.rows; return {x: FAC.mw + c * (ww + FAC.mw), y: FAC.mh + r * (wh + FAC.mh), ww: ww, wh: wh}; };
+      // v40: the facade grid is laid out in METRES (one texture tile = one storey x two bays) instead of a
+      // 5 x 12 pixel grid: a 3.2 m tile with 12 rows put a "window" every 27 cm, which read as a punch card.
+      // facRect() keeps its v37 signature and returns the same {x,y,ww,wh} canvas rect, so facade(), facNrm
+      // and facadeORM keep working unchanged; the optional 5th argument L lets a material use its own layout.
+      const FAC = {cols: 2, rows: 1, tileW: 3.4, tileH: 3.2, winW: 1.10, winH: 1.80, sill: 0.92};
+      const facRect = (c, r, w, h, L) => {
+        const F = L || FAC, bay = F.tileW / F.cols;
+        return {x: (c * bay + (bay - F.winW) * 0.5) * w / F.tileW,
+                y: (r * F.tileH + (F.tileH - F.sill - F.winH)) * h / F.tileH,
+                ww: F.winW * w / F.tileW, wh: F.winH * h / F.tileH};
+      };
+      // v40: one layout per building material — brick, concrete, stone (ashlar), glass curtain wall
+      const FAC_LAY = [
+        FAC,
+        {cols: 2, rows: 1, tileW: 3.4, tileH: 3.2, winW: 1.34, winH: 1.58, sill: 1.06},
+        {cols: 2, rows: 1, tileW: 3.4, tileH: 3.5, winW: 1.02, winH: 1.98, sill: 0.86},
+        {cols: 3, rows: 1, tileW: 3.4, tileH: 3.6, winW: 0.96, winH: 2.52, sill: 0.56}
+      ];
       // v37: facade() also returns an emissive mask of the lit windows, so the bloom pass picks them up
-      const facade = (wall, glass, trim) => {
+      // v40: grime needs its own PRNG so the new strokes never shift the shared crnd()/nrnd() streams
+      let gs = 0x1B873593;
+      const grnd = () => (gs = (gs * 1664525 + 1013904223) >>> 0) / 4294967296;
+      const facade = (wall, glass, trim, L) => {
+        const F = L || FAC;
         const lit = [];
         const map = c2(256, 512, (g, w, h) => {
           g.fillStyle = wall; g.fillRect(0, 0, w, h);
           for (let i = 0; i < 2500; i++){ g.fillStyle = `rgba(0,0,0,${0.03 + crnd() * 0.05})`; g.fillRect(crnd() * w, crnd() * h, 2, 2); }
-          for (let r = 0; r < FAC.rows; r++) for (let c = 0; c < FAC.cols; c++){
-            const q = facRect(c, r, w, h), x = q.x, y = q.y, ww = q.ww, wh = q.wh;
+          for (let i = 0; i < 26; i++){ const bx = grnd() * w, by = grnd() * h, br = 18 + grnd() * 54;   // v40: soot blotches
+            const rg2 = g.createRadialGradient(bx, by, 1, bx, by, br);
+            rg2.addColorStop(0, `rgba(18,16,13,${(0.05 + grnd() * 0.09).toFixed(3)})`); rg2.addColorStop(1, 'rgba(18,16,13,0)');
+            g.fillStyle = rg2; g.beginPath(); g.arc(bx, by, br, 0, 6.2832); g.fill(); }
+          g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, 0, w, 5);              // v40: floor slab edge at the top of the tile
+          g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, 5, w, 2);        //       + a light catch on its lip
+          for (let r = 0; r < F.rows; r++) for (let c = 0; c < F.cols; c++){
+            const q = facRect(c, r, w, h, F), x = q.x, y = q.y, ww = q.ww, wh = q.wh;
             g.fillStyle = trim; g.fillRect(x - 2, y - 2, ww + 4, wh + 4);
             const gg = g.createLinearGradient(0, y, 0, y + wh); gg.addColorStop(0, glass); gg.addColorStop(1, '#20303e');
             g.fillStyle = gg; g.fillRect(x, y, ww, wh);
             if (crnd() < 0.25){ g.fillStyle = 'rgba(250,240,200,0.55)'; g.fillRect(x, y, ww, wh); lit.push([x, y, ww, wh]); }
             g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x, y, ww, wh * 0.3);
+            // v40: dirt running off the sill — soft vertical strokes that die out down the wall
+            const yb = y + wh + 2, len = 10 + grnd() * 32;
+            for (let s = 0; s < 5; s++){
+              const sx = x - 2 + grnd() * (ww + 3), sw = 1.2 + grnd() * 3.4, sl = len * (0.45 + grnd() * 0.55);
+              const sg = g.createLinearGradient(0, yb, 0, yb + sl);
+              sg.addColorStop(0, `rgba(22,19,15,${(0.15 + grnd() * 0.22).toFixed(3)})`); sg.addColorStop(1, 'rgba(22,19,15,0)');
+              g.fillStyle = sg; g.fillRect(sx, yb, sw, sl);
+            }
+            g.fillStyle = 'rgba(18,16,13,0.22)'; g.fillRect(x - 3, y + wh + 2, ww + 6, 2.5);   // wet line right under the sill
           }
         });
         const emis = c2(256, 512, (g, w, h) => {
@@ -6027,44 +6683,80 @@ async function initThree(){
         });
         return {map: map, emis: emis};
       };
-      const facSrc = [facade('#6a4438', '#7fa4c8', '#4a2f26'), facade('#7a8086', '#88a8c8', '#5a6068'), facade('#48525e', '#9cb8d0', '#333c46')];
+      // v40: four building materials — brick, poured concrete, ashlar stone, glass curtain wall
+      const facSrc = [facade('#6a4438', '#7fa4c8', '#4a2f26', FAC_LAY[0]),
+                      facade('#7a8086', '#88a8c8', '#5a6068', FAC_LAY[1]),
+                      facade('#8d8477', '#93b2cf', '#6b6459', FAC_LAY[2]),
+                      facade('#2b3947', '#9cc2de', '#141a20', FAC_LAY[3])];
       // v37: brick-course + window-reveal height field -> normal map (same layout as the colour map via facRect)
-      const facNrm = sobelNormal(256, 512, (g, w, h) => {
-        g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, w, h);                                   // brick face
-        for (let y = 0, row = 0; y < h; y += 7, row++){                                     // running bond: recessed mortar
-          g.fillStyle = '#565656'; g.fillRect(0, y, w, 1.8);
-          for (let x = (row % 2) * 9; x < w; x += 18) g.fillRect(x, y, 1.8, 7);
-        }
-        for (let i = 0; i < 700; i++){ const v = 176 + nrnd() * 74 | 0; g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(nrnd() * w, nrnd() * h, 15, 5); }
-        for (let r = 0; r < FAC.rows; r++) for (let c = 0; c < FAC.cols; c++){
-          const q = facRect(c, r, w, h);
+      // v37/v40: per-material height field -> tangent-space normal map, same facRect layout as the colour map
+      const facNrmOf = (L, draw) => sobelNormal(256, 512, (g, w, h) => {
+        draw(g, w, h);
+        for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++){
+          const q = facRect(c, r, w, h, L);
           g.fillStyle = '#3c3c3c'; g.fillRect(q.x - 2, q.y - 2, q.ww + 4, q.wh + 4);         // reveal ring: cut deepest
           g.fillStyle = '#787878'; g.fillRect(q.x - 2, q.y + q.wh, q.ww + 4, 3);             // sill: proud of the wall
-          g.fillStyle = '#9e9e9e'; g.fillRect(q.x, q.y, q.ww, q.wh);                         // glass pane sits below the brick face
+          g.fillStyle = '#9e9e9e'; g.fillRect(q.x, q.y, q.ww, q.wh);                         // glass pane sits below the wall face
           g.fillStyle = '#7a7a7a'; g.fillRect(q.x + q.ww * 0.5 - 1, q.y, 2, q.wh);           // mullion
         }
       }, 1.15);
+      // v40: brick courses are now a real 75 mm course / 215 mm brick (the old 7 px / 18 px was 4 cm x 11 cm)
+      const facNrm = facNrmOf(FAC_LAY[0], (g, w, h) => {
+        g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, w, h);                                   // brick face
+        for (let y = 0, row = 0; y < h; y += 12, row++){                                    // running bond: recessed mortar
+          g.fillStyle = '#565656'; g.fillRect(0, y, w, 2.4);
+          for (let x = (row % 2) * 17; x < w; x += 34) g.fillRect(x, y, 2.4, 12);
+        }
+        for (let i = 0; i < 700; i++){ const v = 176 + nrnd() * 74 | 0; g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(nrnd() * w, nrnd() * h, 15, 5); }
+      });
+      const facNrmC = facNrmOf(FAC_LAY[1], (g, w, h) => {                                    // poured concrete: form panels + tie holes
+        g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 900; i++){ const v = 170 + nrnd() * 60 | 0; g.fillStyle = `rgba(${v},${v},${v},0.3)`; g.fillRect(nrnd() * w, nrnd() * h, 18, 9); }
+        g.fillStyle = '#8a8a8a'; for (let y = 0; y < h; y += 128) g.fillRect(0, y, w, 3);    // panel joints
+        for (let x = 0; x < w; x += 128) g.fillRect(x, 0, 3, h);
+        g.fillStyle = '#9a9a9a'; for (let y = 32; y < h; y += 64) for (let x = 32; x < w; x += 64) g.fillRect(x - 2, y - 2, 5, 5);
+      });
+      const facNrmS = facNrmOf(FAC_LAY[2], (g, w, h) => {                                    // ashlar stone: 450 mm courses, staggered blocks
+        g.fillStyle = '#cacaca'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 500; i++){ const v = 180 + nrnd() * 60 | 0; g.fillStyle = `rgba(${v},${v},${v},0.28)`; g.fillRect(nrnd() * w, nrnd() * h, 22, 11); }
+        for (let y = 0, row = 0; y < h; y += 66, row++){
+          g.fillStyle = '#6a6a6a'; g.fillRect(0, y, w, 3.5);
+          for (let x = (row % 2) * 74; x < w; x += 148) g.fillRect(x, y, 3.5, 66);
+        }
+      });
+      const facNrmG = facNrmOf(FAC_LAY[3], (g, w, h) => {                                    // curtain wall: flat glass, deep mullion grooves
+        g.fillStyle = '#b6b6b6'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#5a5a5a';
+        for (let x = 0; x < w; x += 85) g.fillRect(x, 0, 9, h);
+        g.fillStyle = '#787878'; g.fillRect(0, 0, w, 46); g.fillRect(0, h - 46, w, 46);      // spandrel panels
+      });
       // ORM per facade variant: R ao, G roughness (brick .90, glass .15), B metalness (glass .3)
-      const facadeORM = (glassRough, glassMetal) => c2lin(256, 512, (g, w, h) => {
+      // ORM per facade variant: R ao, G roughness (wall .90, glass .15), B metalness (glass .3)
+      const facadeORM = (glassRough, glassMetal, L) => c2lin(256, 512, (g, w, h) => {
+        const F = L || FAC;
         g.fillStyle = 'rgb(248,230,0)'; g.fillRect(0, 0, w, h);
-        for (let y = 0; y < h; y += 7){ g.fillStyle = 'rgba(150,255,0,0.55)'; g.fillRect(0, y, w, 1.8); }
-        for (let r = 0; r < FAC.rows; r++) for (let c = 0; c < FAC.cols; c++){
-          const q = facRect(c, r, w, h);
+        for (let y = 0; y < h; y += 12){ g.fillStyle = 'rgba(150,255,0,0.55)'; g.fillRect(0, y, w, 2.4); }   // v40: mortar joints at the brick scale
+        for (let r = 0; r < F.rows; r++) for (let c = 0; c < F.cols; c++){
+          const q = facRect(c, r, w, h, F);
           g.fillStyle = 'rgb(150,150,26)'; g.fillRect(q.x - 2, q.y - 2, q.ww + 4, q.wh + 4);                  // trim: ao .59 rough .59 metal .10
           g.fillStyle = `rgb(238,${Math.round(glassRough * 255)},${Math.round(glassMetal * 255)})`;           // glass
           g.fillRect(q.x, q.y, q.ww, q.wh);
           g.fillStyle = 'rgb(205,140,20)'; g.fillRect(q.x + q.ww * 0.5 - 1, q.y, 2, q.wh);                    // mullion
+          g.fillStyle = 'rgba(190,236,0,0.55)'; g.fillRect(q.x - 3, q.y + q.wh + 2, q.ww + 6, 26);            // v40: grimy band under the sill — rougher, less occluded
         }
       });
-      const facORM = [facadeORM(0.15, 0.30), facadeORM(0.16, 0.30), facadeORM(0.12, 0.34)];
-      const facAt04 = [1.0, 1.05, 1.35];
+      const facORM = [facadeORM(0.15, 0.30, FAC_LAY[0]), facadeORM(0.16, 0.30, FAC_LAY[1]),
+                      facadeORM(0.14, 0.28, FAC_LAY[2]), facadeORM(0.07, 0.42, FAC_LAY[3])];
+      const facAt04 = [1.0, 1.05, 1.10, 1.45];
       const facMats = [
         new THREE.MeshStandardMaterial({map: facSrc[0].map, emissiveMap: facSrc[0].emis, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 1.0, metalness: 1.0, color: 0x9a9a9a,
           normalMap: facNrm, normalScale: new THREE.Vector2(1.05, 1.05), roughnessMap: facORM[0], metalnessMap: facORM[0], aoMap: facORM[0], aoMapIntensity: 0.85}),
         new THREE.MeshStandardMaterial({map: facSrc[1].map, emissiveMap: facSrc[1].emis, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 1.0, metalness: 1.0, color: 0x9a9a9a,
-          normalMap: facNrm, normalScale: new THREE.Vector2(1.05, 1.05), roughnessMap: facORM[1], metalnessMap: facORM[1], aoMap: facORM[1], aoMapIntensity: 0.85}),
+          normalMap: facNrmC, normalScale: new THREE.Vector2(1.05, 1.05), roughnessMap: facORM[1], metalnessMap: facORM[1], aoMap: facORM[1], aoMapIntensity: 0.85}),
         new THREE.MeshStandardMaterial({map: facSrc[2].map, emissiveMap: facSrc[2].emis, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 1.0, metalness: 1.0, color: 0x9a9a9a,
-          normalMap: facNrm, normalScale: new THREE.Vector2(1.05, 1.05), roughnessMap: facORM[2], metalnessMap: facORM[2], aoMap: facORM[2], aoMapIntensity: 0.85})
+          normalMap: facNrmS, normalScale: new THREE.Vector2(1.25, 1.25), roughnessMap: facORM[2], metalnessMap: facORM[2], aoMap: facORM[2], aoMapIntensity: 0.85}),
+        new THREE.MeshStandardMaterial({map: facSrc[3].map, emissiveMap: facSrc[3].emis, emissive: 0xffffff, emissiveIntensity: 1.05, roughness: 1.0, metalness: 1.0, color: 0x9a9a9a,
+          normalMap: facNrmG, normalScale: new THREE.Vector2(0.8, 0.8), roughnessMap: facORM[3], metalnessMap: facORM[3], aoMap: facORM[3], aoMapIntensity: 0.9})
       ];
       const heights = [14, 22, 11, 30, 17, 26];
       const zs = [-54, -32, -11, 11, 33, 55];
@@ -6083,19 +6775,180 @@ async function initThree(){
       const baseDarkGeo = new THREE.PlaneGeometry(1, 1); baseDarkGeo.rotateX(-Math.PI / 2);
       const baseDarkMat = new THREE.MeshBasicMaterial({map: baseDarkTex, color: 0x0b0f18, transparent: true, opacity: 0.6,
         depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
+      // =====================================================================================================
+      // v40: FACADE DETAIL — real depth on every building, merged into four meshes (4 draw calls total)
+      //   * inset window: dark glass recessed 16 cm, reveal, painted frame ring, stone sill + lintel, mullion
+      //   * curtain-wall towers: flush glass with a proud mullion grid + spandrel bands
+      //   * ground floor: bulkhead / piers / recessed shop glass / fascia / sign board / awning
+      //   * roof: parapet ring with a projecting coping (roof ledge); water-tower legs go in the roof instanced mesh
+      // Everything is written into plain arrays and uploaded once — no per-window Object3D.
+      // =====================================================================================================
+      const cityDetail = Math.max(0, Math.min(1, +fx.fxCityDetail));   // v40: fx key, 1 = build the facade detail
+      const mkBuf = () => ({p: [], n: [], u: [], c: []});
+      const DET = {matte: mkBuf(), metal: mkBuf(), glass: mkBuf(), sign: mkBuf()};
+      const UV1 = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      const pushQuad = (B, P4, UV4, nx, ny, nz, col) => {
+        const idx = [0, 1, 2, 0, 2, 3];
+        for (let k = 0; k < 6; k++){ const i = idx[k], p = P4[i], t = UV4[i];
+          B.p.push(p[0], p[1], p[2]); B.n.push(nx, ny, nz); B.u.push(t[0], t[1]); B.c.push(col[0], col[1], col[2]); }
+      };
+      // local-space quad on a wall face. lx = offset OUTWARD from the wall plane, (y, s) = the two in-plane axes.
+      // face F = {ax:'x'|'z', at: the plane coordinate, out: +-1}; s is world z on an x-face, world x on a z-face.
+      const pushL = (B, F, P4, UV4, nx, ny, nz, col) => {
+        const X = F.ax === 'z', out = F.out;
+        let P = [0, 1, 2, 3].map(i => X ? [P4[i][2], P4[i][1], F.at + out * P4[i][0]] : [F.at + out * P4[i][0], P4[i][1], P4[i][2]]);
+        let U = UV4;
+        if (X !== (out < 0)){ P = [P[0], P[3], P[2], P[1]]; U = [UV4[0], UV4[3], UV4[2], UV4[1]]; }   // mirrored face -> flip winding
+        pushQuad(B, P, U, X ? nz : out * nx, ny, X ? out * nx : nz, col);
+      };
+      const boxL = (B, F, x0, x1, y0, y1, s0, s1, col) => {
+        pushL(B, F, [[x1, y0, s0], [x1, y1, s0], [x1, y1, s1], [x1, y0, s1]], UV1, 1, 0, 0, col);
+        pushL(B, F, [[x0, y0, s1], [x0, y1, s1], [x0, y1, s0], [x0, y0, s0]], UV1, -1, 0, 0, col);
+        pushL(B, F, [[x0, y1, s0], [x0, y1, s1], [x1, y1, s1], [x1, y1, s0]], UV1, 0, 1, 0, col);
+        pushL(B, F, [[x0, y0, s1], [x0, y0, s0], [x1, y0, s0], [x1, y0, s1]], UV1, 0, -1, 0, col);
+        pushL(B, F, [[x0, y0, s1], [x1, y0, s1], [x1, y1, s1], [x0, y1, s1]], UV1, 0, 0, 1, col);
+        pushL(B, F, [[x1, y0, s0], [x0, y0, s0], [x0, y1, s0], [x1, y1, s0]], UV1, 0, 0, -1, col);
+      };
+      const boxW = (B, x0, x1, y0, y1, z0, z1, col) => {
+        pushQuad(B, [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], UV1, 1, 0, 0, col);
+        pushQuad(B, [[x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0]], UV1, -1, 0, 0, col);
+        pushQuad(B, [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], UV1, 0, 1, 0, col);
+        pushQuad(B, [[x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1]], UV1, 0, -1, 0, col);
+        pushQuad(B, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], UV1, 0, 0, 1, col);
+        pushQuad(B, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], UV1, 0, 0, -1, col);
+      };
+      const dcol = (r, g, b) => [Math.pow(r / 255, 2.2), Math.pow(g / 255, 2.2), Math.pow(b / 255, 2.2)];   // sRGB pick -> linear vertex colour
+      // shop-sign atlas: 8 fascia boards, one per 64 px row of a 512 x 512 canvas
+      const SHOP_SIGNS = ['CAFE', 'DELI', 'PIZZA', 'BODEGA', 'FLOWERS', 'HARDWARE', 'BOOKS', 'BARBER'];
+      const SHOP_COLS = [['#7d1f1c', '#f8e8c6'], ['#123a5c', '#eaf2ff'], ['#1f4d2b', '#fff3c4'], ['#3b2a54', '#ffd9a0'],
+                         ['#7a5a12', '#fff6dc'], ['#25405a', '#ffe9b0'], ['#4a1f2a', '#f3e2c0'], ['#14403c', '#e8fff6']];
+      const signTex = (() => {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+        const g = cv.getContext('2d');
+        for (let r = 0; r < 8; r++){
+          const y = r * 64;
+          g.fillStyle = SHOP_COLS[r][0]; g.fillRect(0, y, 512, 64);
+          g.fillStyle = SHOP_COLS[r][1]; g.fillRect(0, y, 512, 3); g.fillRect(0, y + 61, 512, 3);
+          g.font = 'bold 42px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillStyle = SHOP_COLS[r][1]; g.fillText(SHOP_SIGNS[r], 256, y + 33);
+        }
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+        t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+      })();
+      const AWN_COLS = [dcol(140, 34, 30), dcol(30, 82, 52), dcol(34, 56, 92), dcol(184, 168, 128), dcol(78, 68, 58)];
+      // one wall face of one building: o = {F, fw, c0, lo, fi, repX, repY, h, topD, topW, cx, zc, roof}
+      const addFacadeDetail = (o) => {
+        const F = o.F, out = F.out, fw = o.fw, c0 = o.c0, lo = o.lo, fi = o.fi, repX = o.repX, repY = o.repY;
+        const L = FAC_LAY[fi], curtain = fi === 3;
+        const tw = fw / repX, th = lo / repY;                      // world size of one facade tile on THIS face
+        const matte = DET.matte, metal = DET.metal, glass = DET.glass, sign = DET.sign;
+        const cFrame = curtain ? dcol(40, 46, 54) : dcol(204, 196, 178);
+        const cStone = fi === 0 ? dcol(198, 180, 160) : fi === 1 ? dcol(176, 178, 182) : fi === 2 ? dcol(208, 200, 182) : dcol(60, 68, 78);
+        const cReveal = dcol(48, 48, 52), cGlass = curtain ? dcol(104, 132, 158) : dcol(34, 46, 60);
+        const sA = c0 - fw / 2, sB = c0 + fw / 2;
+        // in-plane coordinate of facade u (0..repX): the box UV runs the two faces in opposite directions
+        const sAt = u => F.ax === 'z' ? c0 + out * (u * tw - fw / 2) : c0 + out * (fw / 2 - u * tw);
+        const STORE_TOP = 3.45;
+        // ---------------- upper floors: inset windows ----------------
+        for (let ky = 0; ky < repY; ky++){
+          if (curtain && ky > 0)                                   // spandrel band on the floor line
+            boxL(metal, F, 0.0, 0.09, th * ky + 0.02, th * ky + 0.32, sA, sB, dcol(44, 52, 62));
+          for (let r = 0; r < L.rows; r++) for (let kt = 0; kt < repX; kt++) for (let c = 0; c < L.cols; c++){
+            const q = facRect(c, r, 256, 512, L);
+            const yb = th * (ky + 1 - q.y / 512), ya = th * (ky + 1 - (q.y + q.wh) / 512);
+            if (ya < STORE_TOP + 0.06) continue;                   // this row is behind the shopfront band
+            let z0 = sAt(kt + q.x / 256), z1 = sAt(kt + (q.x + q.ww) / 256);
+            if (z0 > z1){ const t = z0; z0 = z1; z1 = t; }
+            const fw2 = 0.085;
+            if (curtain){
+              pushL(glass, F, [[0.02, ya, z0], [0.02, yb, z0], [0.02, yb, z1], [0.02, ya, z1]], UV1, 1, 0, 0, cGlass);
+              pushL(metal, F, [[0.05, yb, z0 - fw2], [0.05, yb + fw2, z0 - fw2], [0.05, yb + fw2, z1 + fw2], [0.05, yb, z1 + fw2]], UV1, 1, 0, 0, cFrame);
+              pushL(metal, F, [[0.05, ya - fw2, z0 - fw2], [0.05, ya, z0 - fw2], [0.05, ya, z1 + fw2], [0.05, ya - fw2, z1 + fw2]], UV1, 1, 0, 0, cFrame);
+              pushL(metal, F, [[0.05, ya - fw2, z0 - fw2], [0.05, yb + fw2, z0 - fw2], [0.05, yb + fw2, z0], [0.05, ya - fw2, z0]], UV1, 1, 0, 0, cFrame);
+              pushL(metal, F, [[0.05, ya - fw2, z1], [0.05, yb + fw2, z1], [0.05, yb + fw2, z1 + fw2], [0.05, ya - fw2, z1 + fw2]], UV1, 1, 0, 0, cFrame);
+              continue;
+            }
+            // the wall is a closed box, so the "recess" is a proud surround: the frame plane stands FR = 10 cm
+            // off the wall, the glass quad sits GL = 6 mm off it (covering the painted pane) and the reveal
+            // quads span between the two -> real depth that is actually visible from the street.
+            const FR = 0.10, GL = 0.006;
+            pushL(glass, F, [[GL, ya, z0], [GL, yb, z0], [GL, yb, z1], [GL, ya, z1]], UV1, 1, 0, 0, cGlass);           // inset glass pane
+            pushL(matte, F, [[FR, yb, z0], [FR, yb, z1], [GL, yb, z1], [GL, yb, z0]], UV1, 0, -1, 0, cReveal);        // head
+            pushL(matte, F, [[FR, ya, z0], [GL, ya, z0], [GL, ya, z1], [FR, ya, z1]], UV1, 0, 1, 0, cReveal);         // sill inside the reveal
+            pushL(matte, F, [[FR, ya, z0], [FR, yb, z0], [GL, yb, z0], [GL, ya, z0]], UV1, 0, 0, 1, cReveal);         // jamb
+            pushL(matte, F, [[FR, ya, z1], [GL, ya, z1], [GL, yb, z1], [FR, yb, z1]], UV1, 0, 0, -1, cReveal);        // jamb
+            pushL(metal, F, [[FR, yb, z0 - fw2], [FR, yb + fw2, z0 - fw2], [FR, yb + fw2, z1 + fw2], [FR, yb, z1 + fw2]], UV1, 1, 0, 0, cFrame);
+            pushL(metal, F, [[FR, ya - fw2, z0 - fw2], [FR, ya, z0 - fw2], [FR, ya, z1 + fw2], [FR, ya - fw2, z1 + fw2]], UV1, 1, 0, 0, cFrame);
+            pushL(metal, F, [[FR, ya - fw2, z0 - fw2], [FR, yb + fw2, z0 - fw2], [FR, yb + fw2, z0], [FR, ya - fw2, z0]], UV1, 1, 0, 0, cFrame);
+            pushL(metal, F, [[FR, ya - fw2, z1], [FR, yb + fw2, z1], [FR, yb + fw2, z1 + fw2], [FR, ya - fw2, z1 + fw2]], UV1, 1, 0, 0, cFrame);
+            boxL(matte, F, 0.0, 0.19, ya - 0.12, ya, z0 - 0.14, z1 + 0.14, cStone);    // stone sill, 19 cm proud
+            boxL(matte, F, 0.0, 0.13, yb, yb + 0.15, z0 - 0.11, z1 + 0.11, cStone);    // lintel
+            boxL(metal, F, GL, GL + 0.05, ya, yb, (z0 + z1) / 2 - 0.035, (z0 + z1) / 2 + 0.035, cFrame);   // mullion
+          }
+        }
+        // ---------------- ground floor: shopfront ----------------
+        const cBulk = dcol(58, 54, 52), cFascia = dcol(44, 48, 54), cShop = dcol(28, 40, 52);
+        boxL(matte, F, 0.0, 0.12, 0.42, 1.02, sA, sB, cBulk);                     // bulkhead
+        boxL(matte, F, 0.0, 0.16, 2.92, STORE_TOP, sA, sB, cFascia);              // fascia board
+        boxL(matte, F, 0.0, 0.11, STORE_TOP, STORE_TOP + 0.18, sA, sB, cStone);   // stone string course over the shopfront
+        const nb = Math.max(1, Math.round(fw / 4.6)), bw = fw / nb, pier = 0.34;
+        for (let j = 0; j <= nb; j++)                                             // piers between the shop bays
+          boxL(matte, F, 0.0, 0.16, 1.02, 2.92, sA + j * bw - pier / 2, sA + j * bw + pier / 2, cStone);
+        for (let j = 0; j < nb; j++){
+          const zb0 = sA + j * bw + pier / 2, zb1 = sA + (j + 1) * bw - pier / 2;
+          const mid = (zb0 + zb1) / 2;
+          pushL(glass, F, [[0.006, 1.06, zb0], [0.006, 2.86, zb0], [0.006, 2.86, zb1], [0.006, 1.06, zb1]], UV1, 1, 0, 0, cShop);
+          boxL(metal, F, 0.0, 0.10, 1.02, 1.08, zb0, zb1, cFrame);       // sill rail
+          boxL(metal, F, 0.0, 0.12, 2.86, 2.92, zb0, zb1, cFrame);       // transom
+          boxL(metal, F, 0.006, 0.05, 1.06, 2.86, mid - 0.04, mid + 0.04, cFrame);   // mullion
+          // sign board over the bay
+          const sw = Math.min(bw - 0.9, 2.8);
+          if (sw > 0.8){
+            const row = ((j * 3 + Math.abs(Math.round(c0))) % 8);
+            const vb = 1 - (row + 1) / 8, vt = 1 - row / 8;
+            const uL = (F.ax === 'z') ? (out > 0 ? 0 : 1) : (out > 0 ? 1 : 0), uR = 1 - uL;
+            pushL(sign, F, [[0.17, 3.00, mid + sw / 2], [0.17, 3.38, mid + sw / 2], [0.17, 3.38, mid - sw / 2], [0.17, 3.00, mid - sw / 2]],
+                  [[uL, vb], [uL, vt], [uR, vt], [uR, vb]], 1, 0, 0, [1, 1, 1]);
+          }
+          // striped awning on every other bay
+          if ((j + fi) % 2 === 0){
+            const ac = AWN_COLS[(j + fi * 2 + Math.abs(Math.round(c0))) % AWN_COLS.length];
+            const acD = [ac[0] * 0.55, ac[1] * 0.55, ac[2] * 0.55];
+            pushL(matte, F, [[0.16, 2.90, zb1], [1.02, 2.42, zb1], [1.02, 2.42, zb0], [0.16, 2.90, zb0]], UV1, 0.52, 0.85, 0, ac);
+            pushL(matte, F, [[0.16, 2.90, zb0], [1.02, 2.42, zb0], [1.02, 2.42, zb1], [0.16, 2.90, zb1]], UV1, -0.52, -0.85, 0, acD);
+            pushL(matte, F, [[1.02, 2.20, zb0], [1.02, 2.42, zb0], [1.02, 2.42, zb1], [1.02, 2.20, zb1]], UV1, 1, 0, 0, ac);
+          }
+        }
+        if (!o.roof) return;
+        // ---------------- roof: parapet ring + projecting coping ----------------
+        const cx = o.cx, zc = o.zc, topD = o.topD, topW = o.topW, h = o.h;
+        const rx = topD / 2 + 0.2, rz = topW / 2 + 0.2, pt = 0.24;
+        const py0 = h + 0.5, py1 = h + 1.00;
+        const cPar = dcol(152, 148, 140), cCop = dcol(200, 196, 186), ox = 0.07;
+        boxW(matte, cx - rx, cx + rx, py0, py1, zc + rz - pt, zc + rz, cPar);
+        boxW(matte, cx - rx, cx + rx, py0, py1, zc - rz, zc - rz + pt, cPar);
+        boxW(matte, cx - rx, cx - rx + pt, py0, py1, zc - rz, zc + rz, cPar);
+        boxW(matte, cx + rx - pt, cx + rx, py0, py1, zc - rz, zc + rz, cPar);
+        boxW(matte, cx - rx - ox, cx + rx + ox, py1, py1 + 0.11, zc + rz - pt - ox, zc + rz + ox, cCop);
+        boxW(matte, cx - rx - ox, cx + rx + ox, py1, py1 + 0.11, zc - rz - ox, zc - rz + pt + ox, cCop);
+        boxW(matte, cx - rx - ox, cx - rx + pt + ox, py1, py1 + 0.11, zc - rz - ox, zc + rz + ox, cCop);
+        boxW(matte, cx + rx - pt - ox, cx + rx + ox, py1, py1 + 0.11, zc - rz - ox, zc + rz + ox, cCop);
+      };
       const roofItems = [], tankItems = [], coneItems = [], acItems = [], antItems = [];
       // v37: massing — an overhanging cornice on every block, and a stepped setback on the taller towers
       const cornMat = new THREE.MeshStandardMaterial({color: 0x8f887a, roughness: 0.88});
       for (const sgn of [-1, 1]) for (let i = 0; i < 6; i++){
         const w = 10 + (i % 3) * 1.6, h = heights[(i + (sgn > 0 ? 1 : 0)) % 6], d = 9;
-        const fi = (i + (sgn > 0 ? 1 : 0)) % 3;
+        const tall = h >= 20;                                  // 22 / 26 / 30 -> stepped massing
+        // v40: towers get the glass curtain wall (index 3) or ashlar stone (2); the low blocks cycle brick / concrete / stone
+        const fi = tall ? (i % 2 ? 3 : 2) : [0, 1, 2][(i + (sgn > 0 ? 1 : 0)) % 3];
         const m = facMats[fi].clone();
         const cx = sgn * (10.5 + d / 2);
-        const tall = h >= 20;                                  // 22 / 26 / 30 -> stepped massing
         const lo = tall ? Math.round(h * 0.66) : h;            // lower mass height
         const hi = h - lo;                                     // setback height (top third)
         const ins = 1.15;                                      // setback inset per side
-        const repX = Math.round(w / 3.4), repY = Math.max(1, Math.round(lo / 3.2));
+        const tH = FAC_LAY[fi].tileH;                           // v40: one facade tile = one storey of THIS material
+        const repX = Math.round(w / FAC_LAY[fi].tileW), repY = Math.max(1, Math.round(lo / tH));
         m.map = m.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(repX, repY);
         if (m.emissiveMap){ m.emissiveMap = m.emissiveMap.clone(); m.emissiveMap.needsUpdate = true; m.emissiveMap.repeat.set(repX, repY); }   // v37: keep the window-glow mask in step with the facade UVs
         m.normalMap = m.normalMap.clone(); m.normalMap.needsUpdate = true; m.normalMap.repeat.set(repX, repY);
@@ -6116,7 +6969,7 @@ async function initThree(){
         let topD = d, topW = w;
         if (tall){                                             // stepped setback
           const um = m.clone(); um.map = m.map.clone(); um.map.needsUpdate = true;
-          um.map.repeat.set(Math.max(1, Math.round((w - ins * 2) / 3.4)), Math.max(1, Math.round(hi / 3.2)));
+          um.map.repeat.set(Math.max(1, Math.round((w - ins * 2) / FAC_LAY[fi].tileW)), Math.max(1, Math.round(hi / tH)));
           if (m.emissiveMap){ um.emissiveMap = m.emissiveMap.clone(); um.emissiveMap.needsUpdate = true; um.emissiveMap.repeat.copy(um.map.repeat); }
           if (m.normalMap){ um.normalMap = m.normalMap.clone(); um.normalMap.needsUpdate = true; um.normalMap.repeat.copy(um.map.repeat); }
           const umOrm = m.roughnessMap.clone(); umOrm.needsUpdate = true; umOrm.repeat.copy(um.map.repeat);
@@ -6128,11 +6981,21 @@ async function initThree(){
           const corn2 = new THREE.Mesh(new THREE.BoxGeometry(topD + 0.6, 0.45, topW + 0.6), cornMat);
           corn2.position.set(cx, h - 0.25, zs[i]); corn2.castShadow = true; city.add(corn2);
         }
+        // v40: facade depth — inset windows, sills / lintels, shopfront band, parapet + roof ledge
+        if (cityDetail){
+          const detO = {lo: lo, fi: fi, repX: repX, repY: repY, h: h, topD: topD, topW: topW, cx: cx, zc: zs[i]};
+          addFacadeDetail(Object.assign({F: {ax: 'x', at: cx - sgn * d / 2, out: -sgn}, fw: w, c0: zs[i], roof: true}, detO));   // street front
+          for (const so of [-1, 1])   // the two end walls that face the gaps between the blocks
+            addFacadeDetail(Object.assign({F: {ax: 'z', at: zs[i] + so * w / 2, out: so}, fw: d, c0: cx, roof: false}, detO));
+        }
         // v37 (tier 2): roof / water tower / AC / antenna are shared-geometry repeats -> deferred to InstancedMesh
         roofItems.push({p: [cx, h + 0.25, zs[i]], s: [topD + 0.4, 0.5, topW + 0.4]});
         if (i % 2 === 0){   // water tower
           tankItems.push({p: [cx, h + 1.9, zs[i] + topW * 0.2]});
           coneItems.push({p: [cx, h + 3.4, zs[i] + topW * 0.2]});
+          // v40: four legs under the tank — same instanced roofMat box, so no extra draw call
+          for (const lx2 of [-0.85, 0.85]) for (const lz2 of [-0.85, 0.85])
+            roofItems.push({p: [cx + lx2, h + 0.95, zs[i] + topW * 0.2 + lz2], s: [0.12, 0.9, 0.12]});
         } else {            // AC boxes + antenna
           for (let k = 0; k < 2; k++) acItems.push({p: [cx + (k ? 1.4 : -1.4), h + 0.95, zs[i] - topW * 0.25 + k * 1.8], s: [1.6, 0.9, 1.6]});
           antItems.push({p: [cx, h + 2.6, zs[i]]});
@@ -6143,19 +7006,46 @@ async function initThree(){
       instAdd(new THREE.ConeGeometry(1.2, 0.8, 20), roofMat, coneItems, false);
       instAdd(UBOX, roofMat, acItems, false);
       instAdd(new THREE.CylinderGeometry(0.03, 0.03, 4.5, 6), roofMat, antItems, false);
+      // ---- v40: upload the four merged detail meshes (matte / metal / glass / shop signs) ----
+      const detGroup = new THREE.Group(); detGroup.name = 'cityDetail';
+      const mkDet = (B, mat, cast, recv) => {
+        if (!B.p.length) return null;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3));
+        g.computeBoundingSphere();
+        const me = new THREE.Mesh(g, mat); me.castShadow = !!cast; me.receiveShadow = !!recv;
+        detGroup.add(me); return me;
+      };
+      const detMatteMat = regEnv(new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.84, metalness: 0.0}), 0.85);
+      const detMetalMat = regEnv(new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.40, metalness: 0.60}), 1.05);
+      const detGlassMat = regEnv(new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.17, metalness: 0.0}), 0.95);
+      const detSignMat = new THREE.MeshStandardMaterial({map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.55, metalness: 0.0});
+      mkDet(DET.matte, detMatteMat, true, true);
+      mkDet(DET.metal, detMetalMat, true, true);
+      mkDet(DET.glass, detGlassMat, false, true);
+      mkDet(DET.sign, detSignMat, false, false);
+      detGroup.visible = cityDetail;
+      city.add(detGroup);
+      city.userData.det = detGroup;
       // far skyline silhouette — v37: subtle emissive window glow (own PRNG so the shared crnd() stream is untouched)
       let swn = 0x5C1A71;
       const swnr = () => (swn = (swn * 1664525 + 1013904223) >>> 0) / 4294967296;
+      // v40: the far towers now read as glass curtain wall (a proper mullion grid) instead of scattered dots
       const skyWinTex = c2(128, 256, (g, w, h) => {
         g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-        for (let r = 0; r < 26; r++) for (let c = 0; c < 9; c++){
-          if (swnr() < 0.62) continue;
-          g.fillStyle = `rgba(255,226,170,${(0.35 + swnr() * 0.65).toFixed(3)})`;
-          g.fillRect(5 + c * 14, 5 + r * 9.6, 7, 5);
+        for (let r = 0; r < 18; r++) for (let c = 0; c < 6; c++){
+          const k = swnr();
+          if (k < 0.42) continue;
+          g.fillStyle = `rgba(226,232,240,${(0.22 + swnr() * 0.38).toFixed(3)})`;
+          g.fillRect(4 + c * 21, 3 + r * 14.2, 15, 10);
+          if (swnr() < 0.16){ g.fillStyle = `rgba(255,228,176,${(0.25 + swnr() * 0.45).toFixed(3)})`; g.fillRect(4 + c * 21, 3 + r * 14.2, 15, 10); }
         }
       });
       skyWinTex.wrapS = skyWinTex.wrapT = THREE.RepeatWrapping; skyWinTex.repeat.set(1, 1);
-      const skyMat = new THREE.MeshStandardMaterial({color: 0x6f88a8, roughness: 1, emissive: 0xffffff, emissiveMap: skyWinTex, emissiveIntensity: 0.85});
+      const skyMat = new THREE.MeshStandardMaterial({color: 0x7e97b4, roughness: 0.42, metalness: 0.25, emissive: 0xffffff, emissiveMap: skyWinTex, emissiveIntensity: 0.32});
       // v37: 22 skyline boxes -> 1 InstancedMesh (unit box, per-instance scale 12 x hh x 12)
       const skyItems = [];
       for (let i = 0; i < 22; i++){
@@ -6204,81 +7094,397 @@ async function initThree(){
       const bb = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshStandardMaterial({map: bbTex, roughness: 0.7, emissive: 0x223355, emissiveIntensity: 0.4}));
       bb.position.set(-9.4, 11, -20); bb.rotation.y = Math.PI / 2; city.add(bb);
       // parked cars
-      const wheelItems = [], cabItems = [];
-      // parked cars — v37: lofted bodies (ExtrudeGeometry of a side-profile Shape) instead of boxes
-      const carGlassMat = new THREE.MeshPhysicalMaterial({color: 0x22303c, roughness: 0.06, metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.6, transparent: true, opacity: 0.8});   // clearcoat glass
+      // ---- v40: real cars -------------------------------------------------------------
+      // The v37 shell was a side-profile Shape extruded 1.9 m deep, so it read as a slab: one
+      // flat width, no tumblehome, no rounded hood/roof/trunk, a hole punched through it for
+      // the glass, and cylinder wheels with no rim.  v40 lofts the shell through 24 rounded
+      // cross-sections (rounded hood / roof / trunk + tumblehome), then adds the parts a car
+      // actually has: dark wheel-arch bands with recessed wells, torus tyres with spoked rims
+      // and hubs, tinted reflective glass in separate panes, emissive lamps under clear lenses,
+      // a grille, bumpers, wing mirrors, door seams and a number plate.
+      // Every part is merged into ONE geometry per material, and that merged set is built
+      // once per body type and shared by every car of that type (4 types -> 5 cars).
+      const carGlassMat = new THREE.MeshPhysicalMaterial({color: 0x0a1014, roughness: 0.045, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.45, transparent: true, opacity: 0.80, side: THREE.DoubleSide});   // clearcoat tinted glass
       envMats.push([carGlassMat, 1.6]);
       probeMats.push(carGlassMat);      // v38: car glass
-      const carTyreMat  = new THREE.MeshStandardMaterial({color: 0x0e0f12, roughness: 0.88});
-      const carHubMat   = new THREE.MeshStandardMaterial({color: 0xb4b8be, roughness: 0.32, metalness: 0.85});
-      const carHeadMat  = new THREE.MeshStandardMaterial({color: 0xfff7e0, emissive: 0xfff0c4, emissiveIntensity: 6.0, roughness: 0.25});
-      const carTailMat  = new THREE.MeshStandardMaterial({color: 0x6e0d0e, emissive: 0xff1c12, emissiveIntensity: 5.0, roughness: 0.35});
-      const carSignMat  = new THREE.MeshStandardMaterial({color: 0xffdf5e, emissive: 0xffd23a, emissiveIntensity: 0.85, roughness: 0.4});
-      // side-profile silhouette in the XY plane (x = length, y = up): nose -> roof -> trunk, with wheel arches
-      const carBodyShape = new THREE.Shape();
-      carBodyShape.moveTo(-2.20, 0.60);
-      carBodyShape.lineTo(-2.08, 0.94);                            // trunk deck
-      carBodyShape.lineTo(-1.48, 1.00);
-      carBodyShape.lineTo(-0.84, 1.50);                            // rear-window slope
-      carBodyShape.lineTo(0.44, 1.48);                             // roof
-      carBodyShape.lineTo(1.14, 0.96);                             // windshield slope
-      carBodyShape.lineTo(2.16, 0.84);                             // hood
-      carBodyShape.lineTo(2.20, 0.56);                             // nose
-      carBodyShape.lineTo(2.16, 0.30);
-      carBodyShape.lineTo(1.79, 0.30);
-      carBodyShape.absarc(1.35, 0.30, 0.44, 0, Math.PI, false);    // front wheel arch
-      carBodyShape.lineTo(-0.91, 0.30);
-      carBodyShape.absarc(-1.35, 0.30, 0.44, 0, Math.PI, false);   // rear wheel arch
-      carBodyShape.lineTo(-2.18, 0.30);
-      carBodyShape.closePath();
-      // greenhouse opening cut through the body: side windows + windshield + rear glass
-      const carGlassShape = new THREE.Shape();
-      carGlassShape.moveTo(0.98, 1.02);
-      carGlassShape.lineTo(0.52, 1.34);
-      carGlassShape.lineTo(-0.78, 1.36);
-      carGlassShape.lineTo(-1.36, 1.03);
-      carGlassShape.closePath();
-      const carGlassHole = new THREE.Path();
-      carGlassHole.moveTo(0.98, 1.02);
-      carGlassHole.lineTo(0.52, 1.34);
-      carGlassHole.lineTo(-0.78, 1.36);
-      carGlassHole.lineTo(-1.36, 1.03);
-      carGlassHole.closePath();
-      carBodyShape.holes.push(carGlassHole);
-      const carBodyGeo = new THREE.ExtrudeGeometry(carBodyShape, {depth: 1.78, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2, curveSegments: 8, steps: 1});
-      carBodyGeo.translate(0, 0, -0.89);                           // bevel adds 0.06 per side -> 1.90 wide
-      const carGlassGeo = new THREE.ExtrudeGeometry(carGlassShape, {depth: 1.80, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 1, curveSegments: 4, steps: 1});
-      carGlassGeo.translate(0, 0, -0.90);                          // 1.86 wide -> 2 cm inset per side
-      const carTyreGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 16); carTyreGeo.rotateX(Math.PI / 2);
-      const carHubGeo  = new THREE.CylinderGeometry(0.17, 0.17, 0.27, 12); carHubGeo.rotateX(Math.PI / 2);
-      const carHeadGeo = new THREE.BoxGeometry(0.10, 0.16, 0.36);
-      const carTailGeo = new THREE.BoxGeometry(0.10, 0.14, 0.34);
-      const carSignGeo = new THREE.BoxGeometry(0.34, 0.18, 0.62);
-      const makeCar = (col, taxi) => {
+      const carTyreMat   = new THREE.MeshStandardMaterial({color: 0x111316, roughness: 0.94, metalness: 0.0});
+      const carRimMat    = new THREE.MeshStandardMaterial({color: 0xb6bac2, roughness: 0.30, metalness: 0.92});
+      const carChromeMat = new THREE.MeshStandardMaterial({color: 0xcfd4db, roughness: 0.16, metalness: 1.0});
+      const carTrimMat   = new THREE.MeshStandardMaterial({color: 0x15171b, roughness: 0.66, metalness: 0.18, side: THREE.DoubleSide});   // seams, wells, bumpers, grille surround
+      const carHeadMat   = new THREE.MeshStandardMaterial({color: 0xfff6e2, emissive: 0xfff0c4, emissiveIntensity: 3.4, roughness: 0.22});   // headlight emitter
+      const carTailMat   = new THREE.MeshStandardMaterial({color: 0x5c0d0e, emissive: 0xf00c08, emissiveIntensity: 2.0, roughness: 0.30});   // tail emitter
+      const carLensMat   = new THREE.MeshPhysicalMaterial({color: 0xeef4ff, roughness: 0.05, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 2.2, transparent: true, opacity: 0.38, emissive: 0xfff0cc, emissiveIntensity: 0.40});   // headlight lens
+      const carTailLensMat = new THREE.MeshPhysicalMaterial({color: 0xff3a24, roughness: 0.07, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 2.0, transparent: true, opacity: 0.45, emissive: 0xff2a16, emissiveIntensity: 0.60});   // tail lens
+      envMats.push([carLensMat, 2.2]); envMats.push([carTailLensMat, 2.0]);
+      probeMats.push(carLensMat); probeMats.push(carTailLensMat);
+
+      // ---- v40 geometry helpers (this build has no BufferGeometryUtils, so: merge by hand) ----
+      const cvPlace = (g, p, rot, scl) => {
+        const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+        q.setFromEuler(new THREE.Euler(rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0));
+        m.compose(new THREE.Vector3(p[0], p[1], p[2]), q, new THREE.Vector3(scl ? scl[0] : 1, scl ? scl[1] : 1, scl ? scl[2] : 1));
+        g.applyMatrix4(m);
+        return g;
+      };
+      const cvMerge = (list) => {                       // -> one non-indexed geometry (position / normal / uv)
+        const parts = []; let total = 0;
+        for (let i = 0; i < list.length; i++){
+          const g = list[i].index ? list[i].toNonIndexed() : list[i];
+          parts.push(g); total += g.attributes.position.count;
+        }
+        const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+        let o = 0;
+        for (let i = 0; i < parts.length; i++){
+          const g = parts[i], c = g.attributes.position.count;
+          pos.set(g.attributes.position.array, o * 3);
+          if (g.attributes.normal) nor.set(g.attributes.normal.array, o * 3);
+          if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
+          o += c;
+        }
+        const out = new THREE.BufferGeometry();
+        out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        return out;
+      };
+      const cvGrid = (rows) => {                        // rows[i][j] = [x, y, z] -> a smooth strip/panel
+        const nr = rows.length, nc = rows[0].length, pos = [], uv = [], idx = [];
+        for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++){
+          const p = rows[i][j]; pos.push(p[0], p[1], p[2]);
+          uv.push(j / Math.max(1, nc - 1), i / Math.max(1, nr - 1));
+        }
+        for (let i = 0; i < nr - 1; i++) for (let j = 0; j < nc - 1; j++){
+          const a = i * nc + j, b = a + 1, c = a + nc, d = c + 1;
+          idx.push(a, c, b, b, c, d);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx); g.computeVertexNormals();
+        return g;
+      };
+      const cvRound = (pts, r, n) => {                  // round the interior corners of a [z, y] polyline
+        const out = [pts[0]];
+        for (let i = 1; i < pts.length - 1; i++){
+          const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+          const v1z = a[0] - b[0], v1y = a[1] - b[1], v2z = c[0] - b[0], v2y = c[1] - b[1];
+          const l1 = Math.hypot(v1z, v1y) || 1e-6, l2 = Math.hypot(v2z, v2y) || 1e-6;
+          const rr = Math.min(r, l1 * 0.45, l2 * 0.45);
+          const p1 = [b[0] + v1z / l1 * rr, b[1] + v1y / l1 * rr], p2 = [b[0] + v2z / l2 * rr, b[1] + v2y / l2 * rr];
+          for (let k = 0; k <= n; k++){
+            const t = k / n, u = 1 - t;
+            out.push([u * u * p1[0] + 2 * u * t * b[0] + t * t * p2[0], u * u * p1[1] + 2 * u * t * b[1] + t * t * p2[1]]);
+          }
+        }
+        out.push(pts[pts.length - 1]);
+        return out;
+      };
+      const cvSpline = (keys) => {                      // Catmull-Rom through [x, v] keys -> v(x)
+        const n = keys.length;
+        return (x) => {
+          if (x <= keys[0][0]) return keys[0][1];
+          if (x >= keys[n - 1][0]) return keys[n - 1][1];
+          let i = 0; while (i < n - 2 && x > keys[i + 1][0]) i++;
+          const t = (x - keys[i][0]) / (keys[i + 1][0] - keys[i][0]);
+          const y0 = keys[i][1], y1 = keys[i + 1][1];
+          const ym = i > 0 ? keys[i - 1][1] : y0, yp = i < n - 2 ? keys[i + 2][1] : y1;
+          const t2 = t * t, t3 = t2 * t;
+          return 0.5 * ((2 * y0) + (-ym + y1) * t + (2 * ym - 5 * y0 + 4 * y1 - yp) * t2 + (-ym + 3 * y0 - 3 * y1 + yp) * t3);
+        };
+      };
+      // ---- v40 body types: sedan / hatchback / van / taxi (taxi = sedan shell + roof sign) ----
+      const CV_BODIES = {
+        sedan: {
+          L: 4.62, beltMax: 0.96, wheelX: [1.42, -1.42], wheelZ: 0.80, wheelR: 0.34, archR: 0.42,
+          topK:  [[-2.31, 0.82], [-2.14, 0.97], [-1.62, 1.01], [-1.18, 1.03], [-0.82, 1.45], [0.34, 1.47], [1.00, 1.01], [1.62, 0.98], [2.16, 0.92], [2.31, 0.82]],
+          wBeltK: [[-2.31, 0.84], [-1.90, 0.92], [-1.00, 0.95], [0.00, 0.95], [1.20, 0.95], [1.95, 0.92], [2.31, 0.84]],
+          wTopK: [[-2.31, 0.56], [-1.62, 0.65], [-1.18, 0.66], [-0.82, 0.62], [0.34, 0.62], [1.00, 0.70], [1.62, 0.72], [2.18, 0.64], [2.31, 0.56]],
+          cabin: [-0.82, 0.34], wsBase: 1.00, rwBase: -1.18, bPillars: [-0.22], doors: [0.86, -0.22, -0.98], sign: false
+        },
+        hatchback: {
+          L: 3.92, beltMax: 0.98, wheelX: [1.22, -1.26], wheelZ: 0.78, wheelR: 0.33, archR: 0.41,
+          topK:  [[-1.96, 0.86], [-1.80, 1.00], [-1.55, 1.06], [-0.86, 1.48], [0.32, 1.48], [0.94, 1.04], [1.52, 0.98], [1.88, 0.90], [1.96, 0.84]],
+          wBeltK: [[-1.96, 0.82], [-1.60, 0.90], [-0.90, 0.93], [0.00, 0.93], [1.20, 0.93], [1.70, 0.90], [1.96, 0.82]],
+          wTopK: [[-1.96, 0.58], [-1.55, 0.64], [-0.86, 0.62], [0.32, 0.62], [0.94, 0.70], [1.52, 0.72], [1.88, 0.64], [1.96, 0.56]],
+          cabin: [-0.86, 0.32], wsBase: 0.94, rwBase: -1.55, bPillars: [-0.28], doors: [0.80, -0.28, -0.84], sign: false
+        },
+        van: {
+          L: 5.10, beltMax: 1.14, wheelX: [1.68, -1.60], wheelZ: 0.88, wheelR: 0.37, archR: 0.45,
+          topK:  [[-2.55, 1.02], [-2.44, 1.24], [-2.30, 1.88], [-2.05, 1.96], [0.55, 1.98], [0.95, 1.92], [1.30, 1.30], [1.70, 1.16], [2.40, 1.06], [2.55, 0.96]],
+          wBeltK: [[-2.55, 0.86], [-2.00, 0.96], [-1.00, 0.98], [0.00, 0.98], [1.50, 0.98], [2.20, 0.95], [2.55, 0.86]],
+          wTopK: [[-2.55, 0.66], [-2.30, 0.84], [-2.05, 0.88], [0.55, 0.88], [0.95, 0.86], [1.30, 0.80], [1.70, 0.78], [2.40, 0.70], [2.55, 0.62]],
+          cabin: [-2.15, 0.55], wsBase: 1.30, rwBase: -2.32, bPillars: [-1.30, -0.30], doors: [0.95, 0.10, -1.05], sign: false
+        },
+        taxi: {
+          L: 4.70, beltMax: 0.98, wheelX: [1.46, -1.44], wheelZ: 0.81, wheelR: 0.34, archR: 0.42,
+          topK:  [[-2.35, 0.82], [-2.18, 0.98], [-1.66, 1.02], [-1.20, 1.04], [-0.84, 1.50], [0.36, 1.52], [1.02, 1.04], [1.64, 0.98], [2.22, 0.88], [2.35, 0.80]],
+          wBeltK: [[-2.35, 0.84], [-1.94, 0.92], [-1.02, 0.95], [0.00, 0.95], [1.22, 0.95], [1.98, 0.92], [2.35, 0.84]],
+          wTopK: [[-2.35, 0.56], [-1.66, 0.65], [-1.20, 0.66], [-0.84, 0.62], [0.36, 0.62], [1.02, 0.70], [1.64, 0.72], [2.22, 0.64], [2.35, 0.56]],
+          cabin: [-0.84, 0.36], wsBase: 1.02, rwBase: -1.20, bPillars: [-0.22], doors: [0.88, -0.22, -1.00], sign: true
+        }
+      };
+
+      // ---- v40: build the merged geometry set for one body type (built once, shared by all cars of that type) ----
+      const cvBuild = (sp) => {
+        const L = sp.L, half = L / 2, yBot = 0.30, beltMax = sp.beltMax, wR = sp.wheelR, aR = sp.archR;
+        const topYF = cvSpline(sp.topK), wBeltF = cvSpline(sp.wBeltK), wTopF = cvSpline(sp.wTopK);
+        const taper = (x) => { const e = (Math.abs(x) - (half - 0.36)) / 0.36; return e <= 0 ? 1 : 1 - 0.15 * Math.min(1, e) * Math.min(1, e); };
+        const topYAt  = (x) => Math.max(0.55, topYF(x));
+        const wBeltAt = (x) => Math.max(0.20, wBeltF(x)) * taper(x);
+        const wTopAt  = (x) => Math.max(0.14, wTopF(x)) * taper(x);
+        const yBeltAt = (x) => Math.min(beltMax, topYAt(x) - 0.09);
+        // half width of the body side at (x, y) — used to lay seams, arches and glass on the surface
+        const sideZ = (x, y) => {
+          const wb = wBeltAt(x), wt = wTopAt(x), wbot = wb * 0.80, yb = yBeltAt(x), tp = topYAt(x);
+          if (y <= yBot + 0.13) return wbot + (wb - wbot) * Math.max(0, Math.min(1, (y - yBot) / 0.13));
+          if (y <= yb) return wb;
+          return wb + (wt - wb) * Math.max(0, Math.min(1, (y - yb) / Math.max(0.02, tp - yb)));
+        };
+
+        // --- 1. lofted shell: 24 rounded cross-sections, capped front and back ---
+        const NS = 24, rings = [];
+        for (let i = 0; i < NS; i++){
+          const x = -half + L * i / (NS - 1);
+          const tp = topYAt(x), wb = wBeltAt(x), wt = wTopAt(x), wbot = wb * 0.80, yb = yBeltAt(x);
+          const h = cvRound([[0, yBot], [wbot, yBot], [wb, yBot + 0.13], [wb, yb], [wt, tp], [0, tp]], 0.075, 2);
+          const ring = h.slice();
+          for (let k = h.length - 2; k >= 1; k--) ring.push([-h[k][0], h[k][1]]);
+          rings.push({x: x, pts: ring});
+        }
+        const M = rings[0].pts.length, bPos = [], bUv = [], bIdx = [];
+        for (let i = 0; i < NS; i++) for (let j = 0; j < M; j++){
+          bPos.push(rings[i].x, rings[i].pts[j][1], rings[i].pts[j][0]); bUv.push(j / M, i / (NS - 1));
+        }
+        for (let i = 0; i < NS - 1; i++) for (let j = 0; j < M; j++){
+          const j2 = (j + 1) % M, a = i * M + j, b = i * M + j2, c = (i + 1) * M + j, d = (i + 1) * M + j2;
+          bIdx.push(a, c, b, b, c, d);
+        }
+        const capAt = (i, flip) => {
+          let cy = 0, cz = 0;
+          for (let j = 0; j < M; j++){ cy += rings[i].pts[j][1]; cz += rings[i].pts[j][0]; }
+          cy /= M; cz /= M;
+          const ci = bPos.length / 3;
+          bPos.push(rings[i].x, cy, cz); bUv.push(0.5, 0.5);
+          for (let j = 0; j < M; j++){
+            const j2 = (j + 1) % M;
+            if (flip) bIdx.push(ci, i * M + j2, i * M + j); else bIdx.push(ci, i * M + j, i * M + j2);
+          }
+        };
+        capAt(NS - 1, false); capAt(0, true);
+        const bodyGeo = new THREE.BufferGeometry();
+        bodyGeo.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+        bodyGeo.setAttribute('uv', new THREE.Float32BufferAttribute(bUv, 2));
+        bodyGeo.setIndex(bIdx); bodyGeo.computeVertexNormals();
+
+        // --- 2. glass: side panes split by the B pillar(s), windshield, rear window ---
+        const glassParts = [], glassBackParts = [], cR = sp.cabin[0], cF = sp.cabin[1], gy0 = beltMax + 0.02, pilW = 0.075;
+        const mkSide = (xa, xb, sgn, off) => {
+          const rows = [];
+          for (let i = 0; i <= 5; i++){
+            const x = xa + (xb - xa) * i / 5, yt = topYAt(x) - 0.055;
+            rows.push([[x, gy0, sgn * (sideZ(x, gy0) + off)], [x, yt, sgn * (sideZ(x, yt) + off)]]);
+          }
+          return cvGrid(rows);
+        };
+        const ranges = [];
+        { let a = cR + 0.05; const pil = (sp.bPillars || []).slice().sort((p, q) => p - q);
+          for (let i = 0; i < pil.length; i++){ ranges.push([a, pil[i] - pilW / 2]); a = pil[i] + pilW / 2; }
+          ranges.push([a, cF - 0.05]); }
+        for (let s = 0; s < 2; s++){
+          const sgn = s ? -1 : 1;
+          for (let r = 0; r < ranges.length; r++){
+            const xa = ranges[r][0], xb = ranges[r][1]; if (xb - xa < 0.05) continue;
+            glassParts.push(mkSide(xa, xb, sgn, 0.015));
+            glassBackParts.push(mkSide(xa, xb, sgn, 0.004));   // dark interior behind the pane
+          }
+        }
+        const topPane = (xa, xb, inset, off) => {
+          const rows = [];
+          for (let i = 0; i <= 7; i++){
+            const x = xa + (xb - xa) * i / 7, w = wTopAt(x) * inset, y = topYAt(x) + off;
+            rows.push([[x, y, -w], [x, y, w]]);
+          }
+          return cvGrid(rows);
+        };
+        glassParts.push(topPane(cF + 0.01, sp.wsBase, 0.86, 0.015));       // windshield
+        glassParts.push(topPane(sp.rwBase, cR - 0.01, 0.84, 0.015));       // rear window
+        glassBackParts.push(topPane(cF + 0.01, sp.wsBase, 0.88, 0.004));
+        glassBackParts.push(topPane(sp.rwBase, cR - 0.01, 0.86, 0.004));
+        const glassGeo = cvMerge(glassParts);
+
+        // --- 3. dark trim: door seams, wheel-arch bands, recessed wells, bumpers, grille body ---
+        const trimParts = glassBackParts.slice(), chromeParts = [];   // trim starts with the dark glass backing
+        for (let s = 0; s < 2; s++){
+          const sgn = s ? -1 : 1;
+          for (let d = 0; d < sp.doors.length; d++){
+            const x = sp.doors[d], y0 = yBot + 0.15, y1 = yBeltAt(x) - 0.02, rows = [];
+            for (let i = 0; i <= 8; i++){
+              const y = y0 + (y1 - y0) * i / 8, z = sgn * (sideZ(x, y) + 0.010);
+              rows.push([[x - 0.009, y, z], [x + 0.009, y, z]]);
+            }
+            trimParts.push(cvGrid(rows));
+          }
+          for (let w = 0; w < sp.wheelX.length; w++){       // arch band + well disc, one per wheel side
+            const wx = sp.wheelX[w], rows = [];
+            for (let i = 0; i <= 12; i++){
+              const a = Math.PI * i / 12, ca = Math.cos(a), sa = Math.sin(a);
+              const xo = wx + (aR * 1.12) * ca, yo = wR + (aR * 1.12) * sa;
+              const xi = wx + (aR * 0.80) * ca, yi = wR + (aR * 0.80) * sa;
+              rows.push([[xo, yo, sgn * (sideZ(xo, yo) + 0.020)], [xi, yi, sgn * (sideZ(xi, yi) + 0.020)]]);
+            }
+            trimParts.push(cvGrid(rows));
+            const well = new THREE.CircleGeometry(aR * 0.86, 14);
+            if (sgn < 0) well.rotateY(Math.PI);
+            cvPlace(well, [wx, wR, sgn * (sp.wheelZ - 0.17)]);
+            trimParts.push(well);
+          }
+        }
+        // bumpers: rounded bars wrapped across the nose and the tail
+        const bF = wBeltAt(half - 0.12) * 0.93, bR = wBeltAt(-half + 0.12) * 0.93;   // ends tucked inside the body
+        const mkBumper = (x, hl) => {
+          const g = new THREE.CylinderGeometry(0.075, 0.075, hl * 2, 10, 1, false);
+          g.rotateX(Math.PI / 2);
+          return cvPlace(g, [x, 0.45, 0], null, [1.75, 1, 1]);
+        };
+        trimParts.push(mkBumper(half - 0.10, bF));
+        trimParts.push(mkBumper(-half + 0.10, bR));
+        chromeParts.push(cvPlace(new THREE.BoxGeometry(0.05, 0.022, bF * 1.7), [half - 0.055, 0.455, 0]));    // chrome rubbing strip
+        chromeParts.push(cvPlace(new THREE.BoxGeometry(0.05, 0.022, bR * 1.7), [-half + 0.055, 0.455, 0]));
+        // grille: dark recessed block + chrome slats
+        const noseTop = topYAt(half), noseW = wBeltAt(half), grY = noseTop - 0.21, grH = 0.20;
+        trimParts.push(cvPlace(new THREE.BoxGeometry(0.05, grH, noseW * 1.06), [half - 0.005, grY, 0]));
+        for (let k = 0; k < 3; k++){
+          chromeParts.push(cvPlace(new THREE.BoxGeometry(0.055, 0.022, noseW * 1.00), [half + 0.012, grY - 0.055 + k * 0.055, 0]));
+        }
+        const trimGeo = cvMerge(trimParts), chromeGeo = cvMerge(chromeParts);
+
+        // --- 4. lamps: emissive core + clear lens, mirrored left/right ---
+        const headY = noseTop - 0.12, headZ = noseW * 0.52 + 0.16;
+        const tailTop = topYAt(-half), tailW = wBeltAt(-half), tailY = tailTop - 0.11, tailZ = tailW * 0.50 + 0.15;
+        const headCore = [], headLens = [], tailCore = [], tailLens = [];
+        for (let s = 0; s < 2; s++){
+          const z = s ? -headZ : headZ, tz = s ? -tailZ : tailZ;
+          headCore.push(cvPlace(new THREE.BoxGeometry(0.06, 0.105, 0.24), [half - 0.005, headY, z]));
+          headLens.push(cvPlace(new THREE.BoxGeometry(0.045, 0.125, 0.265), [half + 0.012, headY, z]));
+          tailCore.push(cvPlace(new THREE.BoxGeometry(0.06, 0.10, 0.30), [-half + 0.01, tailY, tz]));
+          tailLens.push(cvPlace(new THREE.BoxGeometry(0.055, 0.12, 0.325), [-half - 0.020, tailY, tz]));
+        }
+        const headGeo = cvMerge(headCore), headLensGeo = cvMerge(headLens);
+        const tailGeo = cvMerge(tailCore), tailLensGeo = cvMerge(tailLens);
+
+        // --- 5. wing mirrors: painted housing + stalk + dark glass ---
+        const mirParts = [], mirGlass = [];
+        const mx = sp.wsBase - 0.09, my = beltMax + 0.055, mz = sideZ(mx, my);
+        for (let s = 0; s < 2; s++){
+          const sgn = s ? -1 : 1;
+          mirParts.push(cvPlace(new THREE.BoxGeometry(0.12, 0.10, 0.19), [mx, my, sgn * (mz + 0.115)]));
+          mirParts.push(cvPlace(new THREE.BoxGeometry(0.05, 0.045, 0.10), [mx, my - 0.02, sgn * (mz + 0.04)]));
+          mirGlass.push(cvPlace(new THREE.BoxGeometry(0.02, 0.085, 0.155), [mx - 0.062, my, sgn * (mz + 0.115)]));
+        }
+        const mirrorGeo = cvMerge(mirParts), mirrorGlassGeo = cvMerge(mirGlass);
+
+        // --- 6. wheels: torus tyre + rim (dish + 5 spokes + hub) per corner, merged ---
+        const tyreOne = new THREE.TorusGeometry(wR - 0.075, 0.075, 6, 14);
+        tyreOne.scale(1, 1, 1.45);
+        const rimOne = [];
+        { const zc = 0.055;                      // rim sits 5.5 cm proud of the wheel centre plane
+          rimOne.push(cvPlace(new THREE.CircleGeometry(wR - 0.13, 14), [0, 0, zc - 0.045]));   // recessed dish
+          for (let k = 0; k < 5; k++){
+            const a = k * Math.PI * 2 / 5;
+            rimOne.push(cvPlace(new THREE.BoxGeometry(0.055, wR - 0.13, 0.035), [Math.cos(a) * (wR * 0.34), Math.sin(a) * (wR * 0.34), zc + 0.018], [0, 0, a + Math.PI / 2]));
+          }
+          const hub = new THREE.CylinderGeometry(0.055, 0.055, 0.06, 10); hub.rotateX(Math.PI / 2);
+          rimOne.push(cvPlace(hub, [0, 0, zc + 0.030]));
+        }
+        const rimCanon = cvMerge(rimOne);
+        const tyreParts = [], rimParts = [];
+        for (let w = 0; w < sp.wheelX.length; w++) for (let s = 0; s < 2; s++){
+          const wx = sp.wheelX[w], wz = s ? -sp.wheelZ : sp.wheelZ;
+          const t = tyreOne.clone(); t.translate(wx, wR, wz); tyreParts.push(t);
+          const r = rimCanon.clone(); if (s) r.rotateY(Math.PI); r.translate(wx, wR, wz); rimParts.push(r);
+        }
+        const tyreGeo = cvMerge(tyreParts), rimGeo = cvMerge(rimParts);
+
+        // --- 7. roof sign (taxi) ---
+        let signGeo = null, signTextGeo = null;
+        if (sp.sign){
+          const sx = (sp.cabin[0] + sp.cabin[1]) / 2, sy = topYAt(sx) + 0.115;
+          signGeo = cvPlace(new THREE.BoxGeometry(0.36, 0.17, 0.60), [sx, sy, 0]);
+          const t1 = new THREE.PlaneGeometry(0.56, 0.15);
+          signTextGeo = cvMerge([
+            cvPlace(t1.clone(), [sx + 0.185, sy, 0], [0, Math.PI / 2, 0]),
+            cvPlace(t1.clone(), [sx - 0.185, sy, 0], [0, -Math.PI / 2, 0])
+          ]);
+        }
+        return {body: bodyGeo, glass: glassGeo, trim: trimGeo, chrome: chromeGeo,
+                head: headGeo, headLens: headLensGeo, tail: tailGeo, tailLens: tailLensGeo,
+                mirror: mirrorGeo, mirrorGlass: mirrorGlassGeo, tyre: tyreGeo, rim: rimGeo,
+                sign: signGeo, signText: signTextGeo, half: half};
+      };
+
+      // ---- v40: number plate + roof-sign textures ----
+      const cvPlateTex = (txt) => {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 84;
+        const g = cv.getContext('2d');
+        g.fillStyle = '#e9e7dd'; g.fillRect(0, 0, 256, 84);
+        g.fillStyle = '#20325e'; g.fillRect(0, 0, 256, 13); g.fillRect(0, 71, 256, 13);
+        g.fillStyle = '#15181c'; g.font = 'bold 46px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(txt, 128, 44);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+      };
+      const cvPlateGeo = (half) => cvMerge([
+        cvPlace(new THREE.PlaneGeometry(0.44, 0.135), [half + 0.050, 0.455, 0], [0, Math.PI / 2, 0]),
+        cvPlace(new THREE.PlaneGeometry(0.44, 0.135), [-half - 0.050, 0.455, 0], [0, -Math.PI / 2, 0])
+      ]);
+      const cvSignTex = (() => {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 72;
+        const g = cv.getContext('2d');
+        g.fillStyle = '#ffd93a'; g.fillRect(0, 0, 256, 72);
+        g.fillStyle = '#141414'; g.font = 'bold 54px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('TAXI', 128, 38);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+      })();
+      const carSignMat = new THREE.MeshStandardMaterial({map: cvSignTex, color: 0xffdf5e, emissive: 0xffd23a, emissiveIntensity: 0.85, roughness: 0.4});
+
+      // ---- v40: assemble one car from a shared geometry set ----
+      const makeCar = (geo, col, plateTxt) => {
         const g = new THREE.Group();
-        // v37: clearcoat paint (MeshPhysicalMaterial) + clearcoat glass + emissive lamps, on the lofted body
-        const paint = new THREE.MeshPhysicalMaterial({color: col, metalness: 0.5, roughness: 0.3, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 2.0});
+        const paint = new THREE.MeshPhysicalMaterial({color: col, metalness: 0.45, roughness: 0.28, clearcoat: 1.0, clearcoatRoughness: 0.045, envMapIntensity: 2.0});
         envMats.push([paint, 2.0]);            // registered so fx.t3dEnv drives envMapIntensity
         probeMats.push(paint);                 // v38: car paint
-        const body = new THREE.Mesh(carBodyGeo, paint);
-        body.castShadow = true; body.receiveShadow = true; g.add(body);
-        const glass = new THREE.Mesh(carGlassGeo, carGlassMat); g.add(glass);
-        for (const wx of [1.35, -1.35]) for (const wz of [0.83, -0.83]){
-          const ty = new THREE.Mesh(carTyreGeo, carTyreMat); ty.position.set(wx, 0.34, wz); ty.castShadow = true; g.add(ty);
-          const hb = new THREE.Mesh(carHubGeo, carHubMat); hb.position.set(wx, 0.34, wz); g.add(hb);
-        }
-        for (const lz of [0.60, -0.60]){
-          const hl = new THREE.Mesh(carHeadGeo, carHeadMat); hl.position.set(2.20, 0.79, lz); g.add(hl);
-          const tl = new THREE.Mesh(carTailGeo, carTailMat); tl.position.set(-2.12, 0.86, lz * 0.95); g.add(tl);
-        }
-        if (taxi){ const sign = new THREE.Mesh(carSignGeo, carSignMat); sign.position.set(-0.18, 1.60, 0); sign.castShadow = true; g.add(sign); }
+        const add = (gm, mat, cast) => { const m = new THREE.Mesh(gm, mat); m.castShadow = !!cast; m.receiveShadow = !!cast; g.add(m); return m; };
+        add(geo.body, paint, true);
+        add(geo.mirror, paint, true);
+        add(geo.glass, carGlassMat, false);
+        add(geo.trim, carTrimMat, true);
+        add(geo.chrome, carChromeMat, false);
+        add(geo.tyre, carTyreMat, true);
+        add(geo.rim, carRimMat, false);
+        add(geo.head, carHeadMat, false);
+        add(geo.headLens, carLensMat, false);
+        add(geo.tail, carTailMat, false);
+        add(geo.tailLens, carTailLensMat, false);
+        add(geo.mirrorGlass, carTrimMat, false);
+        const plateMat = new THREE.MeshStandardMaterial({map: cvPlateTex(plateTxt), roughness: 0.55, metalness: 0.0});
+        add(cvPlateGeo(geo.half), plateMat, false);
+        if (geo.sign){ add(geo.sign, carSignMat, true); add(geo.signText, carSignMat, false); }
         g.rotation.y = Math.PI / 2;                                  // nose along -z, width along x
         return g;
       };
-      const carCols = [0xb03a2a, 0x2a4a8a, 0xdcdcdc, 0x2a6a3a, 0xf2c200];   // the last one is the yellow cab
-      for (let i = 0; i < 5; i++){
+      // 4 body types, 5 cars: the hatchback shell is reused with a second colour
+      const carPlan = [
+        {type: 'van',       col: 0x3d4756, plate: 'NY 4821 K'},
+        {type: 'hatchback', col: 0xa32d24, plate: 'NY 7390 B'},
+        {type: 'sedan',     col: 0xb9bcc2, plate: 'NY 5106 S'},
+        {type: 'hatchback', col: 0x2f6b3c, plate: 'NY 2648 G'},
+        {type: 'taxi',      col: 0xf2c200, plate: 'NY 7T41 C'}
+      ];
+      const carGeoCache = {};
+      for (let i = 0; i < carPlan.length; i++){
+        const pl = carPlan[i];
+        if (!carGeoCache[pl.type]) carGeoCache[pl.type] = cvBuild(CV_BODIES[pl.type]);   // built once per body type
         const sgn = i % 2 ? 1 : -1, z = -40 + i * 18;
-        const car = makeCar(carCols[i], i === 4);
+        const car = makeCar(carGeoCache[pl.type], pl.col, pl.plate);
         car.position.set(sgn * 5.4, 0, z);
         city.add(car);
       }
@@ -6680,7 +7886,7 @@ async function initThree(){
         t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4;
         return t;
       };
-      const cloudSun = new THREE.Vector3(-25, 34, 18).normalize();
+      const cloudSun = new THREE.Vector3(CITY_SUN_DIR[0], CITY_SUN_DIR[1], CITY_SUN_DIR[2]).normalize();   // v40: same golden-hour sun as the key light
       const cloudDeck = new THREE.Group(); cloudDeck.visible = false; city.add(cloudDeck);
       const cloudVS = 'varying vec2 vUv; varying vec3 vWorld; uniform vec2 uRepeat; uniform vec2 uDrift;\n'
         + 'void main(){ vUv = uv * uRepeat + uDrift; vec4 wp = modelMatrix * vec4(position, 1.0); vWorld = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }';
@@ -6724,25 +7930,33 @@ async function initThree(){
       }
       const clouds = {ring: cloudRing, ringTex: cloudRingTex, deck: cloudDeck, layers: cloudLayers};
       // daylight lights
-      const citySun = new THREE.DirectionalLight(0xfff4e0, 1.05);
-      citySun.position.set(-25, 34, 18); citySun.castShadow = true;
-      skyDayMat.uniforms.sunPosition.value.set(citySun.position.x, citySun.position.y, citySun.position.z).normalize();   // sky sun == light sun
-      citySun.shadow.mapSize.set(1024, 1024);
+      // v40: the sun is now the key. Warm 0xffe3c0, a low golden-hour angle (24 deg elevation) so shadows
+      // run 2.2x the caster height down the street, and a shadow camera that covers the visible street +-22.
+      const citySun = new THREE.DirectionalLight(0xffe3c0, CITY_KEY * fx.t3dLight);
+      citySun.position.set(CITY_SUN_DIR[0] * CITY_SUN_DIST, CITY_SUN_DIR[1] * CITY_SUN_DIST, CITY_SUN_DIR[2] * CITY_SUN_DIST);
+      citySun.castShadow = true;
+      skyDayMat.uniforms.sunPosition.value.set(CITY_SUN_DIR[0], CITY_SUN_DIR[1], CITY_SUN_DIR[2]).normalize();   // sky sun == light sun
+      citySun.shadow.mapSize.set(2048, 2048);
       // v37: ortho box fitted to the visible street: +-22 instead of +-30 (60 m -> 44 m across 1024 texels,
       // 5.86 cm -> 4.30 cm per texel, 36% finer). three.js only re-projects a shadow camera when it
       // allocates the map, so updateProjectionMatrix() has to be called here (same trap as the arena key light).
-      citySun.shadow.camera.left = -34; citySun.shadow.camera.right = 10; citySun.shadow.camera.top = 22; citySun.shadow.camera.bottom = -22;
-      citySun.shadow.camera.near = 1; citySun.shadow.camera.far = 90;
+      // v40: symmetric box centred on the street origin — it covers the visible street +-22 m with
+      // margin (+-26 x +-30) for the rotated light-space axes of the low sun, and its depth window
+      // (1..200 at a 110 m light distance) still reaches the far end of the canyon.
+      citySun.shadow.camera.left = -26; citySun.shadow.camera.right = 26; citySun.shadow.camera.top = 30; citySun.shadow.camera.bottom = -30;
+      citySun.shadow.camera.near = 1; citySun.shadow.camera.far = 200;
       citySun.shadow.camera.updateProjectionMatrix();
       // v37: bias retuned for the 4.30 cm texel — a texel now covers 0.73x the ground it did at +-30,
       // so the offsets that hide acne can shrink by the same factor and give back the peter-pan gap.
-      citySun.shadow.bias = -0.0004; citySun.shadow.normalBias = 0.03;
+      citySun.shadow.bias = -0.0006; citySun.shadow.normalBias = 0.035;
       citySun.visible = false; scene.add(citySun);
       // v37: the hemisphere is the other half of the bounce. Its SKY colour is what an up-facing street
       // receives, so it is warmed off pure blue (0x9ec9ff -> 0xcbd6e2) and its GROUND colour is asphalt
       // (0x8a8a80 -> 0xb08a60); intensity 0.5 -> 0.62. Without this the road stays blue while only the walls
       // warm up, because a light from below cannot touch a surface that faces straight up.
-      const cityHemi = new THREE.HemisphereLight(0xcbd6e2, 0xb08a60, 0.62); cityHemi.visible = false; scene.add(cityHemi);
+      const cityHemi = new THREE.HemisphereLight(0x9fc4ff, 0x3a3f4a, CITY_SKY); cityHemi.visible = false; scene.add(cityHemi);
+      // v40: the hemisphere is the cool sky fill — 0x9fc4ff from above, a dark neutral 0x3a3f4a from below
+      // (the old 0xcbd6e2 / 0xb08a60 pair was so bright it was filling the sun's own shadows).
       // v37: fake global illumination — a warm fill arriving from BELOW (a DirectionalLight placed at -Y shines
       // up, tilted off vertical so vertical faces get a grazing warm bounce too, the way a real asphalt ground
       // does), plus one dim cool fill from the sun's side that penetrates geometry (castShadow false) and so
@@ -6751,6 +7965,12 @@ async function initThree(){
       cityBounce.position.set(0.45, -1, 0.32); cityBounce.castShadow = false; cityBounce.visible = false; scene.add(cityBounce);
       const cityFill = new THREE.DirectionalLight(0xbcd4f2, CITY_FILL);
       cityFill.position.set(-18, 16, 14); cityFill.castShadow = false; cityFill.visible = false; scene.add(cityFill);
+      // v40: warm rim — a kicker from the sun's opposite side (behind the subject), so the hero and the
+      // block edges keep a warm edge separation against the now much darker shadow side.
+      const cityRim = new THREE.DirectionalLight(0xffc98f, CITY_RIM);
+      cityRim.position.set(-0.62, 0.34, -0.71); cityRim.castShadow = false; cityRim.visible = false; scene.add(cityRim);
+      // v40: t3dKey colour stops — 0 = neutral daylight white, 0.5 = 0xffe3c0 (default), 1 = deep amber
+      const cityKeyStops = [new THREE.Color(0xfff4e0), new THREE.Color(0xffe3c0), new THREE.Color(0xffc98f)];
       // every city material, so the daylight envMapIntensity can be dialled as one knob
       const cityMats = [];
       city.traverse(o => { if (o.material && cityMats.indexOf(o.material) < 0 && o.material.envMapIntensity !== undefined) cityMats.push(o.material); });
@@ -6855,6 +8075,7 @@ async function initThree(){
       city.userData.terrain = {terrain: terrain, planting: planting};
       city.userData.env = cityEnvTex; city.userData.envMs = cityEnvMs;
       city.userData.bounce = cityBounce; city.userData.fill = cityFill; city.userData.mats = cityMats;
+      city.userData.rim = cityRim; city.userData.keyStops = cityKeyStops;      // v40
       city.userData.roadRefl = roadRefl; city.userData.roadWet = roadWet; city.userData.roadShock = roadShock;   // v38   // v37 wet-road reflection
       city.userData.probeMats = probeMats;                                   // v38 reflection probe targets
       city.userData.clouds = clouds;
@@ -7109,6 +8330,8 @@ async function initThree(){
          moonLight: moonLight, shafts: shafts, dust: dust, props: props, worldColliders: worldColliders, sconces: sconces, hills: hills,
          city: city, citySun: city.userData.sun, cityHemi: city.userData.hemi, skyDay: city.userData.skyDay, clouds: city.userData.clouds, cityFog: city.userData.fog, cityTerrain: city.userData.terrain, hemi: hemi, rim: rim, vfx: vfxState, h2: null, skClone: SkeletonUtilsClone,
          arenaEnv: arenaEnvTex, cityEnv: city.userData.env, cityBounce: city.userData.bounce, cityFill: city.userData.fill, cityMats: city.userData.mats, cityEnvMs: city.userData.envMs,
+         cityDet: city.userData.det,
+         cityRim: city.userData.rim, cityKeyStops: city.userData.keyStops,
          roadRefl: city.userData.roadRefl, roadWet: city.userData.roadWet, roadShock: city.userData.roadShock, cityProbeMats: city.userData.probeMats,
          haze: HZ, hazeSync: hazeSync};      // v38 sun-aware aerial perspective
     if (physWorld){ T.world = physWorld; T.bodies = []; T.lastPhysT = 0; T.charBody = physCharBody; }
@@ -7696,6 +8919,39 @@ function buildCityProbe(){
   return !!PROBE.env;
 }
 
+/* ---------- v40 camera / lens helpers ---------- */
+const CAM_FOV = 42;                 // base vertical FOV of the scene camera (must match the PerspectiveCamera below)
+
+// v40 — seeded 1-D value noise for the handheld drift: smoothstep interpolation between hashed lattice
+// points, range -1..1. A pure function of (x, seed) with no internal state, so renderAt(t), the motion-blur
+// analysis frames and an export all sample the exact same drift for the same t.
+function hhHash(i, seed){
+  let h = (Math.imul(i | 0, 374761393) + Math.imul(seed | 0, 668265263) + 0x9e3779b9) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h = (h ^ (h >>> 16)) >>> 0;
+  return (h / 4294967295) * 2 - 1;
+}
+function hhNoise(x, seed){
+  const i = Math.floor(x), f = x - i;
+  const a = hhHash(i, seed), b = hhHash(i + 1, seed);
+  return a + (b - a) * (f * f * (3 - 2 * f));
+}
+
+// v40 — distance from the camera to the look target (0, camLookY, 0) in metres. The auto-focus point.
+function camTargetDistance(){
+  if (!T || !T.camera) return 3;
+  const ty = T.camTarget ? T.camTarget.y : (fx.camLookY === undefined ? 1.15 : +fx.camLookY);
+  const p = T.camera.position;
+  return Math.max(0.05, Math.hypot(p.x, p.y - ty, p.z));
+}
+
+// v40 — the dofFocus key (metres, 0 = auto) resolved to a world focus distance in metres.
+function focusMetres(Ef){
+  const e = Ef || F || fx;
+  const v = +e.dofFocus || 0;
+  return v > 0.001 ? v : camTargetDistance();
+}
+
 function renderThree(t, W, H){
   if (!T) return;
   const THREE = T.THREE;
@@ -7725,12 +8981,34 @@ function renderThree(t, W, H){
     pitch += 0.004 * shk * Math.sin(t * 5.7 + 1.3);
     dist  *= 1 + 0.004 * shk * Math.sin(t * 3.1);
   }
+  // v40 — handheld drift: seeded low-frequency noise (0.05 .. 0.37 Hz), on by default at a small amount.
+  // An operator's body sway, not a shake: no snap, nothing above ~0.4 Hz, so it reads as a heavy rig held
+  // by a person. Amplitudes at handheld = 1: yaw 0.53 deg + 0.19 + 0.07, pitch 0.34 + 0.13, roll 0.15.
+  const hh = Math.max(0, Math.min(1, +E.handheld || 0));
+  if (hh > 0.0001){
+    const hs = +E.handheldSeed || 0;
+    yaw   += hh * (0.0092 * hhNoise(t * 0.11, hs + 1) + 0.0034 * hhNoise(t * 0.23, hs + 2) + 0.0012 * hhNoise(t * 0.37, hs + 3));
+    pitch += hh * (0.0060 * hhNoise(t * 0.09, hs + 4) + 0.0022 * hhNoise(t * 0.19, hs + 5));
+    dist  *= 1 + hh * 0.0022 * hhNoise(t * 0.05, hs + 7);          // a few mm of push-in drift
+    T.camRoll = hh * 0.0026 * hhNoise(t * 0.07, hs + 6);           // slow roll, applied after lookAt
+  } else T.camRoll = 0;
   T.camera.position.set(
     Math.sin(yaw) * Math.cos(pitch) * dist,
     1.3 + Math.sin(pitch) * dist,
     Math.cos(yaw) * Math.cos(pitch) * dist
   );
-  T.camera.lookAt(0, 1.15, 0);
+  // v40 — camLookY: the lens aims at (0, camLookY, 0) instead of the hard-wired 1.15, so a hovering hero
+  // (ch2Y / t3dHeight) can be framed. T.camTarget is what dofFocusForTarget() / auto-focus measure to.
+  const lookY = Math.max(-4, Math.min(12, E.camLookY === undefined ? 1.15 : +E.camLookY));
+  if (!T.camTarget) T.camTarget = new THREE.Vector3();
+  T.camTarget.set(0, lookY, 0);
+  T.camera.lookAt(T.camTarget);
+  if (T.camRoll) T.camera.rotateZ(T.camRoll);
+  // v40 — lens breathing: as the focus group racks in, the effective focal length shortens and the FOV
+  // opens a little. 1.1 deg of extra FOV at lensBreath = 1 when focused at 0.6 m, falling to 0 by 5 m.
+  const br = Math.max(0, Math.min(1, +E.lensBreath || 0));
+  const fovB = CAM_FOV + br * 1.1 * (1 - Math.max(0, Math.min(1, (focusMetres(E) - 0.6) / 4.4)));
+  if (Math.abs(T.camera.fov - fovB) > 1e-4){ T.camera.fov = fovB; T.camera.updateProjectionMatrix(); }
 
   // (cannon-es stepping now lives in stepCannon(), called from render() even when the 3D scene is off)
 
@@ -7775,6 +9053,8 @@ function renderThree(t, W, H){
     T.city.visible = cityOn; T.citySun.visible = cityOn; T.cityHemi.visible = cityOn; T.skyDay.visible = cityOn;
     if (T.cityBounce) T.cityBounce.visible = cityOn;
     if (T.cityFill) T.cityFill.visible = cityOn;
+    if (T.cityDet) T.cityDet.visible = cityOn && Math.max(0, +E.fxCityDetail || 0) > 0.5;   // v40 facade detail toggle
+    if (T.cityRim) T.cityRim.visible = cityOn;      // v40 warm rim
     // v37: swap the IBL with the world — daylight PMREM for the street, the arena's room env otherwise
     if (T.cityEnv || T.arenaEnv) T.scene.environment = cityOn ? (T.cityEnv || T.arenaEnv) : (T.arenaEnv || T.cityEnv);
     if (T.cityMats) for (let i = 0; i < T.cityMats.length; i++) T.cityMats[i].envMapIntensity = cityOn ? CITY_IBL_INTENSITY : 1;
@@ -7797,11 +9077,29 @@ function renderThree(t, W, H){
     if (T.embers) T.embers.visible = !cityOn;
     if (T.dust) T.dust.visible = !cityOn;
     if (cityOn){
-      T.citySun.intensity = 1.15 * Math.max(0, E.t3dSun);
-      if (T.cityBounce) T.cityBounce.intensity = CITY_BOUNCE * Math.max(0, E.t3dSun);
-      if (T.cityFill) T.cityFill.intensity = CITY_FILL * Math.max(0, E.t3dSun);
+      // ---- v40 golden-hour rig: sun = key (t3dLight), hemisphere = cool sky fill, kicker = warm rim ----
+      const sunK = Math.max(0, E.t3dSun);
+      // t3dShadowDir — sun azimuth offset in degrees, so the shadows can be raked round the street
+      const sAz = Math.max(-180, Math.min(180, +E.t3dShadowDir || 0)) * Math.PI / 180;
+      const sCa = Math.cos(sAz), sSa = Math.sin(sAz);
+      T.citySun.position.set((CITY_SUN_DIR[0] * sCa + CITY_SUN_DIR[2] * sSa) * CITY_SUN_DIST,
+                             CITY_SUN_DIR[1] * CITY_SUN_DIST,
+                             (-CITY_SUN_DIR[0] * sSa + CITY_SUN_DIR[2] * sCa) * CITY_SUN_DIST);
+      // t3dKey — warm/cool of the key: 0 neutral white, 0.5 = 0xffe3c0 (default), 1 deep amber
+      const kw = Math.max(0, Math.min(1, E.t3dKey === undefined ? 0.5 : +E.t3dKey));
+      if (T.cityKeyStops){
+        if (kw <= 0.5) T.citySun.color.copy(T.cityKeyStops[0]).lerp(T.cityKeyStops[1], kw / 0.5);
+        else T.citySun.color.copy(T.cityKeyStops[1]).lerp(T.cityKeyStops[2], (kw - 0.5) / 0.5);
+        if (T.cityRim) T.cityRim.color.copy(T.cityKeyStops[1]).lerp(T.cityKeyStops[2], kw);
+      }
+      T.citySun.intensity = CITY_KEY * Math.max(0, E.t3dLight) * sunK;      // key intensity comes from t3dLight
+      if (T.cityRim) T.cityRim.intensity = CITY_RIM * sunK;
+      if (T.cityBounce) T.cityBounce.intensity = CITY_BOUNCE * sunK;
+      if (T.cityFill) T.cityFill.intensity = CITY_FILL * sunK;
+      T.cityHemi.intensity = CITY_SKY * (0.5 + 0.5 * sunK);
       T.hemi.intensity = 0; T.rim.intensity = 0; T.fillLight.intensity = 0; T.key.intensity = 0.35 * E.t3dLight;
-      T.renderer.toneMappingExposure = 0.95;
+      T.renderer.toneMappingExposure = CITY_EXPOSURE;
+      CITY_GRADE.on = 1;                        // v40: post-LUT black point + contrast (see CITY_GRADE)
       // PBR sky: drive the scattering uniforms from the sun direction, and make the fog haze the same tint
       const sku = T.skyDay && T.skyDay.material && T.skyDay.material.uniforms;
       if (sku){
@@ -7813,19 +9111,21 @@ function renderThree(t, W, H){
         sku.hazeVeilAmt.value = 0.34 * hk;
         // fog = the horizon haze the dome mixes in (same tint, same exposure, mean azimuth factor 0.25)
         T.scene.fog.color.copy(sku.hazeColor.value).lerp(sku.hazeSun.value, 0.25).multiplyScalar(sku.exposure.value);
-        T.scene.fog.density = 0.0035 + E.t3dFog * 0.25;
+        T.scene.fog.density = 0.0012 + E.t3dFog * 0.14;      // v40: was 0.0035 + 0.25*d — the near/mid street was fogged out
         if (T.hazeSync) T.hazeSync(sku, E);        // v38: sun-aware, distance-graded haze
       } else {
-        T.scene.fog.color.setHex(0xa9c3d8); T.scene.fog.density = 0.0035 + E.t3dFog * 0.25;
+        T.scene.fog.color.setHex(0xa9c3d8); T.scene.fog.density = 0.0012 + E.t3dFog * 0.14;   // v40
       }
       if (T.braziers) for (let i = 0; i < T.braziers.length; i++) T.braziers[i].light.intensity = 0;
-      // v37: wet-road reflection — strength = t3dWet * 0.6; at 0 the Reflector is hidden and costs nothing
+      // v40: wet-road reflection — strength = t3dWet * 1.6 (the shader now applies a water fresnel on top,
+      // so the raw strength has to be able to reach a full mirror at grazing angles); t3dWet 0 hides it.
       const rw = Math.max(0, Math.min(1, E.t3dWet));
       if (T.roadWet) T.roadWet.value = rw;
       if (T.roadRefl){
-        const rstr = rw * 0.6;
+        const rstr = rw * 1.6;
         T.roadRefl.visible = rstr > 0.002;
         T.roadRefl.material.uniforms.uStrength.value = rstr;
+        T.roadRefl.material.uniforms.uTime.value = t;      // v40: wind ripples / shimmer
       }
       if (T.roadShock){                                   // v38: shock ripple on the wet asphalt + its reflector
         const sks = Math.max(0, Math.min(1, +E.fxShock || 0));
@@ -7957,6 +9257,7 @@ function renderThree(t, W, H){
       const hero = hi === 0 ? h2.s : h2.h;
       const on = !!Math.round(hi === 0 ? E.ch2On : E.ch3On) && !T.modelRoot;
       hero.root.visible = on;
+      if (hero.heroU && hero.heroU.rim) hero.heroU.rim.light.visible = on;
       if (!on) continue;
       const hx = hi === 0 ? E.ch2X : E.ch3X, hy = hi === 0 ? E.ch2Y : E.ch3Y, hz = hi === 0 ? E.ch2Z : E.ch3Z;
       const hyaw = hi === 0 ? E.ch2Yaw : E.ch3Yaw, hanim = hi === 0 ? E.ch2Anim : E.ch3Anim, hsc = hi === 0 ? E.ch2Scale : E.ch3Scale;
@@ -7964,6 +9265,19 @@ function renderThree(t, W, H){
       hero.root.scale.setScalar(hs2);
       hero.root.position.set(hx, hy + 0.825 * hs2, hz);
       hero.root.rotation.y = hyaw;
+      // v40: keep the suit's muscle-shading uniforms + the rim light locked to the hero
+      if (hero.heroU){
+        hero.heroU.pos.value.copy(hero.root.position);
+        hero.heroU.scl.value = hs2;
+        const rr = hero.heroU.rim;
+        if (rr){
+          const cy = Math.cos(hyaw), sy = Math.sin(hyaw);
+          rr.target.position.set(hx, hy + 1.02 * hs2, hz);                                  // aim at the chest
+          rr.light.position.set(hx + cy * 1.15 - sy * 0.90, hy + 1.15 * hs2 + 0.55, hz - sy * 1.15 - cy * 0.90);   // behind-right, above
+          rr.light.intensity = 1.05 * Math.max(0.35, Math.min(1.8, +E.t3dSun || 1));
+          rr.light.visible = true;
+        }
+      }
       const sp2 = Math.max(0.05, +E.t3dClipSpeed || 1);
       const want2 = ['idle', 'walk', 'run', 'fly'][Math.max(0, Math.min(3, Math.round(hanim)))];
       const act2 = hero.actions[want2];
@@ -8363,7 +9677,14 @@ function buildHeroes(srcRoot, clips){
   if (!HT) console.warn('hero_textures.js not loaded - hero looks stay v35');
   const TX = { chest: HT ? HT.supermanChest() : null, suit: HT ? HT.supermanSuit() : null,
                cape: HT ? HT.supermanCape() : null, skin: HT ? HT.hulkSkin() : null,
-               pants: HT ? HT.hulkPants() : null };
+               pants: HT ? HT.hulkPants() : null,
+               // v40 Superman realism set (normal / roughness / inner-face companions)
+               chestN: HT ? HT.supermanChestNormal() : null, chestR: HT ? HT.supermanChestRough() : null,
+               suitN: HT ? HT.supermanSuitNormal() : null,  suitR: HT ? HT.supermanSuitRough() : null,
+               capeIn: HT ? HT.supermanCapeInner() : null,  capeN: HT ? HT.supermanCapeNormal() : null,
+               skinMap: HT ? HT.supermanSkin() : null,      skinR: HT ? HT.supermanSkinRough() : null,
+               hair: HT ? HT.supermanHair() : null,         hairN: HT ? HT.supermanHairNormal() : null,
+               brows: HT ? HT.supermanBrows() : null };
   const composeMap = (baseTex, topTex, mode, alpha) => {
     const bi = baseTex && baseTex.image;
     const w = (bi && bi.width) || 1024, h = (bi && bi.height) || 1024;
@@ -8384,12 +9705,65 @@ function buildHeroes(srcRoot, clips){
     t.anisotropy = 8; t.needsUpdate = true;
     return t;
   };
+  // v40: keep the garment's own folds / seams / wear as a *relative luminance* detail layer, but take the
+  // colour from the procedural suit map. A plain multiply of the dark denim clothes map crushed the suit to
+  // near-black, which is most of why the intro read as "not realistic".
+  const composeSuit = (baseTex, topTex, detail) => {
+    const bi = baseTex && baseTex.image, ti = topTex && topTex.image;
+    const w = (bi && bi.width) || 1024, h = (bi && bi.height) || 1024;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d');
+    if (!bi || !ti){ g.fillStyle = '#2f6ad2'; g.fillRect(0, 0, w, h); }
+    else {
+      const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+      const tg = tmp.getContext('2d');
+      tg.drawImage(bi, 0, 0, w, h);
+      const bd = tg.getImageData(0, 0, w, h).data;
+      tg.clearRect(0, 0, w, h); tg.drawImage(ti, 0, 0, w, h);
+      const td = tg.getImageData(0, 0, w, h).data;
+      let sum = 0, cnt = 0;
+      for (let i = 0, n = w * h; i < n; i += 97){ const o = i * 4; sum += 0.299 * bd[o] + 0.587 * bd[o + 1] + 0.114 * bd[o + 2]; cnt++; }
+      const mean = Math.max(8, sum / Math.max(1, cnt));
+      const out = tg.createImageData(w, h), od = out.data;
+      const k = (detail === undefined) ? 0.5 : detail;
+      for (let i = 0; i < w * h; i++){
+        const o = i * 4;
+        const lum = 0.299 * bd[o] + 0.587 * bd[o + 1] + 0.114 * bd[o + 2];
+        let f = lum / mean;
+        f = f < 0.45 ? 0.45 : (f > 1.85 ? 1.85 : f);
+        f = 1 + k * (f - 1);
+        od[o]     = Math.min(255, td[o]     * f);
+        od[o + 1] = Math.min(255, td[o + 1] * f);
+        od[o + 2] = Math.min(255, td[o + 2] * f);
+        od[o + 3] = 255;
+      }
+      tg.putImageData(out, 0, 0);
+      g.drawImage(tmp, 0, 0);
+    }
+    const t = new TH.CanvasTexture(cv);
+    t.colorSpace = TH.SRGBColorSpace;
+    t.flipY = baseTex ? baseTex.flipY : true;
+    t.wrapS = baseTex ? baseTex.wrapS : TH.RepeatWrapping;
+    t.wrapT = baseTex ? baseTex.wrapT : TH.RepeatWrapping;
+    t.anisotropy = 8; t.needsUpdate = true;
+    return t;
+  };
+  // v40: clearcoat needs MeshPhysicalMaterial; the GLB's standard materials are upgraded in place
+  const phys = (m) => {
+    if (!m || m.isMeshPhysicalMaterial) return m;
+    const p = new TH.MeshPhysicalMaterial().copy(m);
+    p.name = m.name; p.userData = m.userData;
+    return p;
+  };
+
   const mk = (kind) => {
     const root = T.skClone(srcRoot);
     root.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       delete o.material.userData.envReg;   // clone() copies userData — re-register the clone so t3dEnv scales it
       if (!o.material.userData.envReg){ o.material.userData.envReg = 1; if (T.envMats) T.envMats.push([o.material, o.material.envMapIntensity]); } } });
     const mat = (n) => { let m = null; root.traverse(o => { if (o.isMesh && o.material && o.material.name === n) m = o.material; }); return m; };
+    // v40: per-hero uniforms for the suit's world-space muscle shading + the rim light (filled in below)
+    const heroU = {pos: {value: new TH.Vector3(0, 0, 0)}, scl: {value: 1.16}, rim: null};
     const meshOf = (n) => { let r = null; root.traverse(o => { if (o.isMesh && o.material && o.material.name === n) r = o; }); return r; };
     // v37 body kit. Every clip carries a constant-1 .scale track on all 53 bones, so a bone.scale written once
     // here is overwritten by the mixer on its first update (that is why the v36 bulk() calls never showed).
@@ -8399,23 +9773,108 @@ function buildHeroes(srcRoot, clips){
     const KIT = {}, kitRot = [];
     const kitTarget = (n, sxz, sy, sz) => { KIT[n] = [sxz, sy === undefined ? 1 : sy, sz === undefined ? sxz : sz]; };
     if (kind === 1){                        // SUPERMAN: blue suit, red boots, dark hair, S-shield, red cape
-      const sk = mat('skin'); if (sk) sk.color.setStyle('#c98d68');
-      const cl = mat('clothes'); if (cl){
+      // ---- v40 skin: pore map + a soft sheen, a shade less orange than v37
+      const skMesh = meshOf('skin');
+      if (skMesh && !skMesh.material.isMeshPhysicalMaterial){
+        skMesh.material = phys(skMesh.material);
+        delete skMesh.material.userData.envReg; skMesh.material.userData.envReg = 1;
+        if (T.envMats) T.envMats.push([skMesh.material, skMesh.material.envMapIntensity]);
+      }
+      const sk = mat('skin'); if (sk){
+        sk.color.setStyle('#d6ccc8');                                   // v40: was #c98d68 (that orange is what clipped the face)
+        if (TX.skinMap) sk.map = composeMap(sk.map, TX.skinMap, 'multiply', 1.0);
+        if (TX.skinR){ sk.roughnessMap = TX.skinR; sk.roughness = 1.0; } // the map carries the value (~0.52 = soft sheen)
+        else sk.roughness = 0.62;
+        sk.metalness = 0.0;
+        if (sk.clearcoat !== undefined){ sk.clearcoat = 0.05; sk.clearcoatRoughness = 0.6; }   // thin sebum sheen, not plastic
+        if (sk.normalMap) sk.normalScale.set(0.62, 0.62);
+        if (sk.specularIntensity !== undefined) sk.specularIntensity = 0.32;   // tame the blown white grazing edge on the jaw
+        sk.envMapIntensity = 0.38;
+        sk.needsUpdate = true;
+      }
+      // ---- v40 suit: recolour + weave normal/roughness + anatomy shading in the shader
+      const clMesh = meshOf('clothes');
+      if (clMesh && !clMesh.material.isMeshPhysicalMaterial){
+        clMesh.material = phys(clMesh.material);
+        delete clMesh.material.userData.envReg; clMesh.material.userData.envReg = 1;
+        if (T.envMats) T.envMats.push([clMesh.material, clMesh.material.envMapIntensity]);
+      }
+      const cl = clMesh ? clMesh.material : mat('clothes');
+      if (cl){
         cl.color.setRGB(1, 1, 1);
-        if (TX.suit) cl.map = composeMap(cl.map, TX.suit, 'multiply', 1.0);
-        cl.roughness = 0.62; cl.needsUpdate = true;
+        if (TX.suit) cl.map = composeSuit(cl.map, TX.suit, 0.42);
+        if (TX.suitN){ cl.normalMap = TX.suitN; if (cl.normalScale) cl.normalScale.set(0.55, 0.55); }
+        if (TX.suitR){ cl.roughnessMap = TX.suitR; cl.roughness = 1.0; }
+        cl.metalness = 0.0;
+        if (cl.clearcoat !== undefined){ cl.clearcoat = 0.22; cl.clearcoatRoughness = 0.38; }   // fabric sheen
+        cl.envMapIntensity = 0.85;
+        // anatomy-aligned muscle shading (the clothes UV atlas is scattered, so a UV-space muscle
+        // map lands on the wrong body part). World-space, cheap, symmetric about the mid-line.
+        cl.onBeforeCompile = (sh) => {
+          sh.uniforms.uHeroPos = heroU.pos;
+          sh.uniforms.uHeroScl = heroU.scl;
+          sh.vertexShader = 'varying vec3 vHeroW;\n' + sh.vertexShader.replace('#include <project_vertex>',
+            '#include <project_vertex>\n  vHeroW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+          sh.fragmentShader = 'uniform vec3 uHeroPos;\nuniform float uHeroScl;\nvarying vec3 vHeroW;\n' +
+            sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' +
+              '  {\n' +
+              '    vec3 hp = (vHeroW - uHeroPos) / max(0.001, uHeroScl);\n' +
+              '    float front = smoothstep(-0.02, 0.10, hp.z);\n' +
+              '    float m = 0.0;\n' +
+              '    vec2 p1 = vec2(abs(hp.x) - 0.085, hp.y - 0.405);\n' +
+              '    m += 0.11 * exp(-dot(p1, p1) / 0.0075);\n' +
+              '    m -= 0.10 * exp(-(hp.x * hp.x) / 0.0009) * smoothstep(0.28, 0.36, hp.y) * (1.0 - smoothstep(0.44, 0.52, hp.y));\n' +
+              '    m -= 0.09 * exp(-pow((hp.y - 0.305) / 0.035, 2.0)) * smoothstep(0.02, 0.10, abs(hp.x)) * (1.0 - smoothstep(0.20, 0.26, abs(hp.x)));\n' +
+              '    float ay = fract((hp.y - 0.02) / 0.075);\n' +
+              '    m -= 0.07 * exp(-pow((ay - 0.5) / 0.16, 2.0)) * smoothstep(0.00, 0.02, hp.y) * (1.0 - smoothstep(0.19, 0.23, hp.y)) * (1.0 - smoothstep(0.09, 0.13, abs(hp.x)));\n' +
+              '    diffuseColor.rgb *= (1.0 + m * front);\n' +
+              '  }');
+        };
+        cl.needsUpdate = true;
       }
       const sh = mat('shoes'); if (sh) sh.color.setStyle('#9c1212');
-      const hr = mat('hair'); if (hr) hr.color.setStyle('#151210');
+      // ---- v40 hair: blue-black strand map + strand normal, composited source-atop so the GLB alpha silhouette survives
+      const hr = mat('hair'); if (hr){
+        hr.color.setRGB(1, 1, 1);
+        if (TX.hair) hr.map = composeMap(hr.map, TX.hair, 'source-atop', 0.92);
+        if (TX.hairN){ hr.normalMap = TX.hairN; hr.normalScale = new TH.Vector2(0.85, 0.85); }
+        hr.roughness = 0.42; hr.metalness = 0.05; hr.envMapIntensity = 0.8;
+        hr.needsUpdate = true;
+      }
+      // ---- v40 brows / lashes: dark blue-black strand tint, alphaTest dropped so the fine hairs survive
+      const br = mat('eyebrows'); if (br){
+        if (TX.brows) br.map = composeMap(br.map, TX.brows, 'source-atop', 0.85);
+        br.color.setRGB(1, 1, 1); br.alphaTest = 0.12; br.opacity = 1.0; br.roughness = 0.95; br.metalness = 0.0; br.needsUpdate = true;
+      }
+      const ls = mat('eyelashes'); if (ls){
+        if (TX.brows) ls.map = composeMap(ls.map, TX.brows, 'source-atop', 0.85);
+        ls.color.setRGB(1, 1, 1); ls.alphaTest = 0.12; ls.opacity = 1.0; ls.roughness = 0.95; ls.metalness = 0.0; ls.needsUpdate = true;
+      }
+      // ---- v40 eyes: wet cornea without the milky blow-out v37 had (env 1.6 + clearcoat 1.0 read as white)
+      const ey = mat('eyes'); if (ey){
+        ey.envMapIntensity = 0.85;
+        if (ey.roughness !== undefined) ey.roughness = 0.07;
+        if (ey.clearcoat !== undefined){ ey.clearcoat = 1.0; ey.clearcoatRoughness = 0.03; }
+        if (ey.color) ey.color.setRGB(0.78, 0.80, 0.84);     // sit the iris down a stop
+        ey.needsUpdate = true;
+      }
       kitTarget('spine_03', 1.05, 1.02, 1.10);        // chest: x width 1.05, y lift 1.02, z depth 1.10 (bone local Z ~ forward)
       kitTarget('upperarm_l', 1.08); kitTarget('upperarm_r', 1.08);
       {
-        const em = new TH.Mesh(new TH.PlaneGeometry(0.17, 0.17),
-          new TH.MeshStandardMaterial({map: TX.chest, color: 0xffffff, transparent: true, alphaTest: 0.35, depthWrite: false,
-            polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.55, metalness: 0.05, side: TH.DoubleSide}));
-        em.position.set(0, 0.46, 0.135); em.rotation.x = -0.10; em.renderOrder = 2; root.add(em);
-        em.material.envMapIntensity = 0.5;
-        if (T.envMats) T.envMats.push([em.material, 0.5]);
+        // ---- v40 S-shield: wrapped onto the chest curve, sized and seated on the sternum (v37's
+        //      0.17 plane sat at z 0.135, i.e. *inside* the chest, and only its top edge poked out)
+        const EG = new TH.PlaneGeometry(0.27, 0.245, 10, 10);
+        const ep = EG.attributes.position;
+        for (let i = 0; i < ep.count; i++){ const x = ep.getX(i); ep.setZ(i, -2.35 * x * x); }
+        EG.computeVertexNormals();
+        const em = new TH.Mesh(EG, new TH.MeshPhysicalMaterial({map: TX.chest, normalMap: TX.chestN, roughnessMap: TX.chestR,
+          color: 0xffffff, roughness: 1.0, metalness: 0.35, clearcoat: 1.0, clearcoatRoughness: 0.05,
+          transparent: true, alphaTest: 0.4, depthWrite: false,
+          polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: TH.DoubleSide}));
+        em.position.set(0, 0.405, 0.201); em.rotation.x = -0.40; em.renderOrder = 2; root.add(em);
+        em.material.envMapIntensity = 0.9;
+        if (T.envMats) T.envMats.push([em.material, 0.9]);
+        // ---- v40 cape: twill weave, outer face bright red, lining (the face toward the body) darker
         const cg = new TH.PlaneGeometry(0.60, 1.02, 6, 9);
         const cp = cg.attributes.position;
         for (let i = 0; i < cp.count; i++){
@@ -8427,14 +9886,31 @@ function buildHeroes(srcRoot, clips){
         }
         cg.translate(0, -0.51, 0);          // v37: pivot the cape on its TOP edge so the swing happens at the attachment
         cg.computeVertexNormals();
-        const cape = new TH.Mesh(cg, new TH.MeshStandardMaterial({map: TX.cape, color: 0xffffff, roughness: 0.80, metalness: 0.04, side: TH.DoubleSide}));
+        const capeMat = new TH.MeshPhysicalMaterial({map: TX.capeIn || TX.cape, color: 0xffffff, roughness: 0.82, metalness: 0.02,
+          side: TH.FrontSide, normalMap: TX.capeN, clearcoat: 0.0});
+        if (TX.capeN && capeMat.normalScale) capeMat.normalScale.set(0.9, 0.9);
+        const cape = new TH.Mesh(cg, capeMat);
         cape.position.set(0, 0.535, -0.155);   // v37: pinned on the shoulder line (clavicle_l y = 0.519) instead of the mid-back
         cape.rotation.x = 0.14; cape.castShadow = true; root.add(cape);
         cape.material.envMapIntensity = 0.55;
         if (T.envMats) T.envMats.push([cape.material, 0.55]);
+        // outer face: same geometry, BackSide, brighter red
+        const capeBack = new TH.Mesh(cg, new TH.MeshPhysicalMaterial({map: TX.cape, color: 0xffffff, roughness: 0.82, metalness: 0.02,
+          side: TH.BackSide, normalMap: TX.capeN, clearcoat: 0.0}));
+        if (TX.capeN && capeBack.material.normalScale) capeBack.material.normalScale.set(0.9, 0.9);
+        capeBack.material.envMapIntensity = 0.6;
+        if (T.envMats) T.envMats.push([capeBack.material, 0.6]);
+        cape.add(capeBack);
         cape.userData.cl = { base: cg.attributes.position.array.slice() };
         T._capes = T._capes || []; T._capes.push(cape);
       }
+      // ---- v40 rim light: cool back-light that tracks the hero (updated in the ch2* block below)
+      const rimL = new TH.DirectionalLight(0xbcd2ff, 1.05);
+      rimL.castShadow = false; rimL.visible = false;
+      const rimT = new TH.Object3D();
+      rimL.target = rimT;
+      T.scene.add(rimL); T.scene.add(rimT);
+      heroU.rim = {light: rimL, target: rimT};
     } else {                                // HULK: green skin, bare torso, purple torn trousers
       const sk = mat('skin'); if (sk){
         sk.color.setRGB(1, 1, 1);
@@ -8481,7 +9957,8 @@ function buildHeroes(srcRoot, clips){
     const byName = {}; for (const c of clips) byName[c.name.toLowerCase()] = c;
     const actions = {};
     ['idle', 'walk', 'run', 'fly'].forEach((n, i) => { const clip = byName[n] || clips[i]; if (clip){ const a = mixer.clipAction(clip); a.loop = TH.LoopRepeat; actions[n] = a; } });
-    return {root: root, mixer: mixer, actions: actions, cur: null, prev: null, curName: '', fadeStart: -1, restQ: restQ, bones: bones, kit: kit};
+    return {root: root, mixer: mixer, actions: actions, cur: null, prev: null, curName: '', fadeStart: -1, restQ: restQ, bones: bones, kit: kit,
+            heroU: heroU};   // v40: suit shading uniforms + rim light
   };
   T.h2 = {s: mk(1), h: mk(2)};
 }
@@ -8736,11 +10213,63 @@ function drawOverlays(c, W, H){
   drawCharacter(c, W, H);
   drawModel(c, W, H);
 
-  if (F.letterbox){
-    const bar = Math.round(H * 0.125);
+  // v40 — a real scope letterbox: the active picture keeps W / letterboxRatio of height, centred, so the
+  // bars are 12.8 % of a 16:9 frame (2.39:1) and stay correct at any output aspect. The old fixed 12.5 %
+  // of H was only right at 16:9 and gave 2.22:1 there.
+  const barH = F.letterbox ? Math.max(0, Math.round((H - W / Math.max(1.0, +F.letterboxRatio || 2.39)) / 2)) : 0;
+  if (barH > 0){
     c.fillStyle = '#000';
-    c.fillRect(0, 0, W, bar);
-    c.fillRect(0, H - bar, W, bar);
+    c.fillRect(0, 0, W, barH);
+    c.fillRect(0, H - barH, W, barH);
+  }
+
+  // v40 — anamorphic streak tied to the sun. An anamorphic front element smears a point source into a long
+  // horizontal line, so the streak is anchored on the sun's screen position (the same projection the god
+  // rays and flare use) and its brightness follows the sun's gain. It is clipped to the active picture
+  // area, so it never paints over the letterbox bars, and it fades as the sun leaves the frame — in the
+  // New York day world the sun rides ~48 deg up and always sits just above the top edge, so the streak
+  // reads as a blue bar hugging the top of the picture. Separate from the highlight streak pass, which
+  // smears every bright pixel rather than the sun.
+  if (F.streak > 0.001){
+    const SUNS = sunScreenUV();
+    if (SUNS && SUNS.gain > 0.001){
+      const out = Math.max(0, SUNS.u - 1, -SUNS.u, SUNS.v - 1, -SUNS.v);   // how far outside the frame
+      const vis = Math.exp(-out / 0.60);
+      const k = Math.max(0, Math.min(1, F.streak)) * Math.min(1, 0.30 + 0.70 * SUNS.gain) * vis;
+      const actH = H - 2 * barH;
+      const sx = Math.max(0.02, Math.min(0.98, SUNS.u)) * W;
+      const sy = Math.max(barH + actH * 0.015, Math.min(H - barH - actH * 0.015, (1 - SUNS.v) * H));
+      if (k > 0.004){
+        c.save();
+        c.beginPath(); c.rect(0, barH, W, actH); c.clip();        // stay inside the picture
+        c.globalCompositeOperation = 'lighter';
+        c.translate(sx, sy);
+        // long thin blue streak: a circular radial gradient drawn in a squashed space = a very wide ellipse
+        const L = W * 0.95, th = Math.max(1.2, H * (0.004 + 0.014 * k));
+        c.save();
+        c.scale(1, th / L);
+        const sg2 = c.createRadialGradient(0, 0, 0, 0, 0, L);
+        sg2.addColorStop(0.00, `rgba(235,246,255,${0.85 * k})`);
+        sg2.addColorStop(0.10, `rgba(150,205,255,${0.42 * k})`);
+        sg2.addColorStop(0.42, `rgba(90,150,255,${0.16 * k})`);
+        sg2.addColorStop(1.00, 'rgba(0,0,0,0)');
+        c.fillStyle = sg2;
+        c.beginPath(); c.arc(0, 0, L, 0, Math.PI * 2); c.fill();
+        c.restore();
+        // hot near-white core right at the sun
+        const L2 = W * 0.16, th2 = Math.max(1, H * 0.0022);
+        c.save();
+        c.scale(1, th2 / L2);
+        const cg = c.createRadialGradient(0, 0, 0, 0, 0, L2);
+        cg.addColorStop(0, `rgba(255,255,255,${0.90 * k})`);
+        cg.addColorStop(0.35, `rgba(200,228,255,${0.42 * k})`);
+        cg.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = cg;
+        c.beginPath(); c.arc(0, 0, L2, 0, Math.PI * 2); c.fill();
+        c.restore();
+        c.restore();
+      }
+    }
   }
 
   if (F.text){
@@ -8806,7 +10335,7 @@ function effectiveFx(t){
                           downscales the frame to the same 1/4-res grid and runs a golden-angle disk
                           bokeh whose radius grows with |depth - focus|. Bright samples are weighted
                           up so out-of-focus highlights spread into bokeh discs.
-   Keys:  dof (0..1 strength)   dofFocus (0..1 focus distance, log-mapped over the camera near..far). */
+   Keys:  dof (0..1 strength)   dofFocus (v40: world focus distance in METRES, 0 = auto-focus on the look target). */
 const DOF_Q = 4;                              // downscale factor (1/4 res) for depth + bokeh buffers
 const DOF = { rt:null, mat:null, buf:null, w:0, h:0, depth:null, coc:null, off:null,
               srcC:null, srcCtx:null, outC:null, outCtx:null,
@@ -8814,18 +10343,19 @@ const DOF = { rt:null, mat:null, buf:null, w:0, h:0, depth:null, coc:null, off:n
 const DOF_SAMPLES = 32;                       // disk taps per pixel
 const DOF_HL = 1.8;                           // bokeh-highlight weight boost on bright taps
 
-// dofFocus 0..1 -> world focus distance, log-mapped over the camera's near..far planes
+// v40 — dofFocus (metres) -> world focus distance in metres. 0 means AUTO: rack onto the look target.
+// Clamped to the camera's near..far planes so an out-of-range value can never blank the bokeh.
 function dofFocusDistance(f){
   const n = Math.max(0.001, DOF.near || 0.1), fa = Math.max(n + 0.001, DOF.far || 200);
-  const u = Math.max(0, Math.min(1, +f || 0));
-  return n * Math.pow(fa / n, u);
+  const v = +f || 0;
+  const m = v > 0.001 ? v : camTargetDistance();
+  return Math.max(n, Math.min(fa, m));
 }
-// the dofFocus value that puts the focus plane exactly on the camera's look target (0, 1.15, 0)
+// v40 — the dofFocus value (metres) that puts the focus plane exactly on the camera's look target
+// (0, camLookY, 0). Handy for solving a hero shot: setFx({dofFocus: CGI.dofFocusForTarget()}).
 function dofFocusForTarget(){
-  if (!T || !T.camera) return 0.54;
-  const n = Math.max(0.001, T.camera.near), fa = Math.max(n + 0.001, T.camera.far);
-  const d = T.camera.position.distanceTo(new T.THREE.Vector3(0, 1.15, 0));
-  return Math.max(0, Math.min(1, Math.log(Math.max(n, d) / n) / Math.log(fa / n)));
+  if (!T || !T.camera) return 3;
+  return +camTargetDistance().toFixed(3);
 }
 
 // depth pass: 1/4-res MeshDepthMaterial render of the scene, read back into DOF.depth (world units)
@@ -9231,6 +10761,7 @@ let trailC = null, trailCtx = null, lastTrailT = 0;
 function render(t){
   const W = out.width, H = out.height;
   F = effectiveFx(t);
+  CITY_GRADE.on = 0;      // v40: cleared every frame — renderThree() sets it again when the daylight world is on
   if (T && T.world && fx.physOn) stepCannon(t);
   if (t < lastPhysT) { CHAINS.tail.pts = null; CHAINS.cape.pts = null; }
   stepPhysics(Math.max(0, Math.min(0.08, t - lastPhysT)) || 0.016);
@@ -9798,8 +11329,19 @@ window.CGI = {
     return true;
   },
   getFx(){ return Object.assign({}, fx); },
-  dofFocusForTarget(){ return dofFocusForTarget(); },          // v37: dofFocus that focuses the look target
-  dofFocusDistance(f){ return dofFocusDistance(f === undefined ? fx.dofFocus : f); },   // v37: dofFocus -> world distance
+  dofFocusForTarget(){ return dofFocusForTarget(); },          // v40: dofFocus in METRES that focuses the look target
+  dofFocusDistance(f){ return dofFocusDistance(f === undefined ? fx.dofFocus : f); },   // v40: dofFocus (m, 0 = auto) -> world metres
+  // v40: what the camera is actually doing this frame — the test hook for the camera / lens patch
+  camInfo(){
+    if (!T || !T.camera) return null;
+    const c = T.camera, p = c.position;
+    return { lookY: T.camTarget ? +T.camTarget.y.toFixed(3) : null,
+             fov: +c.fov.toFixed(3), roll: +(T.camRoll || 0).toFixed(5),
+             pos: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
+             targetDist: +camTargetDistance().toFixed(3), focus: +focusMetres().toFixed(3),
+             handheld: +fx.handheld, seed: +fx.handheldSeed, lensBreath: +fx.lensBreath,
+             sun: (function(){ const u = sunScreenUV(); return u ? {u: +u.u.toFixed(3), v: +u.v.toFixed(3), gain: +u.gain.toFixed(3)} : null; })() };
+  },
   dofInfo(){ return {w: DOF.w, h: DOF.h, focus: DOF.focus, bokehMs: +DOF.lastMs.toFixed(2), depthMs: +(DOF.depthMs || 0).toFixed(2), active: DOF.active, depth: !!DOF.depth}; },
   ssaoInfo(){ return {ms: +SSAO.ms.toFixed(2), active: SSAO.active, radiusDepthPx: SSAO.r, w: SSAO.w, h: SSAO.h}; },   // v38
   describe(){
@@ -9859,14 +11401,16 @@ window.CGI = {
     const tracks = ['t3dYaw', 't3dPitch', 't3dDist'];
     const useH = tbl.some(r => r[1].height !== undefined);
     if (useH) tracks.push('t3dHeight');
+    const useL = tbl.some(r => r[1].look !== undefined);      // v40: optional camLookY track in a preset row
+    if (useL) tracks.push('camLookY');
     pushHistory();
-    if (o.clear !== false) ['t3dYaw', 't3dPitch', 't3dDist', 't3dHeight'].forEach(k => { delete keys[k]; });
+    if (o.clear !== false) ['t3dYaw', 't3dPitch', 't3dDist', 't3dHeight', 'camLookY'].forEach(k => { delete keys[k]; });
     let n = 0;
     for (const row of tbl){
       const t = Math.max(0, Math.min(duration, a + (b - a) * row[0]));
       const v = row[1];
       for (const k of tracks){
-        const val = k === 't3dYaw' ? v.yaw : k === 't3dPitch' ? v.pitch : k === 't3dDist' ? v.dist : (v.height === undefined ? null : v.height);
+        const val = k === 't3dYaw' ? v.yaw : k === 't3dPitch' ? v.pitch : k === 't3dDist' ? v.dist : k === 'camLookY' ? (v.look === undefined ? null : v.look) : (v.height === undefined ? null : v.height);
         if (val === null || val === undefined) continue;
         if (addKey(k, t, +val, ease)) n++;
       }
