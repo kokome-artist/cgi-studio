@@ -746,7 +746,7 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
   with clearcoat, gold/suit clearcoat raised, stone/ground glossier so the braziers reflect. (2) **Human detail**:
   `models/human.glb` (now 5.1 MB) carries a skin normal map, skin roughness map, cloth roughness map and a
   `KHR_materials_clearcoat` eye cornea; the loader sets per-material `envMapIntensity`/`normalScale`; a soft
-  contact-shadow decal grounds the feet on the mirror; defaults `t3dRefl` 0.42, `t3dEnv` 0.9. (3) **Physics**:
+  contact-shadow decal grounds the feet on the mirror; defaults `t3dRefl` 0.45, `t3dEnv` 0.9. (3) **Physics**:
   `chRagdoll` turns the human into a cannon-es ragdoll (15 bodies, 14 cone-twist joints, a static plane at the dais
   top y = 0.22, pelvis-driven); API `CGI.ragdoll(on)`, `CGI.ragdollBlast(x, y, z, power)`, `CGI.ragdollInfo()`;
   `state().human.ragdoll` reports it. (4) Fixes: the human clip pose is now a pure function of `t`

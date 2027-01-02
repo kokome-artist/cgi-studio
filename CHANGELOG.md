@@ -1,0 +1,105 @@
+# Changelog — CGI Studio
+
+All notable changes to `index.html` and its docs. The current release is **v34.0** (the page
+stamps `v34.0 · 2027-01-02`; `CGI.version` and `CGI.state().version` both read `34.0`).
+
+Counts at v34.0: **186** `setFx` keys, **82** methods on `window.CGI`, **35** keyable
+parameters, **21** SFX generators. `CGI.describe()` returns that schema at runtime and is
+authoritative; `AGENTS.md` is the written contract. This file only summarises how the
+surface got there.
+
+---
+
+## v34.0 — the world, light and physics pass
+
+186 fx keys, 35 keyable.
+
+**World** (all procedural — see `docs/WORLD.md`): stone-paved ground (canvas paving map +
+bump), a two-step dais with a rune ring and bronze studs, 8 fluted pillars with bands and
+banner crests, 4 tripod lathe braziers with coals, flame planes, a shadow-casting point
+light and an additive light shaft each, 4 rune obelisks, an arch gate with a glowing
+portal, 14 displaced boulders, a 1024×512 sky canvas with 900 stars and a moon, a cool moon
+light, dust motes and rising embers.
+
+**Shadows / light**: new keys `t3dShadows`, `t3dFog`, `t3dVol`, `t3dMoon`. Key light 2048,
+two brazier point lights 1024 with `normalBias`, a shadow toggle and a fog-density control.
+
+**Physics**: static cannon-es colliders for the dais, pillars, braziers, obelisks, arch and
+boulders; `physRestitution` wired to `world.defaultContactMaterial`; solver 14 iterations,
+`allowSleep`; crates spawn on the dais top with seeded RNG, damping and sleep;
+`world.step(1/120, dt, 8)`; the kinematic character collider now carries a real velocity.
+
+**Docs**: new `docs/AI_PLAYBOOK.md`, `docs/COOKBOOK.md`, `docs/WORLD.md`, `examples/shot.js`
+and a new AI-first `README.md`.
+
+## v33.0 — realism and physics pass
+
+182 fx keys, 31 keyable.
+
+1. **Reflections** — a three.js `Reflector` plane 1 mm above the dais top (alpha-blended over
+   the stone by `t3dRefl`, custom shader uniform `uStrength`), `t3dReflRes` render-target
+   size, `t3dWet` lowering the stone roughness, `t3dEnv` scaling `envMapIntensity` on the
+   stone, bronze, ground, gold, suit and human materials, and a cool fill light. Materials
+   upgraded: bronze → `MeshPhysicalMaterial` with clearcoat, gold/suit clearcoat raised,
+   stone/ground glossier so the braziers reflect.
+2. **Human detail** — `models/human.glb` (now 5.1 MB) carries a skin normal map, skin
+   roughness map, cloth roughness map and a `KHR_materials_clearcoat` eye cornea; the loader
+   sets per-material `envMapIntensity`/`normalScale`; a soft contact-shadow decal grounds the
+   feet on the mirror. Shipped defaults: `t3dRefl` 0.45, `t3dEnv` 0.9.
+3. **Physics** — `chRagdoll` turns the human into a cannon-es ragdoll (15 bodies, 14
+   cone-twist joints, a static plane at the dais top y = 0.22, pelvis-driven); API
+   `CGI.ragdoll(on)`, `CGI.ragdollBlast(x, y, z, power)`, `CGI.ragdollInfo()`;
+   `state().human.ragdoll` reports it.
+4. **Fixes** — the human clip pose is now a pure function of `t`
+   (`action.time = t * t3dClipSpeed`, manual 0.28 s weight fade) so scrubbing and offline
+   frames are deterministic; `coreLight` moved out of the hidden robot group and dimmed to a
+   rim when the human is shown; the physics collider follows the visible character; the GLB
+   is prefetched so the robot never flashes; presets/Reset keep `chReal` and `chRagdoll`;
+   `chReal` is no longer keyable.
+
+## v32.0 — the real human
+
+177 fx keys, 28 keyable.
+
+The three.js character is a **real human** by default (`fx.chReal` = 1): `models/human.glb`
+— MakeHuman CC0 hm08 base mesh with skin, eyes, brows, lashes, teeth, short hair, shirt,
+jeans and shoes (9 textures), a 53-bone MakeHuman game_engine skeleton with MPFB weights,
+and four clips `idle`, `walk`, `run`, `fly` that follow `t3dAnim` (0/1/2/3) with a 0.28 s
+crossfade. `chReal` = 0 brings the old primitive robot back. `state().human` reports
+`{on, want, ready, ragdoll, clips}`.
+
+## v31.2 — physicsClear and docs
+
+`physicsClear()` removes every cannon-es rigid body and its mesh (a clean dais for renders);
+with `physicsSet({physOn: 0})` nothing falls afterwards.
+
+## v31.1 — keyframed three.js fx
+
+`renderThree()` now reads the effective (keyframed) fx, so the three.js camera orbit
+(`t3dYaw` / `t3dPitch` / `t3dDist`), key light, character height, animation mode and
+colours can be animated with `setKey` like any other parameter — 8 new keyable params
+(`t3dYaw`, `t3dPitch`, `t3dDist`, `t3dHeight`, `t3dSpin`, `t3dLight`, `t3dAnim`,
+`t3dOpacity`). `t3dSpin` multiplies absolute time (`rotation.y = t * spin`), so key it only
+while it is constant or accept the jump.
+
+## v31.0 — Sound FX Studio, realism VFX, API fixes
+
+176 fx keys, 27 keyable at that point.
+
+- **Sound FX Studio**: new pure-JS `CGISfx` engine with 21 procedural generators, a cue list
+  (`audioCues`), 11 `sfx*` API methods, the `sfxOn` / `sfxMaster` / `sfxClip` fx keys, SFX
+  muxed into `exportVideo()`, and `audio.wav` + `cues.json` added to the `exportFrames()` zip.
+- **Realism VFX**: `sharpen`, `halation`, `streak` (anamorphic), `rays` (light shafts) and
+  `trail` (motion feedback) — all keyable — plus three.js upgrades (ACES tone mapping, PMREM
+  environment, shadows, fog, sky dome, embers, bump maps) and the new `3D Scene (three.js)`,
+  `Physics (cannon-es)` and `Paint brush` control groups.
+- **API fixes**: `setFx` coerces/clamps and takes an object (`{ok, applied, errors}`);
+  `renderAt` is async and freezes; `loadMedia` / `loadLayer` / `addClip` / `exportCharacter`
+  / `makerExport` return Promises; `state()` reports far more; `saveProject()` is now
+  `{v:2, …}` and carries the cues, captions and range; `applyPreset` / Reset restore
+  `DEFAULT_FX` instead of zeroing keys (so `speed` no longer becomes 0).
+- **New methods**: `describe`, `freeze`, `getTime`, `setOutput`, `setPreviewScale`,
+  `setEngine`, `setClipTrim`, `physicsSet`, `lastExport`, and the `sfx*` family.
+- **Corrections**: `charPreset` is 0-based (0 Custom, 1 Hero, 2 Spider-Man, 3 Venom,
+  4 Iron Armour); `exportFrames()` defaults to JPEG, not PNG; `renderAt(t)` does seek the
+  media; the `setFx` key list is complete.

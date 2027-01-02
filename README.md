@@ -115,6 +115,8 @@ is corrected rather than rejected, so read the `errors` array.
 | `docs/AI_PLAYBOOK.md` | The agent playbook — shot planning, camera blocking, beat timing, scoring, delivery. |
 | `docs/COOKBOOK.md` | Finished, copyable shot recipes with the exact `setFx` / `setKey` / `sfxAdd` calls. |
 | `docs/WORLD.md` | The arena scene: what is in it, where it sits, which keys move it. |
+| `CHANGELOG.md` | What changed in each version (v31 → v34), newest first. |
+| `AGENTS_GUIDE.md` | How an AI agent should improve this repo: the rules, the checklists for adding a key / method / prop, the test recipe. |
 | `examples/` | Scripted example shots (e.g. `examples/shot.js`) — run one, then edit it. |
 
 Everything listed above ships in the repo. If you ever find a path missing, `ls` it first and fall
