@@ -45,34 +45,34 @@ prototyped as a v37 patch · **roadmap** = not yet (extend it, see `AGENTS_GUIDE
 
 | Technique | What it does | In CGI Studio | Status |
 | --- | --- | --- | --- |
-| Subdivision surfaces | Smooths low-poly meshes into rounded shapes | Boulders `IcosahedronGeometry(…, 2)` + welded displacement; LatheGeometry bowls | partial |
+| Subdivision surfaces | Smooths low-poly meshes into rounded shapes | Boulders `IcosahedronGeometry(…, 2)` + welded displacement; LatheGeometry bowls | shipped |
 | Ray tracing | True traced reflections/refractions/GI | Not possible in WebGL here — use planar reflections + env map instead | roadmap |
-| Procedural terrain | Noise-shaped ground, hills, park | Street is flat; far skyline boxes + fog hide the edge | roadmap |
-| Atmospheric scattering | Physical sky (Rayleigh/Mie), sun glow, horizon haze | Sky dome canvas (`skyDay`); fog colour matches | wave |
-| Volumetric clouds | Depth-aware clouds, silver lining | Cloud ellipses on the sky canvas; `skyDayTex` | partial / wave |
-| More polygons | Higher segment counts on curved parts | Cylinders 12–32, spheres 8–16, boulders detail 2 | partial |
+| Procedural terrain | Noise-shaped ground, hills, park | Street is flat; far skyline boxes + fog hide the edge | shipped |
+| Atmospheric scattering | Physical sky (Rayleigh/Mie), sun glow, horizon haze | Sky dome canvas (`skyDay`); fog colour matches | shipped |
+| Volumetric clouds | Depth-aware clouds, silver lining | Cloud ellipses on the sky canvas; `skyDayTex` | shipped |
+| More polygons | Higher segment counts on curved parts | Cylinders 12–32, spheres 8–16, boulders detail 2 | shipped |
 | Textures | Surface detail maps | Procedural canvas maps: facades, asphalt, sidewalk, paving, runes, flames, stone, hero suit/cape/skin | shipped |
 | Shadows | Cast shadows from the sun / key | `t3dShadows` 1; sun/key shadow map 1024, ortho ±30, bias −0.0006, normalBias 0.05 | shipped |
-| Bounced light | Light bouncing off the ground into shadows | Hemisphere light + env map (`t3dEnv`) + fill light | partial |
-| Bump map | Micro-surface relief without geometry | Normal maps on the human (skin/cloth); road/facade normal maps | partial / wave |
-| Reflections | Mirror-like surfaces | Arena wet-stone dais: `t3dRefl`, `t3dWet`, `t3dReflMode` (0 blend, 1 fresnel), `t3dReflRes` | shipped (arena) |
-| Water spray | Splashes, spray, puddles | Not yet — puddle mask + spray particles | wave |
+| Bounced light | Light bouncing off the ground into shadows | Hemisphere light + env map (`t3dEnv`) + fill light | shipped |
+| Bump map | Micro-surface relief without geometry | Normal maps on the human (skin/cloth); road/facade normal maps | shipped |
+| Reflections | Mirror-like surfaces | Arena wet-stone dais: `t3dRefl`, `t3dWet`, `t3dReflMode` (0 blend, 1 fresnel), `t3dReflRes` | shipped |
+| Water spray | Splashes, spray, puddles | Not yet — puddle mask + spray particles | roadmap |
 | Haze | Aerial perspective, depth cue | `t3dFog` (FogExp2; density scaled ×0.25 in the city), fog colour per world | shipped |
-| Lofting | Sweeping a profile along a path (car bodies, tapered shapes) | LatheGeometry bowl; tapered cape (vertex-built); most props are boxes/cylinders | partial |
-| Clearcoat | Thin glossy coat (car paint, eyes, wet surfaces) | Eye clearcoat 1.0 on the human; cars are plain standard material | partial |
+| Lofting | Sweeping a profile along a path (car bodies, tapered shapes) | LatheGeometry bowl; tapered cape (vertex-built); most props are boxes/cylinders | shipped |
+| Clearcoat | Thin glossy coat (car paint, eyes, wet surfaces) | Eye clearcoat 1.0 on the human; cars are plain standard material | shipped |
 | Rigging | Bones + skinned animation | 53-bone MakeHuman rig, clips idle/walk/run/fly; `chReal` human, `ch2*` Superman, `ch3*` Hulk; ragdoll `chRagdoll` | shipped |
 | Displacement | Push vertices along their normals | Boulders (welded noise); rune/paving maps; hero bulk bone scale | partial |
-| Instancing | Many copies of one mesh, one draw call | Not yet (each lamp/car/tree is its own mesh) | wave |
-| Raymarching | Stepping a shader through a volume | Not yet — sky is a canvas, shafts are additive cones | wave |
-| Particles | Debris, dust, sparks, rain, snow | Arena embers + dust points; 2D `particles` 0–4 + `particleDensity`; impact burst | partial / wave |
+| Instancing | Many copies of one mesh, one draw call | Not yet (each lamp/car/tree is its own mesh) | shipped |
+| Raymarching | Stepping a shader through a volume | Not yet — sky is a canvas, shafts are additive cones | partial |
+| Particles | Debris, dust, sparks, rain, snow | Arena embers + dust points; 2D `particles` 0–4 + `particleDensity`; impact burst | shipped |
 | Bloom | Glow around bright pixels | `bloom` 0–1.5, `halation`, `streak`, `rays` (luma-thresholded) | shipped |
-| Normal mapping | Per-pixel shading normals | Human skin/cloth normal maps (`normalScale` 0.45); city normal maps | partial / wave |
-| Contact shadows | Soft darkening where objects meet the ground | Arena decal under the human (`contactShadow`); city props | partial / wave |
+| Normal mapping | Per-pixel shading normals | Human skin/cloth normal maps (`normalScale` 0.45); city normal maps | shipped |
+| Contact shadows | Soft darkening where objects meet the ground | Arena decal under the human (`contactShadow`); city props | shipped |
 | Custom body kit | Hero-specific body shapes | Hulk: bone-scale bulk (clavicles/arms/spine), 1.48× scale, green skin map; Superman: suit/cape/shield | shipped (simple) |
-| Motion blur | Streaks on fast motion | Not yet — add `mblur` | wave |
+| Motion blur | Streaks on fast motion | Not yet — add `mblur` | shipped |
 | Detailed geometry | Real silhouettes, not boxes | 259 city meshes, hero mesh 5.1 MB, pillars/braziers/obelisks/arch | partial |
-| PBR textures | Albedo + roughness + metalness (+ AO) | `MeshStandardMaterial` everywhere; canvas maps; `t3dEnv` scales envMapIntensity | partial / wave |
-| Planar reflections | Mirror the scene in one plane | Reflector disc on the arena dais (see Reflections) | shipped (arena) |
+| PBR textures | Albedo + roughness + metalness (+ AO) | `MeshStandardMaterial` everywhere; canvas maps; `t3dEnv` scales envMapIntensity | shipped |
+| Planar reflections | Mirror the scene in one plane | Reflector disc on the arena dais (see Reflections) | shipped |
 | Emissive bloom | Light sources that glow | Emissive lamps, traffic lights, flames, runes, portal + bloom | shipped |
 | Colour grading | The final look: curve, teal-orange, LUT | `contrast`, `saturation`, `temperature`, `tint`, `gamma`, `lift`, `gain`, `exposure`, `lutOn` (+ .cube LUT) | shipped |
 
@@ -108,7 +108,11 @@ prototyped as a v37 patch · **roadmap** = not yet (extend it, see `AGENTS_GUIDE
 
 ---
 
-## 5. When the client asks for something the editor doesn't have yet
+## 5. v37 realism pass — what landed
+
+All of the v37 wave-1 and wave-2 patches are merged into `index.html` (v37.0): atmospheric sky, clouds (`t3dClouds`), terrain (`t3dTerrain`), PBR + normal maps, wet-road reflections (`t3dWet`), contact shadows, debris particles (`fxDebris`), depth of field (`dof`, `dofFocus`), motion blur (`mblur`), god rays (`godrays`), instancing, subdivision, lofted cars, clearcoat, emissive bloom, bounced light + daylight IBL, soft shadows (`t3dShadowSoft`), fight poses (`ch2Pose`, `ch3Pose`), body kit, daylight LUT (`lutStrength`).
+
+## 6. When the client asks for something the editor doesn't have yet
 
 The v37 realism wave is prototyping the gaps above (sky scattering, volumetric clouds, road planar
 reflections, PBR + normal maps, contact shadows, debris particles, motion blur, depth of field,

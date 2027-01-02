@@ -14,7 +14,7 @@ await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///
 ## Typical recipe
 
 ```js
-// 0. ask the page what it can do (189 fx keys, 83 methods, 37 keyable params, 21 SFX generators)
+// 0. ask the page what it can do (220 fx keys, 87 methods, 67 keyable params, 21 SFX generators)
 const d = await page.evaluate(() => CGI.describe());
 
 // 1. bring in media (URL or File) — the promise resolves once the clip is really loaded
@@ -71,7 +71,7 @@ await page.evaluate(() => CGI.freeze(false));   // hand the loop back
 
 ## The API, grouped by purpose
 
-All 83 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
+All 87 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
 
 **Introspection, state and timing**
 - `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 189 entries of `{key, type, group, min, max, step, options, default, current}`.
@@ -726,6 +726,12 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
   `exportCharacter`/`makerExport` do not.
 - `renderAt` leaves the renderer frozen — always `await` it and call `freeze(false)` before
   returning to live playback.
+
+## v37.0 — realism pass (merged from 20 tested patches)
+
+New fx keys (31 since v35): `t3dWorld` (0 night arena / 1 New York day), `t3dSun`, `ch2On`, `ch2X`, `ch2Y`, `ch2Z`, `ch2Yaw`, `ch2Anim`, `ch2Scale` (Superman), `ch3On`, `ch3X`, `ch3Y`, `ch3Z`, `ch3Yaw`, `ch3Anim`, `ch3Scale` (Hulk), `fxHeat`, `fxShock`, `fxFlash`, `fxTrail`, `t3dClouds`, `dof`, `dofFocus`, `mblur`, `godrays`, `t3dTerrain`, `t3dShadowSoft`, `ch2Pose`, `ch3Pose`, `fxDebris`, `lutStrength`.
+New methods: `CGI.loadLut(cubeText)`, `CGI.dofFocusForTarget()`, `CGI.dofFocusDistance(v)`, `CGI.dofInfo()`, `CGI.mblurStats()`.
+Also in the repo: `hero_textures.js` (procedural hero/VFX textures), `daylight_grade.cube` (33^3 daylight LUT, load with `CGI.loadLut`), `make_daylight_lut.py`.
 
 ## What changed in v31
 
