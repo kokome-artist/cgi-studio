@@ -187,3 +187,5 @@ ffmpeg -i dialogue.wav -i sfx.wav -stream_loop -1 -i music.wav -filter_complex \
 - `AGENTS.md` — the `window.CGI` surface: `sfxAdd`, `sfxList`, `sfxGet`, `sfxSet`, `sfxClear`, `sfxAuto`, `sfxRenderWav`, `sfxDownload`, `sfxPreview`, `exportVideo`.
 - `AI_PLAYBOOK.md`, `COOKBOOK.md` — how an agent drives the page end to end.
 - The `sarvam-speech` skill — the TTS script (`scripts/tts.py`) and its options.
+
+See also: `docs/COMEDY_PATHOS.md` — the anatomy of a 15-second joke and a 15-second sad monologue, with four worked scripts.
