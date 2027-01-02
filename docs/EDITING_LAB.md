@@ -54,7 +54,9 @@ script.json  ->  plan.json  ->  captions.ass  ->  acted voice lines  ->  short.m
 ```
 
 ```bash
-python3 tools/editing_lab.py demo -o script.json      # a worked 7-beat script
+python3 tools/editing_lab.py templates                # the 10 categories
+python3 tools/editing_lab.py new viral_india -o s.json  # start from a category template
+python3 tools/editing_lab.py demo -o script.json      # a worked 9-beat script
 python3 tools/editing_lab.py plan script.json -o plan.json
 python3 tools/editing_lab.py check script.json        # the lint, exits 1 on a problem
 python3 tools/editing_lab.py ass plan.json -o captions.ass
@@ -123,9 +125,11 @@ Only `text` is required on a beat; everything else is filled in.
 
 ## The meme bank
 
-`tools/lab/meme_bank.json` — each entry has `id`, `name`, `use_when`, `line` (the spoken
-line that lands it), `risk` (`green` = safe anywhere, `amber` = keep it off politics and
-religion) and `tags`. The bank is dated: memes rot in about six weeks. Re-read the year-end
+`tools/lab/meme_bank.json` — **177 entries in 10 groups** (google_top_2026, ravi_kishan,
+bollywood_dialogues, genz_audio, cricket_sports, tech_ai_gadgets, news_politics_safe,
+evergreen_classics, regional_dialogues, reaction_stickers); 138 green, 39 amber. Each entry
+has `id`, `name`, `use_when`, `line` (the spoken line that lands it), `risk` (`green` =
+safe anywhere, `amber` = keep it off politics and religion) and `tags`. The bank is dated: memes rot in about six weeks. Re-read the year-end
 lists (Google India's top trending memes, the HT/NDTV year-enders) at the start of every
 month and add the new ones; a stale meme reads as an old video.
 
@@ -135,6 +139,6 @@ month and add the new ones; a stale meme reads as an old video.
 | --- | --- |
 | `tools/editing_lab.py` | the pipeline: plan, check, ass, voice, render |
 | `tools/lab/meme_bank.json` | the meme bank |
-| `tools/lab/script_templates.json` | per-category hook patterns and beat skeletons |
+| `tools/lab/script_templates.json` | 10 categories (geopolitics, defence, bollywood_entertainment, viral_india, world_weird, tech_ai_space, sports, business_economy, crime_court, science_health): 5 hook patterns, a 7-beat skeleton and a sample script that passes the lint |
 | `tools/emotion_engine.py` | the acting layer the `voice` step calls |
 | `tools/emotion_presets.json` | the recipe presets (hype, newsread, deadpan, mock, panic, bhai, conspiracy, meme) |

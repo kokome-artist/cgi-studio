@@ -1,357 +1,881 @@
 {
-  "hype": [
-    {
-      "fn": "scoop",
-      "p": {
-        "start": 1.4,
-        "end": 2.6,
-        "jit": 0.18
-      }
-    },
-    {
-      "fn": "formant",
-      "p": {
-        "strength": 0.85
-      }
-    },
-    {
-      "fn": "accent",
-      "p": {
-        "beats": 3,
-        "amount": 0.28
-      }
-    },
-    {
-      "fn": "saturate",
-      "p": {
-        "drive": 0.26
-      }
-    },
-    {
-      "fn": "filter",
-      "p": {
-        "lo": 120,
-        "hi": 9000
-      }
-    },
-    {
-      "fn": "compressor",
-      "p": {
-        "thresh": -18,
-        "ratio": 5
-      }
-    },
-    {
-      "fn": "tremolo",
-      "p": {
-        "hz": 8,
-        "depth": 0.06
-      }
-    },
-    {
-      "fn": "reverb",
-      "p": {
-        "t60": 0.8,
-        "mix": 0.1
-      }
-    }
-  ],
-  "newsread": [
-    {
-      "fn": "scoop",
-      "p": {
-        "start": -0.2,
-        "end": 0.25,
-        "jit": 0.05
-      }
-    },
-    {
-      "fn": "formant",
-      "p": {
-        "strength": 0.7
-      }
-    },
-    {
-      "fn": "accent",
-      "p": {
-        "beats": 2,
-        "amount": 0.14
-      }
-    },
-    {
-      "fn": "filter",
-      "p": {
-        "lo": 85,
-        "hi": 8200
-      }
-    },
-    {
-      "fn": "compressor",
-      "p": {
-        "thresh": -16,
-        "ratio": 4
-      }
-    },
-    {
-      "fn": "reverb",
-      "p": {
-        "t60": 0.5,
-        "mix": 0.07
-      }
-    }
-  ],
-  "deadpan": [
-    {
-      "fn": "scoop",
-      "p": {
-        "start": 0.0,
-        "end": -0.35
-      }
-    },
-    {
-      "fn": "filter",
-      "p": {
-        "lo": 90,
-        "hi": 6000
-      }
-    },
-    {
-      "fn": "compressor",
-      "p": {
-        "thresh": -20,
-        "ratio": 3
-      }
-    },
-    {
-      "fn": "stretch",
-      "p": {
-        "factor": 1.03
-      }
-    },
-    {
-      "fn": "reverb",
-      "p": {
-        "t60": 0.4,
-        "mix": 0.05
-      }
-    }
-  ],
-  "mock": [
-    {
-      "fn": "scoop",
-      "p": {
-        "start": 1.0,
-        "end": -1.7,
-        "jit": 0.15
-      }
-    },
-    {
-      "fn": "vibrato",
-      "p": {
-        "hz": 6.2,
-        "depth": 0.3,
-        "ramp": 0.3
-      }
-    },
-    {
-      "fn": "formant",
-      "p": {
-        "strength": 0.8
-      }
-    },
-    {
-      "fn": "accent",
-      "p": {
-        "beats": 2,
-        "amount": 0.2
-      }
-    },
-    {
-      "fn": "filter",
-      "p": {
-        "lo": 100,
-        "hi": 7200
-      }
-    },
-    {
-      "fn": "reverb",
-      "p": {
-        "t60": 0.6,
-        "mix": 0.08
-      }
-    }
-  ],
-  "panic": [
-    {
-      "fn": "scoop",
-      "p": {
-        "start": 2.0,
-        "end": 3.0,
-        "jit": 0.4
-      }
-    },
-    {
-      "fn": "vibrato",
-      "p": {
-        "hz": 7.5,
-        "depth": 0.6,
-        "ramp": 0.15,
-        "jit": 0.5
-      }
-    },
-    {
-      "fn": "tremolo",
-      "p": {
-        "hz": 8,
-        "depth": 0.25
-      }
-    },
-    {
-      "fn": "breath",
-      "p": {
-        "amount": 0.3
-      }
-    },
-    {
-      "fn": "filter",
-      "p": {
-        "lo": 200,
-        "hi": 9000
-      }
-    },
-    {
-      "fn": "compressor",
-      "p": {
-        "thresh": -20,
-        "ratio": 4
-      }
-    }
-  ],
-  "bhai": [
-    {
-      "fn": "scoop",
-      "p": {
-        "start": 0.9,
-        "end": 0.15,
-        "jit": 0.2
-      }
-    },
-    {
-      "fn": "accent",
-      "p": {
-        "beats": 4,
-        "amount": 0.25
-      }
-    },
-    {
-      "fn": "saturate",
-      "p": {
-        "drive": 0.2
-      }
-    },
-    {
-      "fn": "filter",
-      "p": {
-        "lo": 90,
-        "hi": 8500
-      }
-    },
-    {
-      "fn": "compressor",
-      "p": {
-        "thresh": -18,
-        "ratio": 5
-      }
-    },
-    {
-      "fn": "reverb",
-      "p": {
-        "t60": 0.6,
-        "mix": 0.1
-      }
-    }
-  ],
-  "conspiracy": [
-    {
-      "fn": "whisper",
-      "p": {
-        "amount": 0.75
-      }
-    },
-    {
-      "fn": "scoop",
-      "p": {
-        "start": -0.6,
-        "end": -1.5,
-        "jit": 0.1
-      }
-    },
-    {
-      "fn": "filter",
-      "p": {
-        "lo": 250,
-        "hi": 6000
-      }
-    },
-    {
-      "fn": "breath",
-      "p": {
-        "amount": 0.18
-      }
-    },
-    {
-      "fn": "stretch",
-      "p": {
-        "factor": 1.12
-      }
-    },
-    {
-      "fn": "reverb",
-      "p": {
-        "t60": 1.4,
-        "mix": 0.25
-      }
-    }
-  ],
-  "meme": [
-    {
-      "fn": "scoop",
-      "p": {
-        "start": 3.5,
-        "end": 5.0
-      }
-    },
-    {
-      "fn": "formant",
-      "p": {
-        "strength": 0.9
-      }
-    },
-    {
-      "fn": "saturate",
-      "p": {
-        "drive": 0.2
-      }
-    },
-    {
-      "fn": "filter",
-      "p": {
-        "lo": 200,
-        "hi": 8000
-      }
-    },
-    {
-      "fn": "compressor",
-      "p": {
-        "thresh": -18,
-        "ratio": 5
-      }
-    },
-    {
-      "fn": "stretch",
-      "p": {
-        "factor": 0.96
-      }
-    }
-  ]
+ "hype": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 1.4,
+    "end": 2.6,
+    "jit": 0.18
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.85
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 3,
+    "amount": 0.28
+   }
+  },
+  {
+   "fn": "saturate",
+   "p": {
+    "drive": 0.26
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 120,
+    "hi": 9000
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -18,
+    "ratio": 5
+   }
+  },
+  {
+   "fn": "tremolo",
+   "p": {
+    "hz": 8,
+    "depth": 0.06
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.8,
+    "mix": 0.1
+   }
+  }
+ ],
+ "newsread": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": -0.2,
+    "end": 0.25,
+    "jit": 0.05
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.7
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 2,
+    "amount": 0.14
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 85,
+    "hi": 8200
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -16,
+    "ratio": 4
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.5,
+    "mix": 0.07
+   }
+  }
+ ],
+ "deadpan": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 0.0,
+    "end": -0.35
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 90,
+    "hi": 6000
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -20,
+    "ratio": 3
+   }
+  },
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 1.03
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.4,
+    "mix": 0.05
+   }
+  }
+ ],
+ "mock": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 1.0,
+    "end": -1.7,
+    "jit": 0.15
+   }
+  },
+  {
+   "fn": "vibrato",
+   "p": {
+    "hz": 6.2,
+    "depth": 0.3,
+    "ramp": 0.3
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.8
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 2,
+    "amount": 0.2
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 100,
+    "hi": 7200
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.6,
+    "mix": 0.08
+   }
+  }
+ ],
+ "panic": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 2.0,
+    "end": 3.0,
+    "jit": 0.4
+   }
+  },
+  {
+   "fn": "vibrato",
+   "p": {
+    "hz": 7.5,
+    "depth": 0.6,
+    "ramp": 0.15,
+    "jit": 0.5
+   }
+  },
+  {
+   "fn": "tremolo",
+   "p": {
+    "hz": 8,
+    "depth": 0.25
+   }
+  },
+  {
+   "fn": "breath",
+   "p": {
+    "amount": 0.3
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 200,
+    "hi": 9000
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -20,
+    "ratio": 4
+   }
+  }
+ ],
+ "bhai": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 0.9,
+    "end": 0.15,
+    "jit": 0.2
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 4,
+    "amount": 0.25
+   }
+  },
+  {
+   "fn": "saturate",
+   "p": {
+    "drive": 0.2
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 90,
+    "hi": 8500
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -18,
+    "ratio": 5
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.6,
+    "mix": 0.1
+   }
+  }
+ ],
+ "conspiracy": [
+  {
+   "fn": "whisper",
+   "p": {
+    "amount": 0.75
+   }
+  },
+  {
+   "fn": "scoop",
+   "p": {
+    "start": -0.6,
+    "end": -1.5,
+    "jit": 0.1
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 250,
+    "hi": 6000
+   }
+  },
+  {
+   "fn": "breath",
+   "p": {
+    "amount": 0.18
+   }
+  },
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 1.12
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 1.4,
+    "mix": 0.25
+   }
+  }
+ ],
+ "meme": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 3.5,
+    "end": 5.0
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.9
+   }
+  },
+  {
+   "fn": "saturate",
+   "p": {
+    "drive": 0.2
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 200,
+    "hi": 8000
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -18,
+    "ratio": 5
+   }
+  },
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 0.96
+   }
+  }
+ ],
+ "bhai_swagger": [
+  {
+   "fn": "pitch",
+   "p": {
+    "semitones_factor": 0.94
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.6
+   }
+  },
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 0.15,
+    "end": -0.55,
+    "jit": 0.12
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 4,
+    "amount": 0.32
+   }
+  },
+  {
+   "fn": "saturate",
+   "p": {
+    "drive": 0.16
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 75,
+    "hi": 7200,
+    "soft": 0.18
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -20,
+    "ratio": 6,
+    "attack": 4,
+    "release": 70
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.35,
+    "mix": 0.06
+   }
+  }
+ ],
+ "conspiracy_low": [
+  {
+   "fn": "whisper",
+   "p": {
+    "amount": 0.55
+   }
+  },
+  {
+   "fn": "scoop",
+   "p": {
+    "start": -0.9,
+    "end": -2.4,
+    "jit": 0.08
+   }
+  },
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 1.14
+   }
+  },
+  {
+   "fn": "breath",
+   "p": {
+    "amount": 0.2,
+    "lo": 400,
+    "hi": 2200
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -22,
+    "ratio": 6,
+    "attack": 8,
+    "release": 160
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 2,
+    "amount": 0.12
+   }
+  },
+  {
+   "fn": "soften",
+   "p": {
+    "amount": 0.7
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 1.9,
+    "mix": 0.4
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 85,
+    "hi": 1900,
+    "soft": 0.15
+   }
+  }
+ ],
+ "crowd_hype": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 0.9,
+    "end": 1.6,
+    "jit": 0.12
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.85
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 3,
+    "amount": 0.22
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -12,
+    "ratio": 8,
+    "attack": 8,
+    "release": 50
+   }
+  },
+  {
+   "fn": "saturate",
+   "p": {
+    "drive": 0.3
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 110,
+    "hi": 9500,
+    "soft": 0.18
+   }
+  },
+  {
+   "fn": "soften",
+   "p": {
+    "amount": 0.45
+   }
+  },
+  {
+   "fn": "tremolo",
+   "p": {
+    "hz": 1.1,
+    "depth": 0.14,
+    "shape": 1.0
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 1.9,
+    "mix": 0.34
+   }
+  }
+ ],
+ "deadpan_sarcasm": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 0.0,
+    "end": -0.9,
+    "jit": 0.05
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 220,
+    "hi": 2600,
+    "soft": 0.2
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -22,
+    "ratio": 4,
+    "attack": 6,
+    "release": 140
+   }
+  },
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 1.06
+   }
+  },
+  {
+   "fn": "soften",
+   "p": {
+    "amount": 0.35
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.12,
+    "mix": 0.025
+   }
+  }
+ ],
+ "meme_chipmunk": [
+  {
+   "fn": "pitch",
+   "p": {
+    "semitones_factor": 1.3119
+   }
+  },
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 0.965
+   }
+  },
+  {
+   "fn": "scoop",
+   "p": {
+    "start": 0.15,
+    "end": 0.45,
+    "jit": 0.05
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.75
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 180,
+    "hi": 12500,
+    "soft": 0.3
+   }
+  },
+  {
+   "fn": "saturate",
+   "p": {
+    "drive": 0.3
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -22,
+    "ratio": 5,
+    "attack": 2,
+    "release": 50
+   }
+  }
+ ],
+ "mock_question": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": -0.6,
+    "end": 3.1,
+    "jit": 0.1
+   }
+  },
+  {
+   "fn": "vibrato",
+   "p": {
+    "hz": 5.6,
+    "depth": 0.16,
+    "ramp": 0.55,
+    "jit": 0.4
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.72
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 110,
+    "hi": 7800
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -17,
+    "ratio": 4
+   }
+  },
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 1.05
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.75,
+    "mix": 0.12
+   }
+  }
+ ],
+ "newsread_fast": [
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 0.95
+   }
+  },
+  {
+   "fn": "pitch",
+   "p": {
+    "semitones_factor": 0.95
+   }
+  },
+  {
+   "fn": "scoop",
+   "p": {
+    "start": -0.15,
+    "end": 0.12,
+    "jit": 0.03
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.72
+   }
+  },
+  {
+   "fn": "accent",
+   "p": {
+    "beats": 4,
+    "amount": 0.16
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 110,
+    "hi": 9800,
+    "soft": 0.15
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -14,
+    "ratio": 3,
+    "attack": 2,
+    "release": 60
+   }
+  },
+  {
+   "fn": "saturate",
+   "p": {
+    "drive": 0.14
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -9,
+    "ratio": 5,
+    "attack": 1,
+    "release": 40
+   }
+  }
+ ],
+ "shock_gasp": [
+  {
+   "fn": "breath",
+   "p": {
+    "amount": 0.2,
+    "lo": 700,
+    "hi": 7500
+   }
+  },
+  {
+   "fn": "scoop",
+   "p": {
+    "start": -1.6,
+    "end": 6.0,
+    "jit": 0.22
+   }
+  },
+  {
+   "fn": "formant",
+   "p": {
+    "strength": 0.8
+   }
+  },
+  {
+   "fn": "aspiration",
+   "p": {
+    "amount": 0.14
+   }
+  },
+  {
+   "fn": "saturate",
+   "p": {
+    "drive": 0.45
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -22,
+    "ratio": 8,
+    "attack": 1.2,
+    "release": 45
+   }
+  },
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 0.84
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.35,
+    "mix": 0.07
+   }
+  }
+ ],
+ "whisper_reveal": [
+  {
+   "fn": "scoop",
+   "p": {
+    "start": -0.35,
+    "end": 1.5,
+    "jit": 0.08
+   }
+  },
+  {
+   "fn": "whisper",
+   "p": {
+    "amount": 0.55
+   }
+  },
+  {
+   "fn": "filter",
+   "p": {
+    "lo": 250,
+    "hi": 5800
+   }
+  },
+  {
+   "fn": "breath",
+   "p": {
+    "amount": 0.14,
+    "lo": 650,
+    "hi": 4200
+   }
+  },
+  {
+   "fn": "compressor",
+   "p": {
+    "thresh": -22,
+    "ratio": 3
+   }
+  },
+  {
+   "fn": "soften",
+   "p": {
+    "amount": 0.45
+   }
+  },
+  {
+   "fn": "stretch",
+   "p": {
+    "factor": 1.09
+   }
+  },
+  {
+   "fn": "reverb",
+   "p": {
+    "t60": 0.22,
+    "mix": 0.045
+   }
+  }
+ ]
 }

@@ -56,7 +56,12 @@ ROLE_HINT = {
     "punch": ["emotion", "deadpan"],
 }
 
-SFX_BY_ROLE = {"hook": "whoosh", "context": "tick", "twist": "record", "punch": "pop"}
+SFX_BY_ROLE = {"hook": "whoosh", "context": "shimmer", "twist": "subDrop", "punch": "boom"}
+# the 21 generator ids in sfx-engine.js — an sfx outside this set falls back to the role default
+SFX_IDS = {"bell", "boom", "drumHit", "explosion", "footsteps", "glassBreak", "heartbeat",
+           "metalClash", "metalHit", "metalRing", "powerUp", "rain", "riser", "shimmer",
+           "subDrop", "swing", "thud", "thunder", "whoosh", "wind", "zap"}
+SFX_ALIAS = {"pop": "boom", "tick": "shimmer", "record": "subDrop", "riser": "riser"}
 
 
 # ---------------------------------------------------------------- script -> plan
@@ -90,6 +95,11 @@ def meme_lookup(key):
     return None
 
 
+def _sfx(name, role):
+    name = SFX_ALIAS.get(name, name)
+    return name if name in SFX_IDS else SFX_BY_ROLE.get(role, "whoosh")
+
+
 def plan(script):
     """Script dict -> render plan with absolute times, roles, captions, sfx, memes."""
     beats = script.get("beats") or []
@@ -114,7 +124,7 @@ def plan(script):
             "intensity": float(b.get("intensity", 1.0)),
             "arc": b.get("arc"),
             "caption": cap, "caption_plain": EMOJI.sub("", cap or "").strip(),
-            "meme": b.get("meme"), "sfx": b.get("sfx", SFX_BY_ROLE.get(role, "pop")),
+            "meme": b.get("meme"), "sfx": _sfx(b.get("sfx"), role),
             "footage": b.get("footage"), "line": b.get("line"),
         })
         t += dur + gap
@@ -279,9 +289,9 @@ DEMO = {
     "title": "Sheikh Hasina denied entry to Bangladesh",
     "category": "geopolitics",
     "beats": [
-        {"text": "Bangladesh ne Sheikh Hasina ko apne hi ghar mein ghusne se rok diya.",
+        {"text": "Bangladesh ne Sheikh Hasina ko ghar jaane se rok diya.",
          "role": "hook", "emotion": "hype", "caption": "What ? 😂", "meme": "67", "sfx": "whoosh"},
-        {"text": "Interim government ka order hai — airport pe hi rok diya jaayega, wapas bhej diya jaayega.",
+        {"text": "Interim government ka order hai — airport pe hi rok diya jaayega.",
          "role": "context", "emotion": "newsread", "caption": "Airport se wapas"},
         {"text": "Ye wahi Hasina hain jinke bina Bangladesh ka election hi nahi ho sakta tha.",
          "role": "context", "emotion": "newsread", "caption": "Wahi Hasina"},
@@ -289,8 +299,12 @@ DEMO = {
          "role": "twist", "emotion": "mock", "caption": "Part - 2", "meme": "bachcha_hai_tu_mera"},
         {"text": "Dono taraf se ek hi baat — tum yahan welcome nahi ho.",
          "role": "context", "emotion": "deadpan", "caption": "Welcome nahi ho"},
+        {"text": "Dhaka ke log keh rahe hain — itni jaldi wapas kyun aayi?",
+         "role": "context", "emotion": "mock", "caption": "Kyun aayi ?"},
         {"text": "Isse pehle India ne unhe shaant rehne ki salah di thi, aur ab ye.",
          "role": "context", "emotion": "newsread", "caption": "Shaant rehne ki salah"},
+        {"text": "Ek ex-PM, do mulk, aur ek hi jawab — entry band, hamesha ke liye.",
+         "role": "context", "emotion": "dramatic", "caption": "Entry band", "meme": "krish_ka_gaana"},
         {"text": "Ab ye kya politics hai — aap hi batao comment mein.",
          "role": "punch", "emotion": "deadpan", "caption": "Batao ?", "meme": "low_cortisol"},
     ],
@@ -299,7 +313,7 @@ DEMO = {
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="editing_lab — news Short pipeline")
-    ap.add_argument("cmd", choices=["demo", "plan", "check", "ass", "voice", "render"])
+    ap.add_argument("cmd", choices=["demo", "new", "templates", "plan", "check", "ass", "voice", "render"])
     ap.add_argument("file", nargs="?")
     ap.add_argument("-o", "--out")
     ap.add_argument("--voices")
@@ -308,6 +322,24 @@ def main(argv=None):
     ap.add_argument("--audio")
     ap.add_argument("--ass")
     a = ap.parse_args(argv)
+
+    if a.cmd == "templates":
+        t = load_bank("script_templates.json").get("templates", {})
+        print(json.dumps({k: {"hooks": len(v.get("hook_patterns", [])),
+                               "sample": v.get("sample_script", {}).get("title", "")}
+                          for k, v in t.items()}, ensure_ascii=False, indent=2))
+        return 0
+
+    if a.cmd == "new":
+        t = load_bank("script_templates.json").get("templates", {})
+        if a.file not in t:
+            raise SystemExit("unknown category %r — one of: %s" % (a.file, ", ".join(sorted(t))))
+        script = t[a.file]["sample_script"]
+        out = a.out or ("script_%s.json" % a.file)
+        with open(out, "w", encoding="utf-8") as fh:
+            json.dump(script, fh, ensure_ascii=False, indent=2)
+        print("wrote %s (%d beats, from template %s)" % (out, len(script["beats"]), a.file))
+        return 0
 
     if a.cmd == "demo":
         with open(a.out or "script.json", "w", encoding="utf-8") as fh:

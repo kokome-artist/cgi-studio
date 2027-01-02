@@ -1,14 +1,2541 @@
 {
-  "version": 1,
-  "note": "Indian meme cutaways for news Shorts. id -> when to use it, and the line that lands it. Risk: green = safe anywhere, amber = avoid on politics/religion.",
-  "memes": [
-    {"id": "67", "name": "67 (six-seven)", "use_when": "any meaningless number or stat in the story", "line": "Six-seven! Koi matlab nahi, bas viral hai.", "risk": "green"},
-    {"id": "ravi_kishan_money", "name": "Money follows my brother", "use_when": "money, funding, salary, profit story", "line": "Paisa bhagta nahi, bhai — paisa follow karta hai.", "risk": "green"},
-    {"id": "its_done_bro", "name": "It's done bro", "use_when": "something finally finishes after a long fight", "line": "It's done bro. Khatam. Next.", "risk": "amber"},
-    {"id": "bachcha_hai_tu_mera", "name": "Bachcha hai tu mera", "use_when": "a big power mocking a small one", "line": "Bachcha hai tu mera.", "risk": "green"},
-    {"id": "krish_ka_gaana", "name": "Krrish ka gaana sunega", "use_when": "anything absurd, sudden, chaotic", "line": "Le beta, Krrish ka gaana sunega?", "risk": "green"},
-    {"id": "low_cortisol", "name": "Low cortisol", "use_when": "someone staying calm in a disaster", "line": "Low cortisol energy.", "risk": "green"},
-    {"id": "santy_iphone", "name": "Santy Sharma iPhone", "use_when": "insane price of a gadget or luxury item", "line": "Ek kidney gayi, phone aaya.", "risk": "green"},
-    {"id": "shanaya_village", "name": "Everyone is from the village, Shanaya", "use_when": "elitism, city-vs-village, class jibe", "line": "Everyone is from the village, Shanaya.", "risk": "green"}
-  ]
+ "version": 2,
+ "updated": "2027-01-02",
+ "note": "Indian meme cutaways for news Shorts. id -> when to use it, and the line that lands it. Risk: green = safe anywhere, amber = avoid on politics/religion.",
+ "groups": [
+  "bollywood_dialogues",
+  "cricket_sports",
+  "evergreen_classics",
+  "genz_audio",
+  "google_top_2026",
+  "news_politics_safe",
+  "ravi_kishan",
+  "reaction_stickers",
+  "regional_dialogues",
+  "tech_ai_gadgets"
+ ],
+ "memes": [
+  {
+   "id": "67",
+   "name": "67 (six-seven)",
+   "use_when": "any meaningless number or stat in the story",
+   "line": "Six-seven! Koi matlab nahi, bas viral hai.",
+   "risk": "green"
+  },
+  {
+   "id": "ravi_kishan_money",
+   "name": "Money follows my brother",
+   "use_when": "money, funding, salary, profit story",
+   "line": "Paisa bhagta nahi, bhai — paisa follow karta hai.",
+   "risk": "green"
+  },
+  {
+   "id": "its_done_bro",
+   "name": "It's done bro",
+   "use_when": "something finally finishes after a long fight",
+   "line": "It's done bro. Khatam. Next.",
+   "risk": "amber"
+  },
+  {
+   "id": "bachcha_hai_tu_mera",
+   "name": "Bachcha hai tu mera",
+   "use_when": "a big power mocking a small one",
+   "line": "Bachcha hai tu mera.",
+   "risk": "green"
+  },
+  {
+   "id": "krish_ka_gaana",
+   "name": "Krrish ka gaana sunega",
+   "use_when": "anything absurd, sudden, chaotic",
+   "line": "Le beta, Krrish ka gaana sunega?",
+   "risk": "green"
+  },
+  {
+   "id": "low_cortisol",
+   "name": "Low cortisol",
+   "use_when": "someone staying calm in a disaster",
+   "line": "Low cortisol energy.",
+   "risk": "green"
+  },
+  {
+   "id": "santy_iphone",
+   "name": "Santy Sharma iPhone",
+   "use_when": "insane price of a gadget or luxury item",
+   "line": "Ek kidney gayi, phone aaya.",
+   "risk": "green"
+  },
+  {
+   "id": "shanaya_village",
+   "name": "Everyone is from the village, Shanaya",
+   "use_when": "elitism, city-vs-village, class jibe",
+   "line": "Everyone is from the village, Shanaya.",
+   "risk": "green"
+  },
+  {
+   "id": "jameel_jamali_bachcha",
+   "name": "Bachcha hai tu mera (Jameel Jamali, Dhurandhar 2)",
+   "use_when": "a senior authority or big brand patronising a junior, or a clapback after someone talks big",
+   "line": "Bachcha hai tu mera — ab sun mera.",
+   "risk": "amber",
+   "tags": [
+    "2026",
+    "film",
+    "dhurandhar",
+    "clapback",
+    "rakesh-bedi"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "ghar_ki_yaad_jassi",
+   "name": "Ghar ki yaad nahi aayi tujhe, Jassi? (Dhurandhar 2)",
+   "use_when": "someone goes incommunicado, stays out late, or disappears from the group chat",
+   "line": "Ghar ki yaad nahi aayi tujhe, Jassi?",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "film",
+    "dhurandhar",
+    "friends",
+    "family"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "peak_detailing",
+   "name": "Peak detailing by Aditya Dhar",
+   "use_when": "a story where people are overanalysing a tiny, meaningless detail as if it were genius",
+   "line": "Dekho ye ek detail — peak detailing by Aditya Dhar.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "film",
+    "dhurandhar",
+    "overanalysis",
+    "sarcasm"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "day_1_as_a_spy",
+   "name": "Day 1 as a spy in Pakistan",
+   "use_when": "someone undercover fails in the first hour, or a disguise collapses on one small habit",
+   "line": "Day 1 as a spy in Pakistan — aur ringtone ne pakad liya.",
+   "risk": "amber",
+   "tags": [
+    "2026",
+    "film",
+    "dhurandhar",
+    "fail",
+    "identity"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "salman_its_done_bro",
+   "name": "Sonam, it's done bro",
+   "use_when": "a long standoff or protest finally ends and the win is announced; a victory lap",
+   "line": "Sonam, it's done bro. Don't extend this.",
+   "risk": "amber",
+   "tags": [
+    "2026",
+    "celebrity",
+    "salman-khan",
+    "protest",
+    "victory-lap"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "teri_chachi_thodi_hai",
+   "name": "Teri chachi thodi hai (Sara Ali Khan)",
+   "use_when": "someone being over-sweet to a stranger, or over-explaining; sibling-style roast",
+   "line": "Teri chachi thodi hai jo itna pyaar se bol raha hai?",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "kwk",
+    "sara-ali-khan",
+    "sibling",
+    "roast"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "saifu_ghee_do",
+   "name": "This is it, this is why I came (Saif ka ghee)",
+   "use_when": "a small free perk or giveaway mattering more than the big prize; ghee/food brand angle",
+   "line": "Yehi hai — isi ke liye aaya tha. Saifu ko ghee do.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "kbc",
+    "saif-ali-khan",
+    "food",
+    "giveaway"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "you_look_like_a_professor",
+   "name": "You look like a professor",
+   "use_when": "someone refuses to drop a pointless jibe and repeats it till it gets funny",
+   "line": "You look like a professor. Bas, yahi bola.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "bigg-boss",
+    "qazi-touqeer",
+    "jibe",
+    "repeat"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "ravi_kishan_gucci",
+   "name": "Ravi Kishan Gucci dance",
+   "use_when": "a random celebratory dance, or a 2020 song getting a second life",
+   "line": "Gaana Gucci, aur stance Ravi Kishan ka.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "song",
+    "gucci",
+    "ravi-kishan",
+    "dance"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "anupamaa_aura_overdose",
+   "name": "Aura overdose, no cap bro (Anupamaa)",
+   "use_when": "someone showing off Gen-Z slang or trying too hard to look cool; a strict scolding",
+   "line": "Yahan tumhara aura overdose ho raha hai — no cap bro.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "tv",
+    "genz-slang",
+    "scolding",
+    "aura"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "bhai_apna_dekh_le",
+   "name": "Bhai, apna dekh le (Tara Sutaria)",
+   "use_when": "someone poking at others while their own mess is on display",
+   "line": "Bhai, apna dekh le.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "kwk",
+    "tara-sutaria",
+    "comeback",
+    "roast"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "never_take_her_to_a_concert",
+   "name": "Never take her to a concert (Janhvi Kapoor)",
+   "use_when": "a one-line dig dropped with no explanation, left for the internet to decode",
+   "line": "Never take her to a concert. Bas, itna hi.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "kwk",
+    "janhvi-kapoor",
+    "dig",
+    "mystery"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "hamper_pamper",
+   "name": "Hamper ke liye kyu ladu, pamper ke liye ladunga",
+   "use_when": "someone negotiating a better deal or perk instead of settling for the standard one",
+   "line": "Hamper ke liye kyu ladna, pamper ke liye ladunga.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "kwk",
+    "salman-khan",
+    "negotiation",
+    "wordplay"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "alam_soda",
+   "name": "Darling darling dil kyun tola, pilo pilo Alam soda",
+   "use_when": "a nonsense rhyme lands inside a serious story; any chai, soda or juice-stall angle",
+   "line": "Darling darling dil kyun tola, pilo pilo Alam soda!",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "film",
+    "dhurandhar",
+    "rhyme",
+    "food"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "ghayal_isliye_ghaatak",
+   "name": "Ghayal hoon, isliye ghaatak hoon",
+   "use_when": "an underdog comes back after a loss; a setback turning into an advantage",
+   "line": "Ghayal hoon, isliye ghaatak hoon.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "film",
+    "dhurandhar",
+    "comeback",
+    "attitude"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "salaam_alaikum_lyari",
+   "name": "Salaam alaikum, Lyari",
+   "use_when": "entering a new market, a new city, a new territory for the first time",
+   "line": "Salaam alaikum, Lyari!",
+   "risk": "amber",
+   "tags": [
+    "2026",
+    "film",
+    "dhurandhar",
+    "entry",
+    "territory"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "paisa_lao",
+   "name": "Paisa Lao (Dhamaal 4)",
+   "use_when": "any money demand, fee hike, bill, price shock",
+   "line": "Paisa lao! Pehle paisa lao, baat baad mein.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "song",
+    "dhamaal-4",
+    "money",
+    "meme-edit"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "chai_ki_tapri",
+   "name": "Chai ki tapri song (Oye hoye kya scene hai)",
+   "use_when": "any chai-stall, campus, office-gossip or everyday scene",
+   "line": "Oye hoye kya scene hai, teri chai ki tapri par!",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "song",
+    "chai",
+    "earworm",
+    "reels"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "main_tera_may13",
+   "name": "Main Tera / May 13",
+   "use_when": "any date or number 13 in the story, or a romance/love angle",
+   "line": "Main tera... matlab May 13.",
+   "risk": "green",
+   "tags": [
+    "2026",
+    "song",
+    "kalank",
+    "date",
+    "romance"
+   ],
+   "group": "bollywood_dialogues"
+  },
+  {
+   "id": "virushka_stands_laugh",
+   "name": "Anushka laughing in the stands (IPL 2026)",
+   "use_when": "someone you support fumbles on the big stage and you cannot help laughing",
+   "line": "Kohli ne catch chhoda, Anushka has gayi — bhai, ye reaction hi asli meme hai.",
+   "risk": "green",
+   "tags": [
+    "virat_kohli",
+    "anushka",
+    "ipl2026",
+    "rcb",
+    "reaction"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "virushka_flying_kiss",
+   "name": "Kohli-Anushka flying kiss",
+   "use_when": "a wholesome couple moment, or a win that deserves a sappy cutaway",
+   "line": "Jeet ke baad flying kiss — bhai ye trophy se bhi zyada viral hai.",
+   "risk": "green",
+   "tags": [
+    "virat_kohli",
+    "anushka",
+    "virushka",
+    "couple",
+    "ipl2026"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "kohli_tongue_out",
+   "name": "Kohli tongue-out smug look",
+   "use_when": "smug teasing — someone knows exactly what you did and is enjoying it",
+   "line": "Tongue out, eyebrow up — bas ek hi look mein poora taana.",
+   "risk": "green",
+   "tags": [
+    "virat_kohli",
+    "evergreen",
+    "smug",
+    "reaction",
+    "ipl"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "kohli_ab_india_ke_liye_thodi_na",
+   "name": "\"Ab to India ke liye thodi na khelna hai\"",
+   "use_when": "someone stops caring after the main goal is done — IPL mood, not national duty",
+   "line": "Ab to India ke liye thodi na khelna hai — ab to bas apna kaam hai.",
+   "risk": "green",
+   "tags": [
+    "virat_kohli",
+    "stump_mic",
+    "ipl2026",
+    "quote",
+    "attitude"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "irfan_pathan_aaj_sunday_hai_kya",
+   "name": "Irfan Pathan \"Aaj Sunday hai kya?\"",
+   "use_when": "after a big India win over Pakistan, or any day that feels like a Sunday",
+   "line": "Aaj Sunday hai kya? Padosiyo, sawaal ka jawaab baad mein.",
+   "risk": "amber",
+   "tags": [
+    "irfan_pathan",
+    "india_pakistan",
+    "sunday",
+    "banter",
+    "cricket"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "haaland_predator_run",
+   "name": "Haaland predator run (2026 World Cup)",
+   "use_when": "something huge and unstoppable charging at a small target",
+   "line": "Bhai ke peeche Haaland daud raha hai — bhaag, abhi bhi time hai.",
+   "risk": "green",
+   "tags": [
+    "haaland",
+    "worldcup2026",
+    "football",
+    "chase",
+    "fear"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "haaland_viking_row",
+   "name": "Haaland deadpan Viking walk",
+   "use_when": "a no-expression, no-celebration reaction to something massive",
+   "line": "Zero expression, full viking — bhai isko celebration bhi deadpan chahiye.",
+   "risk": "green",
+   "tags": [
+    "haaland",
+    "worldcup2026",
+    "deadpan",
+    "reaction",
+    "football"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "gukesh_calma_dry_fruits",
+   "name": "Gukesh: dry fruits + Calma Calma",
+   "use_when": "someone calming themselves down under brutal time pressure",
+   "line": "Ek mutthi dry fruits, phir calma calma — bhai ka apna hi pep talk.",
+   "risk": "green",
+   "tags": [
+    "gukesh",
+    "chess",
+    "calma",
+    "world_championship_2026",
+    "pressure"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "gukesh_players_lounge_cam",
+   "name": "Gukesh caught on the players' lounge camera",
+   "use_when": "caught on camera doing something very human during a very serious moment",
+   "line": "Lounge ka camera on hai bhai — ab to yawn bhi national news hai.",
+   "risk": "green",
+   "tags": [
+    "gukesh",
+    "chess",
+    "sindarov",
+    "camera",
+    "viral"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "jadeja_gun_ghar_ki_yaad",
+   "name": "Jadeja's gun celebration — \"Ghar ki yaad nahi aayi\"",
+   "use_when": "an ex-employee or old team coming back and making a point",
+   "line": "Ghar ki yaad nahi aayi? Pink pehen ke wapas aaya, aur dikha diya.",
+   "risk": "amber",
+   "tags": [
+    "jadeja",
+    "ipl2026",
+    "csk",
+    "rr",
+    "dhurandhar",
+    "revenge"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "dc_49_is_safe",
+   "name": "\"49 is safe\" (Delhi Capitals collapse)",
+   "use_when": "narrowly escaping the worst-case record, relief more than victory",
+   "line": "49 se upar nikal gaye — bhai, aaj bach gaye, jeet baad ki baat hai.",
+   "risk": "green",
+   "tags": [
+    "ipl2026",
+    "delhi_capitals",
+    "rcb",
+    "record",
+    "relief"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "vaibhav_suryavanshi_gayle_record",
+   "name": "Vaibhav Suryavanshi breaks Gayle's record",
+   "use_when": "a teenager outdoing a legend, or young talent shock",
+   "line": "Bachcha aaya, Gayle ka record le gaya — bhai umar hi nahi hai isme.",
+   "risk": "green",
+   "tags": [
+    "vaibhav_suryavanshi",
+    "ipl2026",
+    "record",
+    "teen",
+    "gayle"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "thala_for_a_reason",
+   "name": "Thala for a reason (number 7)",
+   "use_when": "any story with a 7 in it, or a Dhoni reference",
+   "line": "Saat? Thala for a reason, bhai — number hi nahi, emotion hai.",
+   "risk": "green",
+   "tags": [
+    "ms_dhoni",
+    "thala",
+    "number7",
+    "evergreen",
+    "csk"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "ee_sala_cup_namde",
+   "name": "Ee sala cup namde",
+   "use_when": "a long-suffering fanbase finally getting the trophy",
+   "line": "Itne saal ka intezaar — aur ab ee sala cup namde, do baar.",
+   "risk": "green",
+   "tags": [
+    "rcb",
+    "ipl",
+    "fans",
+    "trophy",
+    "evergreen"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "bole_jo_koyal_dhoni_lookalike",
+   "name": "Bole Jo Koyal (Dhoni lookalike)",
+   "use_when": "someone blissfully enjoying life off duty, or a lookalike joke",
+   "line": "Bole jo koyal — bhai Dhoni nahi hai, par vibe bilkul Thala wali hai.",
+   "risk": "green",
+   "tags": [
+    "ms_dhoni",
+    "lookalike",
+    "song",
+    "evergreen",
+    "vibe"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "kohli_first_run_fist_pump",
+   "name": "Kohli's first run in three matches",
+   "use_when": "a tiny win after a long dry spell, over-celebrating a small thing",
+   "line": "Teen match baad ek run — aur celebration aisa jaise century ho.",
+   "risk": "green",
+   "tags": [
+    "virat_kohli",
+    "ipl2026",
+    "celebration",
+    "comeback",
+    "relief"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "india_t20_wc_2026_champion",
+   "name": "India's 2026 T20 World Cup win",
+   "use_when": "India lifting a big trophy, or a one-sided final",
+   "line": "Ek aur World Cup — bhai ab to aadat ho gayi hai, next.",
+   "risk": "green",
+   "tags": [
+    "team_india",
+    "t20worldcup2026",
+    "trophy",
+    "win",
+    "cricket"
+   ],
+   "group": "cricket_sports"
+  },
+  {
+   "id": "baburao_style_hai",
+   "name": "Baburao - \"Ye Baburao ka style hai\" (Hera Pheri, 2000)",
+   "use_when": "someone pulls off a wild jugaad or an unhinged but effective move",
+   "line": "Ye Baburao ka style hai!",
+   "risk": "green",
+   "tags": [
+    "baburao",
+    "hera_pheri",
+    "paresh_rawal",
+    "jungaad",
+    "classic_bollywood"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "hera_pheri_paisa_double",
+   "name": "\"25 din mein paisa double\" (Phir Hera Pheri)",
+   "use_when": "a too-good-to-be-true money promise, scheme, crypto tip or fake guarantee",
+   "line": "25 din mein paisa double! Bas trust karo bhai.",
+   "risk": "green",
+   "tags": [
+    "hera_pheri",
+    "money",
+    "scam",
+    "scheme",
+    "classic_bollywood"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "baburao_bilkul_ricks_nai",
+   "name": "Baburao - \"Bilkul risks nahi lene ka\"",
+   "use_when": "someone claims to be playing it totally safe while clearly taking a big risk",
+   "line": "Bilkul risks nahi lene ka. Bilkul nahi.",
+   "risk": "green",
+   "tags": [
+    "baburao",
+    "hera_pheri",
+    "risk",
+    "irony"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "baburao_dene_wala_deta_chappar_phaadke",
+   "name": "Baburao - \"Dene wala jab bhi deta, deta chappar phaad ke\"",
+   "use_when": "a sudden windfall, bumper profit, record subsidy or an unexpectedly huge number",
+   "line": "Dene wala jab bhi deta, deta chappar phaad ke.",
+   "risk": "green",
+   "tags": [
+    "baburao",
+    "hera_pheri",
+    "windfall",
+    "numbers",
+    "classic_bollywood"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "jethalal_chup_ho_ja_satvi_fail",
+   "name": "Jethalal - \"Chup ho ja satvi fail\"",
+   "use_when": "a loudmouth or a wrong claim needs to be shut down instantly",
+   "line": "Chup ho ja, satvi fail!",
+   "risk": "green",
+   "tags": [
+    "jethalal",
+    "tmkoc",
+    "shut_down",
+    "roast"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "jethalal_ae_babuchak",
+   "name": "Jethalal - \"Ae babuchak\"",
+   "use_when": "an official, ministry or company does something plainly silly",
+   "line": "Ae babuchak, ye kya kar diya?",
+   "risk": "green",
+   "tags": [
+    "jethalal",
+    "tmkoc",
+    "stupid",
+    "gaffe"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "jethalal_fatakdi_kon_hai",
+   "name": "Jethalal - \"Ye fatakdi kon hai?\"",
+   "use_when": "a new face, unknown startup, debutant or surprise name suddenly appears",
+   "line": "Ye fatakdi kon hai?",
+   "risk": "green",
+   "tags": [
+    "jethalal",
+    "tmkoc",
+    "new_face",
+    "who_is_this"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "aur_bhai_aagaya_swaad",
+   "name": "\"Aur bhai aagaya swaad\" (Abhishek Upmanyu stand-up)",
+   "use_when": "after the bad part, the spin doctors arrive and everything is suddenly fine",
+   "line": "Aur bhai, aagaya swaad!",
+   "risk": "green",
+   "tags": [
+    "aur_bhai",
+    "upmanyu",
+    "standup",
+    "spin",
+    "irony"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "aur_bhai_kaisi_chal_rahi_hai_zindagi",
+   "name": "\"Aur bhai, kaisi chal rahi hai zindagi?\"",
+   "use_when": "transition into a personal, salary, job or life-grind angle",
+   "line": "Aur bhai, kaisi chal rahi hai zindagi?",
+   "risk": "green",
+   "tags": [
+    "aur_bhai",
+    "relatable",
+    "greeting",
+    "job",
+    "money"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "tunak_tunak_tun",
+   "name": "Tunak Tunak Tun (Daler Mehndi, 1998)",
+   "use_when": "over-the-top celebration - record profit, victory, big win, absurd joy",
+   "line": "Tunak tunak tun, ta da da da!",
+   "risk": "green",
+   "tags": [
+    "tunak_tunak",
+    "daler_mehndi",
+    "celebration",
+    "bhangra",
+    "viral"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "tunak_tunak_music_stops",
+   "name": "Tunak Tunak music stops (sad Daler Mehndi frame)",
+   "use_when": "the party stops dead - results turn, market falls, scam exposed",
+   "line": "Tunak tunak... *music stop*. Bas, khatam.",
+   "risk": "green",
+   "tags": [
+    "tunak_tunak",
+    "daler_mehndi",
+    "reversal",
+    "deflate",
+    "viral"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "sooryavanshi_woh_log_kab_aayenge",
+   "name": "Sooryavanshi - \"Woh log kab aayenge?\" (Akshay Kumar as DCP Veer Sooryavanshi)",
+   "use_when": "waiting on a delayed scheme, payment, appointment or promised relief",
+   "line": "Woh log kab aayenge? Kab aayenge?",
+   "risk": "amber",
+   "tags": [
+    "sooryavanshi",
+    "akshay_kumar",
+    "cop",
+    "delay",
+    "rohit_shetty"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "sooryavanshi_40_log_aur_hai",
+   "name": "Sooryavanshi - \"Tumhare tarah 40 log aur hai\"",
+   "use_when": "one small fish is caught in a big scam; more of the same expected",
+   "line": "Tumhare tarah 40 log aur hai.",
+   "risk": "green",
+   "tags": [
+    "sooryavanshi",
+    "akshay_kumar",
+    "scam",
+    "many_more",
+    "rohit_shetty"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "yeh_kya_ho_raha_hai",
+   "name": "\"Yeh kya ho raha hai\" - live news reaction",
+   "use_when": "the whole story is a circus - chaos, contradictions, everyone shouting",
+   "line": "Yeh kya ho raha hai? Seriously, kya ho raha hai?",
+   "risk": "amber",
+   "tags": [
+    "yeh_kya_ho_raha_hai",
+    "news",
+    "chaos",
+    "reaction",
+    "confusion"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "kabali_da",
+   "name": "Rajinikanth - \"Kabali Da\" (Kabali, 2016)",
+   "use_when": "a comeback - returning leader, relaunched product, old player back in the game",
+   "line": "Kabali da!",
+   "risk": "green",
+   "tags": [
+    "rajinikanth",
+    "kabali",
+    "comeback",
+    "swag",
+    "tamil"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "rajinikanth_kyu_hila_daala_na",
+   "name": "Rajinikanth - \"Kyu hila daala na\" (Sivaji: The Boss)",
+   "use_when": "one move shakes the entire market, party or system",
+   "line": "Kyu hila daala na?",
+   "risk": "green",
+   "tags": [
+    "rajinikanth",
+    "sivaji",
+    "shake_up",
+    "swag",
+    "tamil"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "wah_kya_scene_hai",
+   "name": "\"Wah, kya scene hai!\" (sunglasses reaction)",
+   "use_when": "watching hypocrisy or pure drama unfold - smug, sarcastic approval",
+   "line": "Wah, kya scene hai!",
+   "risk": "amber",
+   "tags": [
+    "kya_scene_hai",
+    "sunglasses",
+    "irony",
+    "sarcasm",
+    "reaction"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "ye_bhi_theek_hai",
+   "name": "\"Ye bhi theek hai\" (Mirzapur)",
+   "use_when": "shrugging off one more absurd thing in a long list of absurd things",
+   "line": "Ye bhi theek hai.",
+   "risk": "green",
+   "tags": [
+    "ye_bhi_theek_hai",
+    "mirzapur",
+    "shrug",
+    "accepted"
+   ],
+   "group": "evergreen_classics"
+  },
+  {
+   "id": "kuchu_puchu",
+   "name": "Kuchu Puchu tum kaha ho",
+   "use_when": "someone is summoned and goes missing — an official, a company, a ministry that won't reply",
+   "line": "Kuchu puchu tum kaha ho? Bulaya tha, aaye hi nahi.",
+   "risk": "green",
+   "tags": [
+    "audio",
+    "ai-voice",
+    "clingy",
+    "2026",
+    "protest-crossover"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "kinda_chic",
+   "name": "Kinda chic to…",
+   "use_when": "reframing a small, unglamorous thing in the story as quietly admirable",
+   "line": "Kinda chic to galti maan lena, aur dobara try karna.",
+   "risk": "green",
+   "tags": [
+    "caption-format",
+    "wellbeing",
+    "2026",
+    "wholesome"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "gangay",
+   "name": "Gangayyyy (stretched Malayalam song)",
+   "use_when": "a whole crew or squad turns up at once, or something drags on forever",
+   "line": "Gangayyyy — poora squad aa gaya.",
+   "risk": "green",
+   "tags": [
+    "audio",
+    "malayalam",
+    "stretched-voice",
+    "2026",
+    "entrance"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "vasteguna_huiya",
+   "name": "Vasteguna huiya",
+   "use_when": "a slogan or statement that is loud and means nothing at all",
+   "line": "Vasteguna huiya! Matlab? Koi matlab nahi.",
+   "risk": "amber",
+   "tags": [
+    "audio",
+    "nonsense-chant",
+    "gen-z",
+    "2026",
+    "protest"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "fomo",
+   "name": "FOMO (Fear of Missing Out)",
+   "use_when": "someone joins a trend, a protest or a deal late, after everyone else",
+   "line": "FOMO ho raha hai — sab ja rahe hain, hum nahi.",
+   "risk": "amber",
+   "tags": [
+    "audio",
+    "gen-z-slang",
+    "2026",
+    "late-joiner"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "jab_zid_pe_aa_gayi_parvati",
+   "name": "Jab zid pe aa gayi Parvati",
+   "use_when": "someone sticks to a demand no matter how many people explain it away",
+   "line": "Jab zid pe aa gayi Parvati — ek baar ad gaye, toh ad gaye.",
+   "risk": "amber",
+   "tags": [
+    "audio",
+    "bundeli",
+    "hanuman-ansh",
+    "2026",
+    "devotional"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "desi_batman_sajan_sajan",
+   "name": "Desi Batman / Sajan Sajan",
+   "use_when": "a serious global character or brand suddenly turns up in a desi small-town setting",
+   "line": "Sajan sajan teri dulhan — Batman gaon mein ghoom raha hai.",
+   "risk": "green",
+   "tags": [
+    "audio",
+    "ai-video",
+    "bollywood-1999",
+    "2026",
+    "crossover"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "subway_surfers_chase",
+   "name": "Subway Surfers chase music",
+   "use_when": "anyone on the run — fleeing, dodging, chased out of a building or an office",
+   "line": "Aaja pakad le — chase music bajao.",
+   "risk": "amber",
+   "tags": [
+    "audio",
+    "game-soundtrack",
+    "chase",
+    "2026",
+    "protest"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "bhaag_soundtrack",
+   "name": "Bhaag DK Bose / Chak De India run audio",
+   "use_when": "a fast exit, a last-minute escape, a sprint away from trouble",
+   "line": "Bhaag DK Bose! Chak De India bajao.",
+   "risk": "amber",
+   "tags": [
+    "audio",
+    "bollywood",
+    "running",
+    "2026",
+    "protest"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "binod_sun_rahe_ho",
+   "name": "Sun rahe ho na, Binod",
+   "use_when": "asking a quiet, ignored party whether the message actually reached them",
+   "line": "Sun rahe ho na, Binod? Kaam bolta hai.",
+   "risk": "amber",
+   "tags": [
+    "audio",
+    "panchayat",
+    "dialogue",
+    "2026",
+    "pm-reference"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "anupamaa_salty",
+   "name": "Don't be so salty about this",
+   "use_when": "someone takes an online jibe too seriously, or a TV serial tries to sound young",
+   "line": "Don't be so salty about this, beta.",
+   "risk": "green",
+   "tags": [
+    "audio",
+    "tv-dialogue",
+    "gen-z-slang",
+    "2026",
+    "rizz"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "bairan",
+   "name": "Bairan",
+   "use_when": "breakup, heartbreak, moving on from something painful",
+   "line": "Bairan baji, aur poori feed rone lagi.",
+   "risk": "green",
+   "tags": [
+    "audio",
+    "haryanvi",
+    "song",
+    "2026",
+    "breakup"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "shararat",
+   "name": "Shararat",
+   "use_when": "a hook step or a dance number in a film/entertainment story",
+   "line": "Shararat ka hook step — bas ek hi chance.",
+   "risk": "green",
+   "tags": [
+    "audio",
+    "dhurandhar",
+    "song",
+    "2026",
+    "dance"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "aari_aari",
+   "name": "Aari Aari",
+   "use_when": "action beat, fight, or a big cinematic entry",
+   "line": "Aari aari — action edit on.",
+   "risk": "green",
+   "tags": [
+    "audio",
+    "dhurandhar",
+    "song",
+    "2026",
+    "action"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "ghar_kab_aaoge_side_smile",
+   "name": "Ghar kab aaoge (side smile)",
+   "use_when": "awkwardly confident look to camera after saying something questionable",
+   "line": "Ghar kab aaoge? Woh side-smile wala.",
+   "risk": "green",
+   "tags": [
+    "audio",
+    "border-2",
+    "reaction-template",
+    "2026",
+    "expression"
+   ],
+   "group": "genz_audio"
+  },
+  {
+   "id": "ravi_kishan_jaldi_the_late",
+   "name": "Jaldi... the late (Ravi Kishan)",
+   "use_when": "anything running late — delayed result, postponed launch, an answer that arrives after everyone moved on",
+   "line": "Jaldi... the late! Matlab? Kisi ko nahi pata, par poora desh bol raha hai.",
+   "risk": "green",
+   "tags": [
+    "ravi_kishan",
+    "delay",
+    "news",
+    "2026",
+    "slip-of-tongue"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "ravi_kishan_home_from_work",
+   "name": "Home from work (Ravi Kishan)",
+   "use_when": "a policy or rule that flips into its own opposite, or someone working from home who clearly is not working",
+   "line": "Work from home? Nahi bhai — home from work.",
+   "risk": "green",
+   "tags": [
+    "ravi_kishan",
+    "work_from_home",
+    "policy",
+    "2026",
+    "corporate"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "ravi_kishan_neet_akhbaar",
+   "name": "NEET akhbaar (Ravi Kishan)",
+   "use_when": "an exam or paper-leak story, or any official mangling 'question paper' into something else",
+   "line": "NEET akhbaar? Bhai ne question paper bolna tha, akhbaar nikal gaya.",
+   "risk": "amber",
+   "tags": [
+    "ravi_kishan",
+    "exam",
+    "paper_leak",
+    "education",
+    "2026"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "ravi_kishan_better_do_it",
+   "name": "Hmmmmm... better do it (Ravi Kishan)",
+   "use_when": "someone is caught and is being told to just do the obvious thing — resign, apologise, pay up",
+   "line": "Hmmmmm... better do it. Don't make faces, don't get angry.",
+   "risk": "green",
+   "tags": [
+    "ravi_kishan",
+    "podcast",
+    "advice",
+    "2026",
+    "reaction"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "ravi_kishan_maun_vrat",
+   "name": "Maun vrat (Ravi Kishan)",
+   "use_when": "a spokesperson goes silent after a slip-up, or a spokesperson declares a vow of silence",
+   "line": "Ab main maun vrat pe hoon — galti bhi meri, chup bhi main.",
+   "risk": "green",
+   "tags": [
+    "ravi_kishan",
+    "silence",
+    "spokesperson",
+    "2026"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "varun_dhawan_side_smile",
+   "name": "Varun Dhawan side-smile",
+   "use_when": "someone smiling through an awkward loss or misplaced confidence, or a reaction shot that says 'sab theek hai'",
+   "line": "Pehle pura smile, phir ek side gira do — dekho, ab trending hai.",
+   "risk": "green",
+   "tags": [
+    "bollywood",
+    "border2",
+    "smile",
+    "reaction",
+    "2026"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "nihilist_penguin",
+   "name": "Nihilist Penguin",
+   "use_when": "burnout story — someone quitting, walking away, giving up on the system",
+   "line": "Bas ek penguin ki tarah mountains ki taraf chalo — 5,000 km, certain death.",
+   "risk": "green",
+   "tags": [
+    "burnout",
+    "penguin",
+    "herzog",
+    "quitting",
+    "2026"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "haaland_running",
+   "name": "Erling Haaland running",
+   "use_when": "one huge entity sprinting after a much smaller one — regulator on a company, big player on a startup",
+   "line": "Haaland aa raha hai bhai — bhag le, bhag.",
+   "risk": "green",
+   "tags": [
+    "football",
+    "worldcup2026",
+    "chase",
+    "reaction",
+    "sports"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "messi_nod",
+   "name": "Messi's silent nod",
+   "use_when": "someone insulted on record who answers later with action instead of words",
+   "line": "Messi ne bas sar hilaya... aur phir do assist de diye.",
+   "risk": "green",
+   "tags": [
+    "messi",
+    "football",
+    "worldcup2026",
+    "calm",
+    "reaction"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "jensen_huang_honeytrap",
+   "name": "Jensen Huang honey-trap memes",
+   "use_when": "AI-chip or Nvidia story, or a CEO scandal followed by a comeback",
+   "line": "Honey trap final boss — AI se hi AI wale ko troll kiya.",
+   "risk": "amber",
+   "tags": [
+    "nvidia",
+    "ai",
+    "ceo",
+    "scandal",
+    "2026"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "ghar_ki_yaad_nahi_aayi_jassi",
+   "name": "Ghar ki yaad nahi aayi, Jassi?",
+   "use_when": "someone coming home very late, or a person who has clearly forgotten the office exists",
+   "line": "Ghar ki yaad nahi aayi tujhe, Jassi?",
+   "risk": "green",
+   "tags": [
+    "dhurandhar2",
+    "bollywood",
+    "dialogue",
+    "late",
+    "2026"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "kachori_samosa_chant",
+   "name": "Ek kachori, do samosa",
+   "use_when": "women's-safety story, or any protest slogan that rhymes better than it argues",
+   "line": "Ek kachori, do samosa, in mardon ka kya bharosa.",
+   "risk": "amber",
+   "tags": [
+    "protest",
+    "chant",
+    "delhi",
+    "gen_z",
+    "2026"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "cockroach_janta_party",
+   "name": "Cockroach Janta Party (CJP)",
+   "use_when": "youth protest or exam-paper-leak story — a movement that named itself after an insult",
+   "line": "CJP — Cockroach Janta Party. Hamein cockroach bola, hum party ban gaye.",
+   "risk": "amber",
+   "tags": [
+    "cjp",
+    "protest",
+    "students",
+    "exam_leak",
+    "2026"
+   ],
+   "group": "google_top_2026"
+  },
+  {
+   "id": "cockroach_energy",
+   "name": "Cockroach energy (survives anything)",
+   "use_when": "someone or something survives a beating that should have finished it",
+   "line": "Cockroach energy hai bhai — jitna maaroge, utna hi nikal ke aayega.",
+   "risk": "green",
+   "tags": [
+    "cockroach",
+    "cjp",
+    "survival",
+    "resilience"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "cockroach_resume",
+   "name": "CJP membership criteria (unemployed, lazy, chronically online)",
+   "use_when": "unemployment, hiring, 'chronically online' or professional-ranting story",
+   "line": "Unemployed, thoda lazy, chronically online, aur rant karne mein expert — resume yahi hai mera.",
+   "risk": "green",
+   "tags": [
+    "cjp",
+    "cockroach",
+    "jobs",
+    "youth",
+    "gen-z"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "fit_check_protest",
+   "name": "Fit check before the march",
+   "use_when": "someone getting dressed for something they already know will go badly",
+   "line": "Fit check ho gaya — ab chalo, aaj pitne ka plan hai.",
+   "risk": "green",
+   "tags": [
+    "cjp",
+    "protest",
+    "fit-check",
+    "gen-z",
+    "instagram"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "tear_gas_review",
+   "name": "Tear gas ka review",
+   "use_when": "someone rates a disaster or a crisis like a product or restaurant review",
+   "line": "Tear gas ka honest review — smell theek hai, sting thoda zyada, 4 out of 5.",
+   "risk": "green",
+   "tags": [
+    "cjp",
+    "protest",
+    "tear-gas",
+    "review",
+    "gen-z",
+    "dark-humour"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "jamuna_paar",
+   "name": "Delhi Police doesn't know I'm from Jamuna Paar",
+   "use_when": "a local, small-town or rough-neighbourhood flex against a big system",
+   "line": "Dilli Police ko pata nahi — main Jamuna Paar se hoon.",
+   "risk": "green",
+   "tags": [
+    "cjp",
+    "protest",
+    "delhi",
+    "local-pride",
+    "gen-z"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "jantar_mantar_season_2",
+   "name": "Jantar Mantar 2.0 (Protest Season 2)",
+   "use_when": "a sequel to a crisis everyone thought was over",
+   "line": "Season 2 aa gaya hai — same cast, naya episode, wahi location.",
+   "risk": "green",
+   "tags": [
+    "cjp",
+    "protest",
+    "jantar-mantar",
+    "sequel",
+    "repeat"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "delimitation_50_50",
+   "name": "Ek tera ek mera... 50-50 barabar hai",
+   "use_when": "a 'totally fair' division that visibly favours one side",
+   "line": "Ek tera ek mera, do tera do mera, teen tera teen mera — 50-50 barabar hai, no cheating.",
+   "risk": "amber",
+   "tags": [
+    "delimitation",
+    "parliament",
+    "seats",
+    "fairness",
+    "north-south"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "fortuner_mp",
+   "name": "Biggest winner of delimitation: Toyota",
+   "use_when": "a policy change whose real beneficiary is a vendor, contractor or carmaker",
+   "line": "Jeet kiska? Toyota ka. 300 naye MP, teen hazaar nayi white Fortuner.",
+   "risk": "amber",
+   "tags": [
+    "delimitation",
+    "parliament",
+    "fortuner",
+    "vip-culture",
+    "taxpayer"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "more_mps_same_potholes",
+   "name": "More MPs, same potholes",
+   "use_when": "numbers, seats or budgets go up but nothing changes on the ground",
+   "line": "MPs badh gaye, gaddhe wahi ke wahi. Dear taxpayer, overtime kar lo.",
+   "risk": "green",
+   "tags": [
+    "delimitation",
+    "parliament",
+    "potholes",
+    "delivery",
+    "taxpayer"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "gyanesh_it_done_bro",
+   "name": "'Gyanesh, it's done bro' (Parliament remix)",
+   "use_when": "a taunt gets recycled back at the side that invented it",
+   "line": "Gyanesh, it's done bro — ab bas resign kar do.",
+   "risk": "amber",
+   "tags": [
+    "its-done-bro",
+    "parliament",
+    "delimitation",
+    "election-commission",
+    "comeback"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "twada_kutta_kutta",
+   "name": "Twada kutta kutta, sada kutta Tommy",
+   "use_when": "Parliament or a debate turns into a playground 'your dog vs my dog' fight",
+   "line": "Twada kutta kutta, sada kutta Tommy — ab bas itna hi baaki hai.",
+   "risk": "green",
+   "tags": [
+    "parliament",
+    "biggboss",
+    "insult",
+    "debate",
+    "reusable"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "maximum_government_minimum_governance",
+   "name": "Maximum government, minimum governance",
+   "use_when": "a big announcement or new bill lands with zero delivery on the ground",
+   "line": "Maximum government, minimum governance — slogan ulta ho gaya.",
+   "risk": "green",
+   "tags": [
+    "governance",
+    "slogan",
+    "delimitation",
+    "flip",
+    "jibe"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "godi_media_haye_haye",
+   "name": "Godi media, haye haye",
+   "use_when": "a studio anchor's line is the opposite of what people on the ground are saying",
+   "line": "Godi media, haye haye! Studio ki duniya mein sab theek hai.",
+   "risk": "amber",
+   "tags": [
+    "godi-media",
+    "tv-news",
+    "anchor",
+    "bias",
+    "protest"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "studio_anchor_ground_reporter",
+   "name": "Studio wale garam, ground wale gile",
+   "use_when": "big studio voices vs the field reporter who takes the heat",
+   "line": "Studio wala garam, ground wala gila — blame reporter ko milta hai.",
+   "risk": "green",
+   "tags": [
+    "godi-media",
+    "media",
+    "reporter",
+    "studio-vs-ground",
+    "system"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "andhbhakt_jibe",
+   "name": "Andhbhakt se behas mat karo",
+   "use_when": "a supporter refuses to hear any question about their leader",
+   "line": "Andhbhakt se behas mat kar — wahan sawaal poochhna hi galat hai.",
+   "risk": "amber",
+   "tags": [
+    "andhbhakt",
+    "blind-follower",
+    "jibe",
+    "political-supporters",
+    "troll"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "kanpur_sea_port",
+   "name": "Kanpur Sea Port",
+   "use_when": "a claim that is geographically impossible, or a rumour nobody checked",
+   "line": "Kanpur Sea Port — jahaz bhi chalega, cargo bhi, sirf samundar nahi hai.",
+   "risk": "green",
+   "tags": [
+    "kanpur",
+    "sea-port",
+    "rumour",
+    "satire",
+    "geography"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "kanpur_port_fir",
+   "name": "FIR on a joke (Kanpur Police missed the sarcasm)",
+   "use_when": "an official takes an obvious joke literally and doubles down",
+   "line": "Satire par FIR — Kanpur Police ne sarcasm ka course nahi kiya.",
+   "risk": "green",
+   "tags": [
+    "kanpur",
+    "sea-port",
+    "fir",
+    "police",
+    "satire-vs-misinformation"
+   ],
+   "group": "news_politics_safe"
+  },
+  {
+   "id": "ravi_kishan_hmmm_better_do_it",
+   "name": "Hmmm… better do it",
+   "use_when": "someone has no option left but to comply — notice, deadline, order",
+   "line": "Hmmm... better do it, bhai. Koi option nahi hai.",
+   "risk": "green",
+   "tags": [
+    "forced",
+    "compliance",
+    "pause"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_gut_is_your_brain",
+   "name": "Gut is your brain",
+   "use_when": "a health or science claim, or anyone's wild theory about thinking",
+   "line": "Gut hi aapka brain hai — sochna pet se hota hai!",
+   "risk": "amber",
+   "tags": [
+    "health",
+    "science",
+    "theory"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_desi_pacino",
+   "name": "Desi Pacino",
+   "use_when": "acting awards, a big Bollywood debut, someone dreaming big",
+   "line": "Main desi Pacino banna chahta hoon, bhai!",
+   "risk": "green",
+   "tags": [
+    "cinema",
+    "ambition",
+    "awards"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_koteshwaraye",
+   "name": "Koteshwaraye",
+   "use_when": "temple, aarti, religious event, or anyone breaking into a bhajan",
+   "line": "Koteshwaray Shiv Koteshwaray — chalo, bhajan shuru!",
+   "risk": "amber",
+   "tags": [
+    "devotional",
+    "temple",
+    "religion"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_main_teri_queen_aave",
+   "name": "Main Teri Queen Aave step",
+   "use_when": "a party, wedding, festival or any celebration footage",
+   "line": "Main teri queen aave — aur step bhi mere saath aave!",
+   "risk": "green",
+   "tags": [
+    "dance",
+    "celebration",
+    "viral"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_gucci_walk",
+   "name": "Gucci walk",
+   "use_when": "someone squeezing through a crowd, sneaking out, or a sideways exit",
+   "line": "Jagah hi nahi thi — Gucci walk nikal aaya!",
+   "risk": "green",
+   "tags": [
+    "walk",
+    "viral",
+    "reaction"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_garba_moves",
+   "name": "Garba moves",
+   "use_when": "Navratri, garba, dandiya or any festive dance clip",
+   "line": "Dandiya reh gaya, par garba full-on chal raha hai!",
+   "risk": "green",
+   "tags": [
+    "festival",
+    "dance",
+    "navratri"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_reaction_face",
+   "name": "Ravi reaction face",
+   "use_when": "any stunned, suspicious or 'kya bol raha hai' moment — face does the work",
+   "line": "Ek second... yeh kya sun raha hoon main?",
+   "risk": "green",
+   "tags": [
+    "expression",
+    "reaction",
+    "stunned"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_gaali_ras",
+   "name": "Gaali ek sundar ras bhaav hai",
+   "use_when": "abuse controversy, trolling row, profanity caught on clip",
+   "line": "Gaali ek bahut sundar ras bhaav hai, bhai!",
+   "risk": "amber",
+   "tags": [
+    "abuse",
+    "trolling",
+    "controversy"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_sutti_babu",
+   "name": "Ghari jaake sutti babu",
+   "use_when": "someone bunking, leaving early, or a rest announcement",
+   "line": "Ghar jaake sutti babu — bas yahi plan hai!",
+   "risk": "green",
+   "tags": [
+    "bunk",
+    "rest",
+    "slip"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_mujhe_nahi_malum_viral",
+   "name": "Mujhe nahi malum main kyun viral hota hoon",
+   "use_when": "something goes viral for no reason, or a nobody becomes famous overnight",
+   "line": "Mahadev ki kasam, mujhe nahi malum main kyun viral hota hoon!",
+   "risk": "green",
+   "tags": [
+    "viral",
+    "fame",
+    "meta"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_zindagi_jhandwa",
+   "name": "Zindagi jhandwa, phir bhi ghamandwa",
+   "use_when": "bad economy, inflation, struggle — but the person stays proud",
+   "line": "Zindagi jhandwa, phir bhi ghamandwa!",
+   "risk": "green",
+   "tags": [
+    "economy",
+    "struggle",
+    "pride"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_it_happens_brother",
+   "name": "I don't do it, it happens brother",
+   "use_when": "an accident, a blunder, or a coincidence nobody planned",
+   "line": "Main karta nahi... ho jaata hai, brother!",
+   "risk": "green",
+   "tags": [
+    "accident",
+    "blunder",
+    "meta"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "ravi_kishan_brain_ko_salaam",
+   "name": "Aapke brain ko salaam",
+   "use_when": "a clever hack, jugaad, or a student's wild idea",
+   "line": "Aapke brain ko salaam — yeh jugaad kamaal ka hai!",
+   "risk": "green",
+   "tags": [
+    "jugaad",
+    "clever",
+    "praise"
+   ],
+   "group": "ravi_kishan"
+  },
+  {
+   "id": "bro_what",
+   "name": "Bro what ?? 🤣",
+   "use_when": "the news itself is absurd — a number, a quote or a stunt that makes no sense",
+   "line": "Bro what ?? Ye kya sun raha hoon main.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "confusion",
+    "absurd",
+    "hook"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "bro_what_plain",
+   "name": "Bro what ?",
+   "use_when": "the deadpan version — a flat, quiet 'wait, really?' beat before the facts",
+   "line": "Bro what ? Ek second, dobara bolo.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "deadpan",
+    "confusion"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "this_is_insane",
+   "name": "This is Insane",
+   "use_when": "a genuinely wild stat or record drops mid-story",
+   "line": "This is insane, bhai. Number dekh ke hi dimaag gaya.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "shock",
+    "stat"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "this_is_unbelievable",
+   "name": "This is Unbelievable",
+   "use_when": "something you'd call fake if it wasn't on camera",
+   "line": "This is unbelievable. Camera hai, isliye maan na pad raha hai.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "shock",
+    "viral"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "this_is_shocking",
+   "name": "This is Shocking..",
+   "use_when": "a grim or startling reveal, right after the twist line",
+   "line": "This is shocking.. aur report mein likha hai, afwaah nahi.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "shock",
+    "reveal"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "it_is_here",
+   "name": "It is here",
+   "use_when": "a long-awaited launch, arrival or deadline finally lands",
+   "line": "It is here. Jis ka wait tha, wo aa gaya.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "launch",
+    "arrival",
+    "hook"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "everyone_talking_about_him",
+   "name": "Everyone is Talking about Him.....",
+   "use_when": "one person suddenly dominates the whole news cycle",
+   "line": "Everyone is talking about him..... aur usne kuch bola bhi nahi.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "viral",
+    "person"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "big_problem_coming",
+   "name": "A BIG PROBLEM IS COMING.....",
+   "use_when": "chapter marker for a warning — inflation, layoffs, a bill, a ban",
+   "line": "A big problem is coming..... aur taiyaari kisi ki nahi hai.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "warning",
+    "chapter"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "something_big_about_to_happen",
+   "name": "Something BIG is About To Happen....",
+   "use_when": "teasing the next chapter — an announcement, verdict or launch due soon",
+   "line": "Something big is about to happen.... thoda ruk ke dekhna.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "teaser",
+    "chapter"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "whole_world_in_trouble",
+   "name": "Whole World is in HUGE TROUBLE!!!!!.....",
+   "use_when": "a global story that reads like a doomsday headline",
+   "line": "Whole world is in huge trouble..... aur hum bas scroll kar rahe hain.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "global",
+    "panic"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "disaster_of_the_year",
+   "name": "The Disaster of the year just happened........",
+   "use_when": "a big collapse, failure or own-goal, said flatly after the footage",
+   "line": "The disaster of the year just happened........ aur saal abhi bacha hai.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "failure",
+    "viral"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "india_finally_did_it",
+   "name": "After 60 Years, India Finally Did What It Never Could..",
+   "use_when": "a first-ever Indian achievement — test, launch, medal, record",
+   "line": "After 60 years, India finally did what it never could..",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "india",
+    "first",
+    "proud"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "nobody_noticed",
+   "name": "An Indian Fooled An Entire Country — And Nobody Noticed?",
+   "use_when": "a scam or hoax that ran for years before anyone caught it",
+   "line": "An Indian fooled an entire country — aur kisi ko notice bhi nahi hua?",
+   "risk": "amber",
+   "tags": [
+    "reaction",
+    "scam",
+    "hoax",
+    "india"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "got_exposed",
+   "name": "GOT EXPOSED ?",
+   "use_when": "a named person, party or brand is caught out — keep the target non-political",
+   "line": "Got exposed ? Screenshot hai, excuse baad mein.",
+   "risk": "amber",
+   "tags": [
+    "reaction",
+    "expose",
+    "callout"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "replied",
+   "name": "REPLIED .......",
+   "use_when": "the subject of a viral clip finally answers back",
+   "line": "Replied....... aur jawab mein poora drama hai.",
+   "risk": "green",
+   "tags": [
+    "reaction",
+    "reply",
+    "viral",
+    "update"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "then_this_happened",
+   "name": "Then This Happened",
+   "use_when": "the second beat of a two-part story — set-up, then the turn",
+   "line": "Then this happened. Aur poori kahani palat gayi.",
+   "risk": "amber",
+   "tags": [
+    "reaction",
+    "twist",
+    "chapter"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "ambani_real_plan",
+   "name": "Ambani's real plan ?",
+   "use_when": "a cheap product or price war that smells like a bigger business move",
+   "line": "Ambani's real plan ? ₹10 wali ice cream mein chhupa hai.",
+   "risk": "amber",
+   "tags": [
+    "reaction",
+    "business",
+    "money",
+    "named"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "china_just_trolled_india",
+   "name": "China Just Trolled India",
+   "use_when": "a China-vs-India jab — map, flag, tariff or a mocking post",
+   "line": "China just trolled India, aur reply abhi aaya nahi.",
+   "risk": "amber",
+   "tags": [
+    "reaction",
+    "china",
+    "geopolitics"
+   ],
+   "group": "reaction_stickers"
+  },
+  {
+   "id": "regional_dialogues_mirzapur_niyam_same",
+   "name": "Gaddi pe chaahe hum rahein ya Munna, niyam same hoga (Mirzapur)",
+   "use_when": "leadership changes but the rule, policy or system stays exactly the same - new boss, same order",
+   "line": "Gaddi badal gayi bhai, niyam same hai - gaddi pe chaahe hum rahein ya Munna.",
+   "risk": "amber",
+   "tags": [
+    "mirzapur",
+    "web-series",
+    "power",
+    "policy",
+    "succession"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_mirzapur_ias_yas_bano",
+   "name": "Abe padhai likhai mein dhyan lagao, IAS-YAS bano (Mirzapur)",
+   "use_when": "exam, result, coaching or student story - or any story about the education rat race",
+   "line": "Abe padhai likhai mein dhyan lagao, IAS-YAS bano!",
+   "risk": "green",
+   "tags": [
+    "mirzapur",
+    "web-series",
+    "exams",
+    "education",
+    "students"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_mirzapur_ye_bhi_theek_hai",
+   "name": "Ye bhi theek hai (Mirzapur 2, Robin)",
+   "use_when": "a disappointment accepted with a shrug - the bad news that everyone just moves past",
+   "line": "Ye bhi theek hai... chalo aage badho.",
+   "risk": "green",
+   "tags": [
+    "mirzapur",
+    "web-series",
+    "resignation",
+    "reaction"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_mirzapur_ghar_ki_ownership",
+   "name": "Aap humko ghar ki ownership samjha rahe hain, humein to pura sheher lena hai (Mirzapur)",
+   "use_when": "a small concession offered when the ambition is far bigger - tiny sop, huge ask",
+   "line": "Aap humko ghar ki ownership samjha rahe ho, humein to pura sheher lena hai.",
+   "risk": "green",
+   "tags": [
+    "mirzapur",
+    "web-series",
+    "ambition",
+    "negotiation"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_panchayat_meeting_meeting",
+   "name": "Kijiye meeting meeting, kheliye meeting meeting, alhuaa meeting (Panchayat 3, Banrakas)",
+   "use_when": "endless meetings, committees, task forces or summits that produce nothing",
+   "line": "Kijiye meeting meeting, kheliye meeting meeting, karte rahiye meeting meeting... alhuaa meeting!",
+   "risk": "green",
+   "tags": [
+    "panchayat",
+    "web-series",
+    "meetings",
+    "bureaucracy",
+    "committee"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_panchayat_dekh_raha_hai_binod",
+   "name": "Dekh raha hai Binod, Pradhan ji gussa dikha rahe hain (Panchayat 3)",
+   "use_when": "someone is visibly angry or losing it while pretending to be calm - observer notes it",
+   "line": "Dekh raha hai Binod, Pradhan ji gussa dikha rahe hain.",
+   "risk": "green",
+   "tags": [
+    "panchayat",
+    "web-series",
+    "angry",
+    "observer",
+    "reaction"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_panchayat_alag_hi_fraud",
+   "name": "Alag hi fraud chal raha hai (Panchayat 3)",
+   "use_when": "a scam, a rigged list, a scheme that smells off - anything where the numbers don't add up",
+   "line": "E to alag hi fraud chal raha hai.",
+   "risk": "green",
+   "tags": [
+    "panchayat",
+    "web-series",
+    "scam",
+    "fraud",
+    "scheme"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_panchayat_samay_se_pehle",
+   "name": "Samay se pehle koi nahi jayega (Panchayat 3, Prahlad)",
+   "use_when": "death, obituary, condolence beat - the sombre line before the story moves on",
+   "line": "Samay se pehle koi nahi jayega. Koi nahi.",
+   "risk": "green",
+   "tags": [
+    "panchayat",
+    "web-series",
+    "death",
+    "sombre",
+    "obituary"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_kota_factory_ameer_log_cake",
+   "name": "Tum ameer log kisi bhi din cake kha lete ho kya? (Kota Factory)",
+   "use_when": "lavish spending, a funding party, luxury purchase or any 'log paisa kahan se laate hain' beat",
+   "line": "Tum ameer log kisi bhi din cake kha lete ho kya?",
+   "risk": "green",
+   "tags": [
+    "kota-factory",
+    "web-series",
+    "money",
+    "luxury",
+    "class"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_kota_factory_confidence_gir_jata",
+   "name": "Bhai sahab confidence gir jaata hai (Kota Factory, Jeetu Bhaiya)",
+   "use_when": "market crash, morale drop, a failure that makes everyone doubt themselves",
+   "line": "Bhai sahab confidence gir jaata hai - phir aadmi khud ko loser samajhne lagta hai.",
+   "risk": "green",
+   "tags": [
+    "kota-factory",
+    "web-series",
+    "confidence",
+    "failure",
+    "motivation"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_kota_factory_21_din",
+   "name": "Ekkis din, sirf ekkis din ki mehnat (Kota Factory)",
+   "use_when": "new habit, new deadline, a 21-day challenge or a target set for the next three weeks",
+   "line": "21 din, sirf 21 din ki mehnat - uske baad rang khud chadh jayega.",
+   "risk": "green",
+   "tags": [
+    "kota-factory",
+    "web-series",
+    "habit",
+    "deadline",
+    "motivation"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_gullak_tehri_disappointment",
+   "name": "Tehri nahi, disappointment bolte hain usse (Gullak)",
+   "use_when": "the same old thing served again - repeat package, recycled announcement, stale promise",
+   "line": "Tehri nahi yaar, disappointment bolte hain usse!",
+   "risk": "green",
+   "tags": [
+    "gullak",
+    "web-series",
+    "repeat",
+    "middle-class",
+    "disappointment"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_gullak_ghode_se_mukabala",
+   "name": "Logon ka mukabala duniya se hai, tumhara ghode se hai (Gullak, Santosh Mishra)",
+   "use_when": "an unfair comparison or the wrong benchmark - someone is fighting a battle nobody else is in",
+   "line": "Logon ka mukabala duniya se hai, tumhara ghode se hai.",
+   "risk": "green",
+   "tags": [
+    "gullak",
+    "web-series",
+    "comparison",
+    "family",
+    "dad-wisdom"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_tmkoc_chup_ho_ja_satvi_fail",
+   "name": "Chup ho ja, satvi fail (TMKOC, Jethalal)",
+   "use_when": "someone talks big with no credentials to back it - loud claim, weak file",
+   "line": "Chup ho ja, satvi fail!",
+   "risk": "green",
+   "tags": [
+    "tmkoc",
+    "tv",
+    "roast",
+    "jethalal",
+    "putdown"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_tmkoc_dimag_hai_bhide",
+   "name": "Aye Bhide, dimag hai? Dimag hai? (TMKOC)",
+   "use_when": "a silly decision or a plan with no logic - someone needs to use their brain",
+   "line": "Aye Bhide, dimag hai? Dimag hai? Accha kaam mein lagao.",
+   "risk": "green",
+   "tags": [
+    "tmkoc",
+    "tv",
+    "logic",
+    "roast",
+    "jethalal"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_cid_kuch_toh_gadbad_hai",
+   "name": "Kuch toh gadbad hai, Daya (CID, ACP Pradyuman)",
+   "use_when": "something doesn't add up - a suspicious number, a probe, a case with a hole in it",
+   "line": "Kuch toh gadbad hai, Daya.",
+   "risk": "green",
+   "tags": [
+    "cid",
+    "tv",
+    "suspicion",
+    "investigation",
+    "catchphrase"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_cid_daya_darwaza_tod_do",
+   "name": "Daya, darwaza tod do (CID)",
+   "use_when": "forced entry, a raid, or someone finally opening up after being shut out",
+   "line": "Daya, darwaza tod do!",
+   "risk": "green",
+   "tags": [
+    "cid",
+    "tv",
+    "raid",
+    "entry",
+    "catchphrase"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_film_tumse_na_ho_payega",
+   "name": "Beta, tumse na ho payega (Gangs of Wasseypur)",
+   "use_when": "someone clearly out of their depth - a failed attempt, a job they cannot do",
+   "line": "Beta, tumse na ho payega.",
+   "risk": "green",
+   "tags": [
+    "film",
+    "gangs-of-wasseypur",
+    "roast",
+    "putdown",
+    "meme-classic"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_film_25_din_paisa_double",
+   "name": "25 din mein paisa double (Phir Hera Pheri)",
+   "use_when": "get-rich-quick schemes, guaranteed-return promises, ponzi or crypto pitches",
+   "line": "25 din mein paisa double!",
+   "risk": "green",
+   "tags": [
+    "film",
+    "hera-pheri",
+    "money",
+    "scam",
+    "returns"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "regional_dialogues_film_mujhe_ghar_jaana_hai",
+   "name": "Mujhe ghar jaana hai (Raazi)",
+   "use_when": "exhaustion - long day, endless meetings, emotional overload, 'I'm done'",
+   "line": "Mujhe ghar jaana hai. Bas.",
+   "risk": "green",
+   "tags": [
+    "film",
+    "raazi",
+    "exhaustion",
+    "burnout",
+    "reaction"
+   ],
+   "group": "regional_dialogues"
+  },
+  {
+   "id": "jensen_leather_jacket",
+   "name": "Jensen Huang ki leather jacket",
+   "use_when": "a founder or boss has a signature look / image problem, or a photo of them is actually AI",
+   "line": "Jacket badal diya bhai — CEO badalne se pehle image badal li.",
+   "risk": "green",
+   "tags": [
+    "jensen_huang",
+    "nvidia",
+    "ai_ceo",
+    "fashion",
+    "ai_fake_photo"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "jensen_ceo_math",
+   "name": "The more you buy, the more you save",
+   "use_when": "any big spend, capex, or price tag justified as 'long-term saving'",
+   "line": "The more you buy, the more you save — ye CEO math hai, accurate nahi, par correct hai.",
+   "risk": "green",
+   "tags": [
+    "jensen_huang",
+    "nvidia",
+    "capex",
+    "pricing",
+    "ai_infra"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "leather_jacket_is_back",
+   "name": "The leather jacket is back",
+   "use_when": "someone resigns and then comes back stronger within days",
+   "line": "Gaya tha do din, wapas aa gaya king — leather jacket is back on stage.",
+   "risk": "green",
+   "tags": [
+    "jensen_huang",
+    "nvidia",
+    "comeback",
+    "corporate_drama"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "iphone_duo_kidney",
+   "name": "iPhone Duo kidney joke (organ portfolio)",
+   "use_when": "insane price of any new phone or gadget in India",
+   "line": "Ab ek kidney se kaam nahi chalega — poora organ portfolio chahiye iPhone Duo ke liye.",
+   "risk": "green",
+   "tags": [
+    "iphone_duo",
+    "apple",
+    "price",
+    "₹3_lakh",
+    "india",
+    "gadgets"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "duo_means_two",
+   "name": "Duo matlab do — do EMI, do naukri",
+   "use_when": "an expensive device whose name itself sounds like a warning",
+   "line": "Naam hai Duo — matlab do naukri, do EMI, do screen, ek jhatka.",
+   "risk": "green",
+   "tags": [
+    "iphone_duo",
+    "apple",
+    "emi",
+    "salary",
+    "middle_class"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "ai_slop_reel",
+   "name": "AI slop reel (crying samosa, rajma-chawal breakup)",
+   "use_when": "an AI video is everywhere and nothing actually happens in it",
+   "line": "Samosaa ro raha hai, rajma chawal se breakup ho gaya — aur 4 crore log dekh rahe hain.",
+   "risk": "green",
+   "tags": [
+    "ai_slop",
+    "instagram",
+    "reels",
+    "india",
+    "brain_rot"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "slopaganda",
+   "name": "Slopaganda (Oxford Word of the Year 2026)",
+   "use_when": "low-effort AI content is being used to push a political or communal narrative",
+   "line": "Slopaganda hai bhai — AI se bana, low effort, par message poora packed.",
+   "risk": "amber",
+   "tags": [
+    "slopaganda",
+    "ai_slop",
+    "oxford_woty_2026",
+    "misinformation",
+    "politics"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "hulku_boltu",
+   "name": "Hulku / Boltu — Bandar Apna Dost universe",
+   "use_when": "AI slop characters, or an AI channel pulling absurd view counts",
+   "line": "Hulku aur Boltu ne AI slop ko ek poora cinematic universe bana diya hai.",
+   "risk": "green",
+   "tags": [
+    "ai_slop",
+    "youtube",
+    "hulku",
+    "bandar_apna_dost",
+    "india"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "we_got_this_before_gta_6",
+   "name": "We got this before GTA 6",
+   "use_when": "something absurd or historic happens after years of delay",
+   "line": "Tera breakup, mera promotion, sab kuch mil gaya — GTA 6 se pehle.",
+   "risk": "green",
+   "tags": [
+    "gta_6",
+    "gaming",
+    "delay",
+    "meme_format"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "gta6_not_banned",
+   "name": "GTA 6 ban tha hi nahi",
+   "use_when": "a viral 'banned in India' claim that nobody actually checked",
+   "line": "Banned banned karke post kiya, aur game India mein ₹5,999 par bik raha tha.",
+   "risk": "amber",
+   "tags": [
+    "gta_6",
+    "gaming",
+    "fake_news",
+    "fact_check",
+    "india"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "robot_wedding_waiter",
+   "name": "Robot waiter at the wedding",
+   "use_when": "a robot shows up doing a normal Indian job — serving, dancing, chief guest",
+   "line": "Shaadi mein waiter nahi, robot ice cream baant raha hai — tip bhi nahi maangega.",
+   "risk": "green",
+   "tags": [
+    "robot",
+    "humanoid",
+    "wedding",
+    "india",
+    "automation"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "robot_dhol_dance",
+   "name": "Robot dancing on dhol / garba / Bhojpuri beat",
+   "use_when": "AI or robots get a desi makeover and go viral",
+   "line": "Dhol baji aur robot ki battery 100% ho gayi — desi beat pe AI ka full swag.",
+   "risk": "green",
+   "tags": [
+    "robot",
+    "humanoid",
+    "dhol",
+    "garba",
+    "viral_video"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "galgotias_robot_dog",
+   "name": "Galgotias ka 'in-house' robot dog",
+   "use_when": "a desi 'made in India' tech claim turns out to be an imported product",
+   "line": "Robot dog in-house banaya tha — bas import ka sticker nikalna bhool gaye.",
+   "risk": "amber",
+   "tags": [
+    "galgotias",
+    "robot",
+    "ai_summit_2026",
+    "indigenous_tech",
+    "fact_check"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "openclaw_lobster",
+   "name": "OpenClaw — lobster claws at the AI Summit",
+   "use_when": "two rival AI chiefs forced to pose together, or any forced unity photo-op",
+   "line": "Modiji ne haath pakadaya, dono ne claws nikaal liye — OpenClaw moment.",
+   "risk": "amber",
+   "tags": [
+    "sam_altman",
+    "dario_amodei",
+    "ai_summit_2026",
+    "rivalry",
+    "openai",
+    "anthropic"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "chatgpt_em_dash",
+   "name": "Em dash — the ChatGPT hyphen",
+   "use_when": "text looks AI-written, or someone accuses plain punctuation of being AI",
+   "line": "Em dash dekha aur bol diya AI likha hai — bhai, hyphen se hi AI pakad loge?",
+   "risk": "green",
+   "tags": [
+    "chatgpt_isms",
+    "ai_writing",
+    "em_dash",
+    "ai_tell"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "chatgpt_not_just_x",
+   "name": "It's not just X, it's Y",
+   "use_when": "an AI-sounding sentence pattern shows up in a script, caption or press note",
+   "line": "Ye sirf ek line nahi — ye ChatGPT ka signature sentence hai.",
+   "risk": "green",
+   "tags": [
+    "chatgpt_isms",
+    "negative_parallelism",
+    "ai_writing",
+    "delve"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "aura_farming",
+   "name": "Aura farming",
+   "use_when": "someone does something effortlessly cool, or tries way too hard to look cool",
+   "line": "Bro is aura farming — ya phir poora try-hard, minus ka aura.",
+   "risk": "green",
+   "tags": [
+    "gen_z",
+    "slang",
+    "cambridge_2026",
+    "aura_farming",
+    "internet_culture"
+   ],
+   "group": "tech_ai_gadgets"
+  },
+  {
+   "id": "sell_me_this_pen",
+   "name": "Sell me this pen — main paisa de dunga",
+   "use_when": "a funding round or deal that's really one company paying itself",
+   "line": "Sell me this pen bolo, aur jawab aata hai: main hi paisa de dunga kharidne ke liye.",
+   "risk": "amber",
+   "tags": [
+    "ai_bubble",
+    "circular_financing",
+    "nvidia",
+    "openai",
+    "startup_funding"
+   ],
+   "group": "tech_ai_gadgets"
+  }
+ ]
 }

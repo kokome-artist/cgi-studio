@@ -1,0 +1,1220 @@
+{
+ "version": 1,
+ "updated": "2027-01-02",
+ "templates": {
+  "bollywood_entertainment": {
+   "category": "bollywood_entertainment",
+   "hook_patterns": [
+    "Film release se pehle hi star ne poora internet hila diya.",
+    "Award show mein jo hua, woh TV pe nahi dikhaya gaya.",
+    "Ek clip ne poore weekend ka box office badal diya.",
+    "OTT pe aayi ye film, aur 48 ghante mein sabne dekh li.",
+    "Is star ka naya look — aur fans do camp mein bat gaye."
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "Naam + ek dhamaka claim, 11 words se kam. Sirf headline, koi explanation nahi — kaun, kya, kitna bada."
+    },
+    {
+     "role": "context",
+     "what": "Kya hua: release date, opening day ka scene, ticket window ya streaming numbers — ek line ka hard fact."
+    },
+    {
+     "role": "context",
+     "what": "Number wala beat: box office figure, TRP, views, ya award count. Yahan ek stat daalo taaki meme cutaway land kare."
+    },
+    {
+     "role": "twist",
+     "what": "Palat: critics ka review, ya public ka ulta reaction, ya industry ka double standard. Yahan pehla meme cutaway."
+    },
+    {
+     "role": "context",
+     "what": "Follow-up fact: OTT release, TV premiere, ya next project — story ko aage badhao."
+    },
+    {
+     "role": "context",
+     "what": "Industry ka angle: award show, nepotism jibe, ya 'sab yaar hain' wali line. Doosra meme cutaway."
+    },
+    {
+     "role": "punch",
+     "what": "Verdict ka sawaal — hit ya flop, aapka call kya hai? Comment mein likhne ko bolo. Deadpan delivery."
+    }
+   ],
+   "caption_style": [
+    "2-4 words, Hinglish, ek hi emoji — sticker ke liye chhota aur bold.",
+    "Hook beat pe sabse chhota caption, 3 words max, emoji se emotion match karao.",
+    "Numbers ko caption mein hi rakho ('40 crore opening 📈') taaki sticker padha jaaye.",
+    "Sawaal wale punch beat pe caption sawaal ki tarah likho ('Verdict kya hai 🤔').",
+    "Context beats pe caption optional hai, lekin space ho to 2 word daal do."
+   ],
+   "meme_slots": [
+    "beat 3 (stat beat) — '67' jab box office ya views ka koi bada, thoda absurd number ho.",
+    "beat 4 (twist) — 'krish_ka_gaana' jab reaction bilkul ulta ya chaotic ho.",
+    "beat 6 (industry angle) — 'its_done_bro' jab award ya controversy khatam ho jaaye.",
+    "beat 7 (punch) — 'low_cortisol' deadpan verdict ke liye.",
+    "Optional: 'shanaya_village' jab star ke star-kid ya class comment pe jibe maar rahe ho.",
+    "Optional: 'santy_iphone' jab ticket price, vanity van, ya luxury kharcha ka number ho."
+   ],
+   "sample_script": {
+    "title": "Sample — film release weekend ka box office bawaal",
+    "category": "bollywood_entertainment",
+    "beats": [
+     {
+      "text": "Film release se pehle hi star ne poora internet hila diya.",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "Poora internet hila 😱",
+      "meme": null,
+      "sfx": "whoosh"
+     },
+     {
+      "text": "Film aaj release hui hai, aur pehle din hi ticket window pe poori line lag gayi, morning shows full.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Morning shows full 🔥",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Trade analyst ka kehna hai opening weekend 40 crore ke aas paas jaa sakta hai, aur overseas collection bhi tez chal raha hai.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "40 crore opening 📈",
+      "meme": "67",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Lekin twist ye hai — critics ne film ko 2 star diya, aur wahi critics kal isko masterpiece bole the.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "2 star review 😂",
+      "meme": "krish_ka_gaana",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "OTT pe release ke 48 ghante baad hi film free mein streaming pe aa gayi, aur views crore mein ja pahunche.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Free mein streaming 📺",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Award show mein bhi wahi film ne best picture le liya — kya karein, industry mein sab yaar hain.",
+      "role": "context",
+      "emotion": "mock",
+      "caption": "Best picture le liya 🏆",
+      "meme": "its_done_bro",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Toh ab batao — ye film hit hai ya flop, aur aapka verdict kya hai? Comment mein likho.",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Verdict kya hai 🤔",
+      "meme": "low_cortisol",
+      "sfx": "boom"
+     }
+    ]
+   }
+  },
+  "business_economy": {
+   "category": "business_economy",
+   "hook_patterns": [
+    "₹10 wali ice cream ka real price sunke wallet ro dega.",
+    "Ambani ne ek line me Adani ka poora plan badal diya.",
+    "Ye startup 90 din me crorepati ban gaya, phir gayab.",
+    "Stock market ne aaj sabka muh band kar diya.",
+    "Layoffs ka naam mat lo — HR ne email bhej diya."
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "One-line money shock with the rupee number in the first three words. No setup, no 'hello guys'. Claim must land inside 3.5 s."
+    },
+    {
+     "role": "context",
+     "what": "The plain fact: who, what amount, which company. One number only — the number the viewer will repeat."
+    },
+    {
+     "role": "context",
+     "what": "The official line — what the company, the government or the founder says on record, read flat and neutral."
+    },
+    {
+     "role": "twist",
+     "what": "The catch the headline left out: the hidden cost, the fine print, the 'hawa' in the pack. First meme cutaway lands here."
+    },
+    {
+     "role": "context",
+     "what": "Break the money down — where each rupee actually goes (tax, cut, margin, cost). Makes the viewer feel cheated."
+    },
+    {
+     "role": "context",
+     "what": "Who really wins: the volume game, the shelf, the valuation, the exit. Second meme cutaway on the money beat."
+    },
+    {
+     "role": "punch",
+     "what": "Two-way question that hands the verdict to the viewer — 'sasta ya sirf chhota?' Close on the question, never on a summary."
+    }
+   ],
+   "caption_style": [
+    "2-4 words max, all-caps friendly, one emoji at the end — never a full sentence.",
+    "Repeat the story's one number or one word: 'Real price', 'Pack chhota', 'Kuch nahi bachta'.",
+    "The hook caption is the shortest — 2 words plus a shock emoji, so it reads in half a second.",
+    "Question captions end with '?' before the emoji, e.g. 'Sasta ya chhota ? 🤔'.",
+    "No hashtags, no handles, no English-only captions — Hinglish, Roman script, same as the voice line.",
+    "Captions never repeat a number that is not in the beat's text."
+   ],
+   "meme_slots": [
+    "Slot 1 — beat 3 or 4 (twist): the first cutaway. For a meaningless stat or number, use '67'.",
+    "Slot 2 — beat 5 or 6 (money beat): funding, salary, profit or margin line. Use 'ravi_kishan_money'.",
+    "Slot 3 — beat 6 or 7 (punch): insane price or luxury jibe. Use 'santy_iphone'.",
+    "Alternates for the same slots: 'krish_ka_gaana' for an absurd or chaotic number, 'low_cortisol' for a company staying calm in a crash, 'bachcha_hai_tu_mera' for a big player crushing a small one.",
+    "Never two memes on adjacent beats — keep at least one plain beat between cutaways; minimum 2 meme beats per script, maximum 3.",
+    "Every meme id must exist in meme_bank.json; 'its_done_bro' and '67' are amber — skip them if the story touches politics or religion."
+   ],
+   "sample_script": {
+    "title": "₹10 wali ice cream ka real price",
+    "category": "business_economy",
+    "beats": [
+     {
+      "text": "₹10 wali ice cream ka real price sunke wallet ro dega.",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "Real price 😳",
+      "meme": null,
+      "sfx": "whoosh"
+     },
+     {
+      "text": "Pehle jo pack ₹10 me aata tha, aaj wahi pack patla, chhota aur halka ho gaya hai.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Pack chhota 🥶",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Company ka kehna hai ki ye shrinkflation nahi hai, bas ek naya aur better design hai.",
+      "role": "context",
+      "emotion": "mock",
+      "caption": "Naya design 😐",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Aur sabse badi baat — us ice cream me hawa bhi bikti hai, litre ke hisaab se.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "Hawa bikti hai 😂",
+      "meme": "67",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Aur ₹10 me se GST, distributor ka cut aur shopkeeper ka margin nikal do — to ice cream ke liye practically kuch bhi nahi bachta hai.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Kuch nahi bachta 😬",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Isliye company ka asli paisa ice cream se nahi, bade volume aur freezer ki shelf space se aata hai.",
+      "role": "context",
+      "emotion": "deadpan",
+      "caption": "Paisa wahan se 💰",
+      "meme": "ravi_kishan_money",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "To agli baar ₹10 wali ice cream kharidne se pehle ye sochein — sach me sasta hai ya sirf chhota?",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Sasta ya chhota ? 🤔",
+      "meme": "santy_iphone",
+      "sfx": "boom"
+     }
+    ]
+   }
+  },
+  "crime_court": {
+   "category": "crime_court",
+   "hook_patterns": [
+    "[Object] ke andar [discovery], aur police bol rahi hai [claim].",
+    "Ek FIR, do aaropi, aur [number] alag-alag kahaniyan.",
+    "Court ne sunaya faisla: [accused] ko [punishment].",
+    "Police ne [X] pakda, court ne [Y] chhoda, aur sheher samajh nahi paaya.",
+    "Yeh case itna bizarre hai ki FIR padh ke hi [reaction] — par victim ko yaad rakh ke."
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "The single weirdest verifiable detail of the case in one breath — the object, the discovery, the official claim. Max 11 words, must land inside 3.5 s. No meme needed here; the fact is the hook. Whoosh sfx, hype delivery."
+    },
+    {
+     "role": "context",
+     "what": "The official line: what the FIR or the police statement actually says, in plain Hinglish. Keep it to what is on record — no motive guessing, no family speculation."
+    },
+    {
+     "role": "context",
+     "what": "The timeline with concrete anchors: when the FIR was filed, when the arrest happened, what was recovered, the section or charge if reported. Numbers here, adjectives nowhere."
+    },
+    {
+     "role": "twist",
+     "what": "The detail that does not fit the official version — the absurd evidence, the rented object, the contradiction between two statements. This is the first meme slot: cut away after the fact is stated, never on top of it."
+    },
+    {
+     "role": "context",
+     "what": "What the accused, the family or the police say in their own words. Attribute every quote to whoever said it; do not upgrade a claim into a fact."
+    },
+    {
+     "role": "twist",
+     "what": "The consequence: charges filed, custody, verdict, next hearing, or the loose end nobody has explained yet. Second meme slot, deadpan delivery. No comment on the victim's appearance, family or death."
+    },
+    {
+     "role": "punch",
+     "what": "One short deadpan question to the viewer about the logic gap or the process — 'ab aap hi batao...' — and stop. The joke always aims at the system, the accused or the absurd detail, never at the victim."
+    }
+   ],
+   "caption_style": [
+    "2 to 4 words plus exactly one emoji — 'Drum mein laash 😱', 'Kiraaye ka drum 📦', 'Batao na 🤔'.",
+    "Hinglish, sentence case, no full stop; a question mark only on the punch caption.",
+    "Sticker text, not a summary — name the object or the gap, not the whole beat.",
+    "Emoji matches the beat's emotion: 😱 shock, 🧾/📦 evidence, 🤔 question, 🛢️/👀 the odd detail.",
+    "Never put a laughing emoji on a beat that mentions the victim or the death — 😂 only on a process blooper."
+   ],
+   "meme_slots": [
+    "beat 4 (twist) — the absurd, sudden or chaotic detail: krish_ka_gaana.",
+    "beat 4 (twist) — if the case is about a rented or priced object: santy_iphone or ravi_kishan_money.",
+    "beat 6 (twist) — the case finally closing after a long fight: its_done_bro.",
+    "beat 6 (twist) — officials staying unbothered in a mess: low_cortisol.",
+    "beat 6 (twist) — a meaningless stat or count in the FIR: 67.",
+    "Minimum two beats carry a meme id; never place a meme on the hook or on a beat that describes the victim's death."
+   ],
+   "sample_script": {
+    "title": "Blue drum murder case: police ne kaha accident",
+    "category": "crime_court",
+    "beats": [
+     {
+      "text": "Blue drum ke andar laash mili, police ne kaha accident.",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "Drum mein laash 😱",
+      "meme": null,
+      "sfx": "whoosh"
+     },
+     {
+      "text": "Ek hi sawaal tha: laash itni badi drum mein kaise aayi, aur drum itna halka kaise nikal gaya.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Wahi sawaal 🤔",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Do din baad police ne ek aaropi ko giraftar kiya, aur uske paas se ek chhoti si kiraaye ki slip mili.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Slip ne pakda 🧾",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Slip mein likha tha ki drum do din ke liye kiraaye par liya gaya tha, aur wapas nahi kiya.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "Kiraaye ka drum 📦",
+      "meme": "krish_ka_gaana",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Aaropi ka kehna hai drum usne kabhi khola hi nahi, bas utha ke rakh diya, kisi ko kuch nahi bataya.",
+      "role": "context",
+      "emotion": "deadpan",
+      "caption": "Bina kholke 👀",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Police ka kehna hai case solved, aur doosre drum abhi bhi sheher mein ghoom rahe hain.",
+      "role": "twist",
+      "emotion": "deadpan",
+      "caption": "Case solved ✅",
+      "meme": "its_done_bro",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Ab aap hi batao, drum uthane se pehle koi kyun nahi kholta, ek second ka kaam tha.",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Batao na 🤔",
+      "meme": null,
+      "sfx": "boom"
+     }
+    ]
+   }
+  },
+  "defence": {
+   "category": "defence",
+   "hook_patterns": [
+    "India ne <distance> km door se <weapon> daaga, <impact> kaun?",
+    "<weapon> ka naam mat lo — <enemy> ne aaj hi <reaction>.",
+    "Ek missile, ek click, aur <target> gayab — ye hua <time> mein.",
+    "Border pe aaj kya hua? <place> se <detail> aaya hai, aur ye sirf shuruaat hai.",
+    "<deal/launch> ho gaya sign — <count> <unit>, aur <enemy> ab <emotion> mein hai."
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "One-line claim: the weapon/system + one number + a question. <= 11 words, <= 3.5 s. Say the missile name, the range, the surprise. No context yet."
+    },
+    {
+     "role": "context",
+     "what": "What exactly was tested/launched and its one headline capability (range, seeker, speed, all-weather). Newsread, plain facts, name the platform."
+    },
+    {
+     "role": "context",
+     "what": "Who confirmed it and the detail that makes it real — ministry statement, live warhead, mobile launcher, deployment window."
+    },
+    {
+     "role": "twist",
+     "what": "The 'pehle vs ab' flip: what India used to do, what it does now. Mock tone, this is where the first meme cutaway lands."
+    },
+    {
+     "role": "context",
+     "what": "The second front — drones, border sightings, counter-measures, army response. Keeps the story from being one-note."
+    },
+    {
+     "role": "context",
+     "what": "The money beat: deal value in crore, squadron numbers, delivery timeline. Put the money meme here."
+    },
+    {
+     "role": "punch",
+     "what": "One question or deadpan verdict thrown back at the viewer — 'aap hi batao comment mein'. Never a new fact."
+    }
+   ],
+   "caption_style": [
+    "2-4 words plus exactly one emoji, uppercase-free, Hinglish — e.g. '500 km 😱', '2000 crore 💰'.",
+    "Caption is a sticker on the seam, not a subtitle: repeat the number or the verb, never the whole line.",
+    "Hook caption carries the biggest number + shock emoji; punch caption is a 2-3 word question + thinking emoji.",
+    "No full stops, no quotes, no @handles; one emoji only, at the end."
+   ],
+   "meme_slots": [
+    {
+     "slot": "twist (beat 4)",
+     "meme": "bachcha_hai_tu_mera",
+     "why": "big power mocking a small one — the 'pehle dhamki, ab delivery' flip"
+    },
+    {
+     "slot": "money beat (beat 6)",
+     "meme": "ravi_kishan_money",
+     "why": "deal value, crore figure, squadron purchase"
+    },
+    {
+     "slot": "punch (beat 7)",
+     "meme": "krish_ka_gaana",
+     "why": "absurd chaotic closer when the story is too wild for a straight verdict"
+    },
+    {
+     "slot": "alternate for any stat",
+     "meme": "67",
+     "why": "a big meaningless range/number in the story"
+    },
+    {
+     "slot": "alternate for calm response",
+     "meme": "low_cortisol",
+     "why": "army/government staying calm while everything escalates"
+    }
+   ],
+   "sample_script": {
+    "title": "India's 500 km missile test: target ko pata bhi nahi chala",
+    "category": "defence",
+    "beats": [
+     {
+      "text": "India ne 500 km door se missile daaga. Bach gaya kaun?",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "500 km 😱",
+      "meme": null,
+      "sfx": "whoosh"
+     },
+     {
+      "text": "Ye test BrahMos ka tha, jo apna target khud dhoondh leta hai, din ho ya raat, kisi bhi mausam mein.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Din ho ya raat 🌙",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Defence ministry ke mutabik is baar live warhead ke saath launch hua, aur launcher bhi fully mobile tha.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Fully mobile 🚚",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Pehle hum sirf dhamki dete the, ab delivery seedha ghar pe milti hai, bina kisi warning ke.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "Ab ghar pe 📦",
+      "meme": "bachcha_hai_tu_mera",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Border ke paas drone sightings bhi badhi hain, aur army ne naya anti-drone system already ready kar diya.",
+      "role": "context",
+      "emotion": "deadpan",
+      "caption": "Anti-drone ready 🛡",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Isi mahine ek 2000 crore ka missile deal bhi sign hua hai, aur teen naye Akash squadrons bhi aayenge.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "2000 crore 💰",
+      "meme": "ravi_kishan_money",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Ab ye 500 km wali line kitni door tak jaati hai, aap hi batao comment mein.",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Aap batao ? 🤔",
+      "meme": "krish_ka_gaana",
+      "sfx": "boom"
+     }
+    ]
+   }
+  },
+  "geopolitics": {
+   "category": "geopolitics",
+   "hook_patterns": [
+    "{Desh} ne {dusre desh} ko ek line mein jawab de diya, aur wo line chubh gayi.",
+    "{Neta} ka wahi purana bayaan, par is baar {desh} ne silence tod diya.",
+    "Border pe {ghatna} — aur dono taraf se ek hi sawaal poocha ja raha hai.",
+    "Ek treaty, do desh, aur {saal} saal baad bhi wahi deadlock.",
+    "{Desh} ne {kadma} uthaya, aur {dusra desh} ke paas ab sirf statement bacha hai."
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "The claim, in one breath, <= 11 words. Name the two countries and the action. No date, no background, no 'aaj ki khabar mein'. Emotion hype, sfx whoosh, meme cutaway on the hook is allowed and cheap."
+    },
+    {
+     "role": "context",
+     "what": "What actually happened, one fact per beat: the order, the statement, the meeting, the note verbale. Emotion newsread, sfx tick. Keep the caption short and neutral — this beat is the load-bearing fact."
+    },
+    {
+     "role": "context",
+     "what": "The other side's position, in their own framing ('Islamabad kehta hai...', 'Beijing ka argument hai...'). Say what they want (talks, arbitration, status quo), not what they deserve. Emotion newsread."
+    },
+    {
+     "role": "twist",
+     "what": "The turn: same old dispute, new packaging — or the big power / small power asymmetry, or the treaty clause nobody reads. Emotion mock, sfx record, meme cutaway here (bachcha_hai_tu_mera for big-vs-small, 67 for a meaningless stat, krish_ka_gaana for chaos)."
+    },
+    {
+     "role": "context",
+     "what": "One hard number with a source in mind: rounds of talks, years since the treaty, km of border, trade in $ or ₹. Never a number you cannot name a source for. Emotion newsread or deadpan, meme 67 fits a meaningless-looking stat."
+    },
+    {
+     "role": "context",
+     "what": "The third country angle — Bangladesh, China, Nepal, Sri Lanka — the same formula repeating next door. This is what makes it a region story, not a bilateral spat. Emotion deadpan, sfx tick."
+    },
+    {
+     "role": "punch",
+     "what": "The question or the verdict, handed to the viewer: 'paani pehle ya politics pehle — comment mein batao'. Emotion deadpan, sfx pop. Must be a question or a flat one-line judgement, never a summary of the beats."
+    }
+   ],
+   "caption_style": [
+    "2-4 words, one emoji, no full stop — it is a sticker on the seam, not a sentence.",
+    "Hinglish, same register as the voice line: 'Shor macha diya 😂', 'India ka stand 🧾', 'Arbitration chahiye ⚖️'.",
+    "Never repeat the voice line verbatim — the sticker names the beat, the voice line says it.",
+    "Hook caption is the loudest (Hook style, 84 pt); context beats can be the blandest.",
+    "No party names, no religion, no slurs in the sticker — the sticker is what gets screenshotted out of context.",
+    "Emoji pick from the meaning of the beat: ⚖️ for legal, 🧾 for official, 🔁 for repeat, 🌀 for mess, 🥱 for endless talks, 🤔 for the closing question."
+   ],
+   "meme_slots": [
+    {
+     "beat": 0,
+     "role": "hook",
+     "meme": "krish_ka_gaana",
+     "when": "the claim is absurd or sudden — chaos on the border, a surprise statement."
+    },
+    {
+     "beat": 3,
+     "role": "twist",
+     "meme": "bachcha_hai_tu_mera",
+     "when": "a big power mocking a small one, or a small country's threat next to a big one's order."
+    },
+    {
+     "beat": 4,
+     "role": "context",
+     "meme": "67",
+     "when": "a number in the story that means nothing to anyone — rounds of talks, years of delay."
+    },
+    {
+     "beat": 5,
+     "role": "context",
+     "meme": "low_cortisol",
+     "when": "one side staying unnaturally calm while the other is loud."
+    },
+    {
+     "beat": 6,
+     "role": "punch",
+     "meme": "shanaya_village",
+     "when": "the jibe is about who is the 'big' one at the table."
+    },
+    {
+     "note": "Never use its_done_bro here — it is amber, flagged avoid on politics. Minimum two beats must carry a meme id; three is the house style."
+    }
+   ],
+   "sample_script": {
+    "title": "Indus treaty pe phir shor — paani pehle ya politics pehle",
+    "category": "geopolitics",
+    "beats": [
+     {
+      "text": "Pakistan ne phir Indus Waters treaty pe poora shor macha diya.",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "Shor macha diya 😂",
+      "meme": "krish_ka_gaana",
+      "sfx": "whoosh"
+     },
+     {
+      "text": "Baat simple hai, India ka stand hai ki treaty ke andar jo rights hain wo India use karega, aur isme naya kuch bhi nahi.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "India ka stand 🧾",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Doosri taraf Islamabad kehta hai ki paani pe bas baat kaafi nahi, poora arbitration chahiye.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Arbitration chahiye ⚖️",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Yaani ek hi nadi, do bilkul ulte narrative, aur teen dasaak se wahi purani debate chal rahi hai.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "Wahi purani debate 🔁",
+      "meme": "bachcha_hai_tu_mera",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Data bhi wahi kehta hai: 1971 se aaj tak 50 se zyada rounds of talks ho chuke hain.",
+      "role": "context",
+      "emotion": "deadpan",
+      "caption": "50+ rounds, zero result 🥱",
+      "meme": "67",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Aur Bangladesh ka bhi angle hai, Teesta pe wahi formula, wahi intezaar, aur wahi purana dhakka, bilkul same script.",
+      "role": "context",
+      "emotion": "deadpan",
+      "caption": "Teesta pe wahi script 🌀",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Toh sawaal seedha aap ke liye hai: paani pehle ya politics pehle, comment mein batao.",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Paani ya politics 🤔",
+      "meme": null,
+      "sfx": "boom"
+     }
+    ]
+   }
+  },
+  "science_health": {
+   "category": "science_health",
+   "hook_patterns": [
+    "1832 mein paida hua, aur aaj bhi zinda hai.",
+    "Scientists ne 194 saal ke kachhue ka DNA khola.",
+    "Nayi study: baal wapas ugane ka claim, par sirf lab mein.",
+    "Health alert official hai: ghar pe kya check karein.",
+    "Space se aayi ek photo ne scientists ko chauka diya."
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "The single strangest verified fact, stated flat, no setup: a number, an age, a record, a lab result. <= 11 words, <= 3.5s, sfx whoosh, no meme (nothing may slow the claim down)."
+    },
+    {
+     "role": "context",
+     "what": "Name the subject and its credentials (who, what, where, how old, which institution) so the claim stops sounding fake. One breath, 12-19 words, newsread + tick."
+    },
+    {
+     "role": "context",
+     "what": "The scale that makes it absurd — average vs. actual, normal vs. this one. Pure numbers, no adjectives; the number does the comedy. Optional safe meme cutaway here."
+    },
+    {
+     "role": "twist",
+     "what": "What the new study or finding actually did (sample, method, journal, count). Where the story turns, so this is the twist: mock delivery, record sfx, meme cutaway on any stat or number."
+    },
+    {
+     "role": "context",
+     "what": "The plain-language translation of the finding — what the genes, markers or measurements do, named simply and without overclaiming. Never 'cure', never 'you should'."
+    },
+    {
+     "role": "context",
+     "what": "The honesty beat: state the limit — one subject, one study, lab stage, not proven — and say plainly that this is not treatment or medical advice. Deadpan, no hype. This beat is mandatory in this category."
+    },
+    {
+     "role": "punch",
+     "what": "Hand it to the viewer: a short rhetorical question about themselves plus a comment ask. deadpan + pop, meme cutaway, 8-12 words."
+    }
+   ],
+   "caption_style": [
+    "2-4 words plus exactly one emoji, no full sentence, no punctuation except an optional question mark.",
+    "White rounded sticker, bold black text, sitting on the seam between host band and footage band; the hook beat uses the larger Hook style.",
+    "Never repeat the voice line — caption the number or the reaction ('80 se 194 🐢', 'Ilaaj nahi hai 🚫').",
+    "Digits are fine and read fast ('287 variants 🧬'); no hashtags, no handles, no citation markers in the sticker.",
+    "Health framing stays neutral: no 'cure', no dosage, no 'you must' — a caption is a label, not a prescription."
+   ],
+   "meme_slots": [
+    "beat 0 (hook): none — the claim must land inside 3.5s, a cutaway here costs the hook.",
+    "beat 2 (scale/absurdity): krish_ka_gaana for the absurd jump between the average and the record, or 67 when the beat is only a number.",
+    "beat 3 (twist): 67 — 'any meaningless number or stat in the story' is exactly a variant count, sample size or journal name.",
+    "beat 6 (punch): low_cortisol for the calm creature / calm viewer ending, or krish_ka_gaana if the closing question is absurd rather than calm.",
+    "Optional: santy_iphone only for a price or gadget story, ravi_kishan_money only for a funding or pharma-money angle, its_done_bro only for a long trial that finally ended.",
+    "Bank rule: every id must come from meme_bank.json; green-risk ids only unless the story has no politics or religion. Minimum two beats carry a meme id."
+   ],
+   "sample_script": {
+    "title": "194 saal ke kachhue ka DNA: scientists ne longevity ka clue dhoondha",
+    "category": "science_health",
+    "beats": [
+     {
+      "text": "Ye kachhua 1832 mein hatch hua, aur aaj bhi zinda hai.",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "Zinda hai abhi 😳",
+      "meme": null,
+      "sfx": "whoosh"
+     },
+     {
+      "text": "Naam hai Jonathan, 194 saal ka Seychelles giant tortoise, jo St Helena island par ghaas kha ke rehta hai.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "194 saal ka budha 🐢",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Is species ka average lifespan 80 saal hai, matlab Jonathan apni species se ek poora century aage nikal gaya.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "80 se 194 🐢",
+      "meme": "krish_ka_gaana",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Ab scientists ne uske cheek se DNA swab liya, aur study Science Advances journal mein chhapi.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "287 variants 🧬",
+      "meme": "67",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Ye 287 variants DNA repair, inflammation, insulin aur cancer wale genes ko control karte hain, aur unke switches bhi young tortoises jaise nikle.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Young jaisa DNA 🧬",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Par ye sirf ek kachhue pe hui study hai, ye prove nahi karta, aur ye koi ilaaj ya medical advice nahi hai.",
+      "role": "context",
+      "emotion": "deadpan",
+      "caption": "Ilaaj nahi hai 🚫",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Toh kya hum bhi 194 saal tak chalenge? Comment mein batao.",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Batao comment mein 💬",
+      "meme": "low_cortisol",
+      "sfx": "boom"
+     }
+    ]
+   }
+  },
+  "sports": {
+   "category": "sports",
+   "hook_patterns": [
+    "India ne <opponent> ko <venue> mein <result> se hara diya.",
+    "<Team> ka <record> — aur ab <consequence> ho gaya.",
+    "<Player> ne <stat> kiya, aur poora <sport> hila gaya.",
+    "<Tournament> se pehle <team> ne <surprise> kar diya — ab dekho kya hota hai.",
+    "Ek <minute/over/session> mein <match> palat gaya — <team> ka khel khatam?"
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "The claim, in one breath, <= 11 words: team, venue, result. No build-up, no 'aaj ka match'."
+    },
+    {
+     "role": "context",
+     "what": "The number that makes the claim concrete: target, chase, session, overs. One stat, one sentence."
+    },
+    {
+     "role": "context",
+     "what": "The other side's collapse or the second stat — both innings, or both teams, in the same beat."
+    },
+    {
+     "role": "twist",
+     "what": "The turn: how long since this last happened, or the record that breaks. Meme cutaway lands here."
+    },
+    {
+     "role": "context",
+     "what": "Why it matters right now: the next series, the auction, the selection, the money. Meme cutaway optional."
+    },
+    {
+     "role": "context",
+     "what": "What is still unsaid — board, coach, selectors, schedule, injury update. Leaves one gap open."
+    },
+    {
+     "role": "punch",
+     "what": "The question the audience must answer in comments: one day's miracle, or the real level?"
+    }
+   ],
+   "caption_style": [
+    "2-4 words max plus exactly one emoji — the sticker is a label, not the script line.",
+    "Hinglish, no full stop, no quotes: 'Sirf 84 runs 🏏', '10 saal baad 🥹'.",
+    "The caption repeats the beat's strongest number or emotion; it never repeats the whole sentence.",
+    "Hook caption is the reaction ('Khatam ho gaya 🔥'); punch caption is the question ('Ek din ka kamaal? 🤔').",
+    "One emoji only, matched to the beat: 🔥 hype, 🏏 cricket, 🎯 stat, 💰 money, 🤫 silence, 🤔 question."
+   ],
+   "meme_slots": [
+    "beat 3 (twist) — its_done_bro — a win or title that finally arrives after years of losing",
+    "beat 4 (context) — ravi_kishan_money — auction price, prize money, contract, endorsement numbers",
+    "beat 6 (punch) — low_cortisol — a team or captain staying calm while everything collapses",
+    "beat 2 (context) — 67 — any score or stat that means nothing on its own (all out for a low total)",
+    "beat 5 (context) — krish_ka_gaana — sudden chaos: a run-out mix-up, a rain delay, a selection shock"
+   ],
+   "sample_script": {
+    "title": "India ne Sydney mein Australia ko 10 wicket se hara diya",
+    "category": "sports",
+    "beats": [
+     {
+      "text": "India ne Sydney mein Australia ko 10 wicket se hara diya.",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "Khatam ho gaya 🔥",
+      "meme": "",
+      "sfx": "whoosh"
+     },
+     {
+      "text": "Chase karna tha sirf 84 runs ka, aur openers ne pehle session mein hi kaam khatam kar diya — ek bhi wicket nahi gira.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Sirf 84 runs 🏏",
+      "meme": "",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Australia ki poori team do baar giri — pehli innings 142, doosri 118 pe all out.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "142 aur 118 🎯",
+      "meme": "",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "10 saal se Sydney mein jeet nahi mili thi — aur ab, it's done bro.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "10 saal baad 🥹",
+      "meme": "its_done_bro",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Aur ye form bilkul waqt par aayi hai — IPL auction sirf do hafte door hai, aur usme ek over ka bhi hisaab hai.",
+      "role": "context",
+      "emotion": "bhai",
+      "caption": "IPL se pehle 💰",
+      "meme": "ravi_kishan_money",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Par BCCI aur board dono chup hain, aur next tour ka schedule abhi bhi khali pada hai.",
+      "role": "context",
+      "emotion": "conspiracy",
+      "caption": "Koi statement nahi 🤫",
+      "meme": "",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "To sawal simple hai — ye ek din ka chamatkar tha, ya Australia ka asli level?",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Ek din ka kamaal? 🤔",
+      "meme": "low_cortisol",
+      "sfx": "boom"
+     }
+    ]
+   }
+  },
+  "tech_ai_space": {
+   "category": "tech_ai_space",
+   "hook_patterns": [
+    "{BRAND} ne wahi kar diya jo koi expect nahi kar raha tha.",
+    "Ye phone/robot AI se chalega — aur price sunke chakkar aa jayega.",
+    "{LAUNCH} aa raha hai, aur date pehle se hi badal chuki hai.",
+    "Ek chhota update, aur poora {PRODUCT} game palat gaya.",
+    "{MISSION} ka next step aa gaya — aur ab baat moon tak pahunch gayi."
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "The one-line claim or shock: who/what + the surprise, in Hinglish. <=11 words, <=3.5s, emotion hype, sfx whoosh, caption sticker with an emoji. No meme here — the cutaway lands later."
+    },
+    {
+     "role": "context",
+     "what": "The facts: what was announced, when, by whom. Numbers and dates only if sourced. emotion newsread, sfx tick, caption 2-4 words."
+    },
+    {
+     "role": "context",
+     "what": "What is actually new or different in the product/mission (spec, feature, timeline) — the detail that makes the hook credible. emotion newsread, sfx tick."
+    },
+    {
+     "role": "twist",
+     "what": "The catch or the absurd detail (price, delay, bug, waitlist, fine print). emotion mock, sfx record, and the first meme cutaway from the bank."
+    },
+    {
+     "role": "context",
+     "what": "Second half of the story: the connected event (ISRO/NASA step, a rival's launch, a regulatory or market move) that widens the frame. emotion newsread, sfx tick."
+    },
+    {
+     "role": "context",
+     "what": "The 'abhi sirf demo hai' beat — what is still vapourware, unproven or years away. emotion mock, sfx record, second meme cutaway where it fits."
+    },
+    {
+     "role": "punch",
+     "what": "The closing question or punchline that invites a comment: a two-option comparison, a 'batao', or a deadpan one-liner. emotion deadpan, sfx pop, meme id, caption 2-4 words plus one emoji."
+    }
+   ],
+   "caption_style": [
+    "2-4 words max, plus exactly one emoji at the end — white sticker, bold black text on the host/footage seam.",
+    "Hinglish, same tone as the beat: reaction words work best ('Kya ho raha hai', 'Batao na', 'Date final hai').",
+    "No full sentences, no punctuation beyond a '?' — the sticker is read in under a second.",
+    "Never repeat the beat's spoken text; the caption is the reaction, the voice is the news.",
+    "Numbers/names are fine in a caption ('Moon plan', 'Kidney gayi'); no emoji in the middle of the text.",
+    "One emoji per caption, matched to the beat's emotion (🤯 hype, 📅 fact, 🤖 tech, 🥲 mock, 🤔 question)."
+   ],
+   "meme_slots": [
+    "Beat 4 (twist) — santy_iphone for any insane gadget price; ravi_kishan_money for funding/salary/profit stories.",
+    "Beat 6 (context) — 67 for any meaningless stat or number, krish_ka_gaana for an absurd/chaotic demo, its_done_bro when a long-delayed thing finally ships.",
+    "Beat 7 (punch) — low_cortisol for staying calm through a disaster, bachcha_hai_tu_mera when a big player mocks a small one, shanaya_village for elitism/city-vs-village jibes.",
+    "Minimum two beats carry a meme id; the hook and the first context beat stay clean so the first cutaway lands as a surprise.",
+    "Meme ids must exist in lab/meme_bank.json — green-risk ones (67, low_cortisol, santy_iphone, krish_ka_gaana, bachcha_hai_tu_mera, shanaya_village, ravi_kishan_money) are safe for tech stories; its_done_bro is amber."
+   ],
+   "sample_script": {
+    "title": "GTA 6 launch, AI phone aur ISRO ka moon step — ek hi hafte mein",
+    "category": "tech_ai_space",
+    "beats": [
+     {
+      "text": "GTA 6 aa raha hai, AI phone ne game palat diya.",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "Kya ho raha hai 🤯",
+      "meme": null,
+      "sfx": "whoosh"
+     },
+     {
+      "text": "Company ka kehna hai launch date ab final hai, aur pre-order aaj raat se khul rahe hain.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Date final hai 📅",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Naye AI phone mein camera, battery aur ek offline assistant — teeno ek hi chip pe chalte hain, bina internet ke.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Offline AI 🤖",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Price sunke hi lagta hai ki ek kidney bech ke phone aayega.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "Kidney gayi 🥲",
+      "meme": "santy_iphone",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "ISRO ne bhi moon mission ka next step announce kiya hai — lander ka test agle mahine hoga.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Moon plan 🌙",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Robots bhi aa rahe hain — ghar ka kaam karne wala model, launch next year, abhi sirf demo video mein 67 baar girta hua.",
+      "role": "context",
+      "emotion": "mock",
+      "caption": "Demo hero 🤖",
+      "meme": "67",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Ab batao — GTA 6 pehle aayega ya ghar ka robot? Comment mein likho.",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Batao na ? 🤔",
+      "meme": "low_cortisol",
+      "sfx": "boom"
+     }
+    ]
+   }
+  },
+  "viral_india": {
+   "category": "viral_india",
+   "hook_patterns": [
+    "Aisi jagah FIR darj — jahan koi cheez hi nahi: '[place] mein [crime] — bina [missing thing]'.",
+    "Chhote shehar ka bada scam: '[person] ne [absurd cheez] se [bada kaam] kar liya'.",
+    "Number-first shock: '[chhota number] saal ka baccha, aur [bad accomplishment] — poora mohalla hila'.",
+    "Rules ka khilwad: 'Yahan [contest] ka rule hi [absurd rule] hai — aur log de rahe hain'.",
+    "Question se shuru: '[shehar] mein [cheez] kaise pahunchi? Police bhi poochh rahi hai'."
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "Absurd claim ek saans mein, 8-10 shabd, jagah + woh ek missing cheez jo story ko hansane wali banati hai. Kabhi 'kya' ya 'kaise' samjhao — bas claim phenko."
+    },
+    {
+     "role": "context",
+     "what": "Kaun, kahan, kya likha gaya: police/authority ka official action (FIR, order, notice) plain newsread tone mein. Ye beat credibility deti hai, isliye serious padho."
+    },
+    {
+     "role": "context",
+     "what": "Complaint/order ka detail — kya likha hai, kitna number, kaunsi team bani. Ek concrete detail (shipment, amount, team) daalo taaki absurdity concrete lage."
+    },
+    {
+     "role": "twist",
+     "what": "Pehla bada gap: reality check. 'Problem sirf ek hai — [physical fact jo poori story ko ulta kar de]'. Yahan pehla meme cutaway (krish_ka_gaana ya bachcha_hai_tu_mera) lagao."
+    },
+    {
+     "role": "context",
+     "what": "Ek aur hard fact jo absurdity ko badhata hai — distance, price, ya official rule. Numbers bolo, opinion nahi."
+    },
+    {
+     "role": "twist",
+     "what": "Second gap: jo log ise seriously le rahe hain unki halat. 'Bina kisi ne [basic check] kiye' — mock emotion, doosra meme cutaway."
+    },
+    {
+     "role": "punch",
+     "what": "Deadpan sawaal ya line audience ko comment section mein bhejti hai — 'Ab batao — [absurd cheez] kahan milegi? Comment mein batao.' Teesra meme (67 ya low_cortisol) yahan sabse accha baithta hai."
+    }
+   ],
+   "caption_style": [
+    "2-4 shabd, sabse chhote shabd pehle — sticker par padhne mein ek nazar lage.",
+    "Exactly ek emoji, line ke end mein: 😳 (shock), 😂 (absurd), 📄 (official paper), 📦 (gayab cheez), 🤡 (log), 🎫 (sawaal).",
+    "Hook caption sawaal ya shock: 'Kanpur sea port? 😳' — poora sentence kabhi nahi.",
+    "Fact caption mein number rakho: '700 km door 🚚', '3 ghante mein 🕒'.",
+    "Punch caption sirf sawaal: 'Ticket kahan? 🎫' — reply ka invitation, jawab nahi.",
+    "Koi hashtag, koi handle, koi '|' ya '-' separator nahi; sirf text + emoji."
+   ],
+   "meme_slots": [
+    "Beat 4 (pehla twist): krish_ka_gaana — jab reality aur claim ka farak bilkul chaos ho jaye.",
+    "Beat 6 (doosra twist): bachcha_hai_tu_mera — jab authorities ek non-existent cheez par formal action le rahe hon.",
+    "Beat 7 (punch): 67 — jab story mein koi bhi meaningless number/stat aa jaye (case number, 700 km, 3 saal).",
+    "Alternate for beat 7: low_cortisol — agar punch calm 'kuch farak nahi padta' wali line ho.",
+    "Backup for money/prize wale viral stories (touch the car contest, kurkure win): ravi_kishan_money.",
+    "Backup for price/prize shock (mehnga phone, mehnga ticket): santy_iphone.",
+    "Backup for city-vs-village / class jibe (mall contest, 'aap gaon se ho?'): shanaya_village.",
+    "Never put a meme on beat 1 — hook ko khud kaam karna chahiye; aur koi meme do baar repeat na karo."
+   ],
+   "sample_script": {
+    "title": "Kanpur Sea Port par FIR — bina samundar",
+    "category": "viral_india",
+    "beats": [
+     {
+      "text": "Kanpur sea port par FIR darj — bina samundar, bina bandargah.",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "Kanpur sea port? 😳",
+      "meme": null,
+      "sfx": "whoosh"
+     },
+     {
+      "text": "UP police ne ek complaint register ki hai — Kanpur Sea Port se maal chori hone ki, aur case number bhi jari kar diya.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "FIR ho gayi 📄",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Complaint ke mutabik bandargah se ek shipment gayab ho gaya, aur jaanch ke liye ek special team bhi bana di gayi hai.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Shipment gayab 📦",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Problem sirf ek hai — Kanpur mein samundar nahi hai, aur Ganga ko sea port nahi kehte.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "Samundar kahan hai 😂",
+      "meme": "krish_ka_gaana",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Sabse nazdeeki bandargah yahan se 700 kilometre door hai, aur uske paas bhi samundar nahi bacha.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "700 km door 🚚",
+      "meme": null,
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Aur ye complaint cyber cell tak pahunch gayi, bina kisi ne ek baar address check kiye.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "Address check nahi 🤡",
+      "meme": "bachcha_hai_tu_mera",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Ab batao — is Kanpur Sea Port ki ticket kahan milegi? Comment mein batao, bhai.",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Ticket kahan? 🎫",
+      "meme": "67",
+      "sfx": "boom"
+     }
+    ]
+   }
+  },
+  "world_weird": {
+   "category": "world_weird",
+   "hook_patterns": [
+    "[Desh] mein ek [cheez] ne [absurd kaam] kar diya, aur koi wajah bhi nahi bata raha.",
+    "[Number] [cheezein] ne milkar ek poora [ghar/gaon] hawa mein uda diya.",
+    "[Itne] saal purana [janwar/insaan] aaj [kuch ajeeb] kar baitha.",
+    "Ek [janwar] bhaag gaya, aur [pura shehar] uske peeche pagal ho gaya.",
+    "Ye khabar sunke tum bologe, ye sach hai ya koi mazak?"
+   ],
+   "beat_skeleton": [
+    {
+     "role": "hook",
+     "what": "Absurd claim ek hi saans mein — number + desh + 'kya?!'. Hook 11 words se chhota, 3.5s mein khatam."
+    },
+    {
+     "role": "context",
+     "what": "Kahan aur kaise hua: jagah ka naam, number, aur ek visual detail jo clip se match kare."
+    },
+    {
+     "role": "context",
+     "what": "Log ne kyu kiya: plan, maksad ya reason. Ek simple line, no jargon."
+    },
+    {
+     "role": "twist",
+     "what": "Pehla mazedaar nateeja — paisa bach gaya / kaam ho gaya. Yahan money ya absurd meme cutaway."
+    },
+    {
+     "role": "context",
+     "what": "Jo gadbad hui: risk, problem ya side effect. Tension ko thoda upar le jao."
+    },
+    {
+     "role": "twist",
+     "what": "Bystander ya official reaction, plus ek chhoti ajeeb detail jo story ko weird banati hai."
+    },
+    {
+     "role": "punch",
+     "what": "Viewer se seedha sawaal ya ek deadpan one-liner, phir 'comment mein batao'. Yahan story band."
+    }
+   ],
+   "caption_style": [
+    "2-4 words Hinglish, sabse chhota punch — 'Hawa mein ghar', 'Free shifting'.",
+    "Har caption mein exactly ek emoji, line ke end mein.",
+    "Sticker ke liye plain text: no full stop, no quotes, sirf ek '?' agar sawaal ho.",
+    "Beat ke text ka repeat nahi — caption text ka twist ya label hota hai.",
+    "Numbers aur emoticons allowed, hashes aur @ nahi."
+   ],
+   "meme_slots": [
+    "Slot 1 (hook, beat 0): number ya stat wali line — meme '67'. Use when story mein koi meaningless number ho (600 balloons, 194 saal).",
+    "Slot 2 (pehla twist, beat 3): paisa, bill, funding ya 'free mein ho gaya' moment — meme 'ravi_kishan_money'.",
+    "Slot 3 (doosra twist, beat 5): kuch bhi absurd, sudden ya chaotic ho — meme 'krish_ka_gaana'.",
+    "Optional (punch, beat 6): agar aakhri line calm sarcasm hai to 'low_cortisol'; political ya religious angle par amber memes (its_done_bro) avoid karo.",
+    "Kam se kam 2 beats par valid meme id hona chahiye; baaki beats par koi cutaway nahi."
+   ],
+   "sample_script": {
+    "title": "600 balloons ne ek poora ghar uda diya",
+    "category": "world_weird",
+    "beats": [
+     {
+      "text": "America mein 600 balloons ne ek poora ghar uda diya.",
+      "role": "hook",
+      "emotion": "hype",
+      "caption": "600 balloons 😳",
+      "meme": "67",
+      "sfx": "whoosh"
+     },
+     {
+      "text": "California ke ek family ne apna poora ghar 600 balloons se hawa mein utha diya, aur padosiyon ne neeche se video bana liya.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Hawa mein ghar 🏠",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Maksad simple tha, house shifting ka bill bachana, kyunki crane, truck aur permit ka kharcha lakhon mein jaata hai.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Bill bachane ka plan 🧾",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Yaani poori shifting free mein ho gayi, aur alag se paisa bhi bach gaya.",
+      "role": "twist",
+      "emotion": "mock",
+      "caption": "Free shifting 🎈",
+      "meme": "ravi_kishan_money",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Lekin ek problem thi, hawa mein poore ghar ko balance karna itna aasan nahi hota, ek chhoti si hawa aur sab kuch hil jaata.",
+      "role": "context",
+      "emotion": "newsread",
+      "caption": "Balance nahi hua 😬",
+      "sfx": "shimmer"
+     },
+     {
+      "text": "Padosi kehte hain ghar to ud gaya, par kiraya aur shifting ka bill dono bach gaye, aur mummy ka suitcase bhi safe.",
+      "role": "twist",
+      "emotion": "laugh",
+      "caption": "Padosi hass rahe 😂",
+      "meme": "krish_ka_gaana",
+      "sfx": "subDrop"
+     },
+     {
+      "text": "Ab batao comment mein, tum apne ghar ke saath kya uthaoge, poora ghar ya sirf mummy ka suitcase?",
+      "role": "punch",
+      "emotion": "deadpan",
+      "caption": "Tum kya uthaoge? 🤔",
+      "sfx": "boom"
+     }
+    ]
+   }
+  }
+ }
+}

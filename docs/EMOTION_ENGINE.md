@@ -192,7 +192,8 @@ Keys in `I_KEYS` (`start, end, jit, depth, drive, amount, drop, factor, mix, str
 scale with `--intensity`; keys in `ROUGH` (`drive, amount, drop, depth`) also scale down
 with `--smooth`; `factor` scales as `1 + (f-1)·i`. Everything else is a fixed setting.
 
-Shipped delivery presets for the news-Shorts voice:
+Shipped delivery presets for the news-Shorts voice (17 recipes + 18 code presets = 35
+in `--list`):
 
 | preset | what it is for |
 | --- | --- |
@@ -204,6 +205,21 @@ Shipped delivery presets for the news-Shorts voice:
 | `bhai` | street Hinglish swagger — accent beats, light drive |
 | `conspiracy` | whispered, slowed, low |
 | `meme` | the cutaway voice — pitched up 3.5→5 st |
+| `hype_peak` | a hook that starts normal and ends shouting |
+| `newsread_fast` | crisp, tight, 5% faster read for the context beats |
+| `deadpan_sarcasm` | the flat shrug for the punch line (centroid −8%) |
+| `mock_question` | the sarcastic closing question — rising contour |
+| `shock_gasp` | the short "kya?!" reaction — breath, upward scoop, hard transient |
+| `conspiracy_low` | the low, dark "sach kya hai" reveal (centroid −18%) |
+| `bhai_swagger` | the street-Hinglish anchor, 4 accent beats, tight room |
+| `meme_chipmunk` | the squeaky meme cutaway voice (+5 st, formant kept, 5% faster) |
+| `crowd_hype` | the wide echoing "breaking" announcement |
+| `whisper_reveal` | the quiet close beat before a punchline, small rise at the end |
+
+Each recipe was measured on a 3.0 s test line: duration ratio, peak, RMS and spectral
+centroid before/after, recorded in the preset's own `note` in the JSON. Measured examples
+at intensity 1.0: `deadpan_sarcasm` centroid 979→856 Hz, `conspiracy_low` →819 Hz,
+`shock_gasp` →3995 Hz, `meme_chipmunk` duration ×0.95 and +5.6 semitones.
 
 ## `--arc`, `--batch`, `--profile`
 
