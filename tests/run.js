@@ -590,7 +590,7 @@ async function renderFrame(page, t) {
       if (e.projErr) problems.push(e.projErr);
       if (!e.projKeys) problems.push('saveProject() returned no JSON object');
       else {
-        if (e.projV !== 2) problems.push('saveProject().v=' + JSON.stringify(e.projV) + ' (expected 2)');
+        if (e.projV !== 3) problems.push('saveProject().v=' + JSON.stringify(e.projV) + ' (expected 3 — v39 project schema: dofFocus in metres)');
         const need = ['fx', 'keys', 'audioCues', 'captions', 'range'];
         const miss = need.filter(k => e.projKeys.indexOf(k) < 0);
         if (miss.length) problems.push('saveProject() missing keys [' + miss.join(',') + ']');
