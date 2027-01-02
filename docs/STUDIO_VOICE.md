@@ -166,3 +166,28 @@ and the rendered takes are `audio_lab_samples/09_studio_detail_en.mp3` and `10_s
 
 **Do not** add detail with adverbs ("incredibly", "amazingly") or with caps. Detail is a noun, a
 number or a small action — and it is read slowly.
+
+## Regional accent — Rajasthani (Marwari)
+
+The TTS has no Rajasthani accent model: the Hindi voice (`hi-IN`) reads the text with a standard Hindi
+accent. The Rajasthani feel comes from three things you control — **the words**, **the pace**, and
+**the sentence endings**:
+
+- **Marwari vocabulary** — `कांई` (what), `घणो` (much/very), `थे` (you), `म्हारो` (my), `माथै` (on/above),
+  `बैठ्यो है` (is sitting), `दै है` (gives, as the verb ending), `कोनी` (not), `माणस` (person),
+  `अजे` (still), `बजै` (o'clock). One or two per line, not every word.
+- **Sentence endings** — `है` → `है` or `दै है` / `बैठ्यो है`; a flat falling ending instead of the
+  Hindi rise. Write a full stop where the Hindi script would use a question mark only if it is a real question.
+- **Pace 0.90–0.92, pitch 0.0** — slightly slower than the neutral studio line (0.95), no pitch lift.
+- Keep the structure identical to the neutral version (wide → detail → turn → punch) so the only
+  change is the flavour.
+
+Worked example — the "4:52" narration in Marwari (18.5 s, `audio_lab_samples/11_studio_rajasthani_hi.mp3`,
+source `examples/audio_lab/lines_rajasthani.jsonl`):
+
+1. "सुबह के चार बजै हैं। शहर अजे भी सांस रोक्यो बैठ्यो है। आखिरी टैक्सी फ़िफ्थ एवेन्यू माथै मुड़ै है।"
+2. "और फिर — ऊपर, इकतालीस नंबर की छत माथै, कुछ आवाज़ की रफ़्तार तोड़ दै है।"
+3. "हवाई जहाज़ कोनी। एक माणस।"
+
+This is a written dialect over a standard Hindi voice, not a native Rajasthani speaker — for a native
+accent, record a speaker and use that recording instead.
