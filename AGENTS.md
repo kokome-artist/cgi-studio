@@ -2,8 +2,8 @@
 
 CGI Studio is a plain page with a scripting surface on `window.CGI`. Any browser agent
 (Playwright, Puppeteer, an MCP browser tool, a human in devtools) can operate it.
-This document covers **v33.0** (the page stamps `v33.0 · 2027-01-02`; `CGI.version` and
-`CGI.state().version` both read `33.0`).
+This document covers **v34.0** (the page stamps `v34.0 · 2027-01-02`; `CGI.version` and
+`CGI.state().version` both read `34.0`).
 
 ## Load it
 
@@ -14,7 +14,7 @@ await page.goto('https://kokome-artist.github.io/cgi-studio/');   // or file:///
 ## Typical recipe
 
 ```js
-// 0. ask the page what it can do (182 fx keys, 82 methods, 31 keyable params, 21 SFX generators)
+// 0. ask the page what it can do (186 fx keys, 82 methods, 35 keyable params, 21 SFX generators)
 const d = await page.evaluate(() => CGI.describe());
 
 // 1. bring in media (URL or File) — the promise resolves once the clip is really loaded
@@ -74,9 +74,9 @@ await page.evaluate(() => CGI.freeze(false));   // hand the loop back
 All 82 methods on `window.CGI` (this is the same list `CGI.describe().methods` returns).
 
 **Introspection, state and timing**
-- `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 182 entries of `{key, type, group, min, max, step, options, default, current}`.
+- `CGI.describe()` — the whole machine-readable schema: `{version, methods, fx, keyable, presets, sfx, counts, hint}`. `fx` is 186 entries of `{key, type, group, min, max, step, options, default, current}`.
 - `CGI.state()` — `{version, three, physics, model, duration, hasVideo, hasImage, exporting, playing, gl, rate, time, frozen, width, height, outW, outH, previewScale, fps, engine, seqFmt, beatsReady, beats, audioError, sfx:{cues, engine, on}, captions, clips, layers, human: {on, want, ready, ragdoll, clips}}`.
-- `CGI.getFx()` — a copy of all 182 current fx values.
+- `CGI.getFx()` — a copy of all 186 current fx values.
 - `CGI.getTime()` — `{time, duration, frozen, playing}`.
 - `CGI.freeze(on)` — pause the live loop (default `on = true`); `freeze(false)` resumes and returns `false`.
 - `CGI.lastExport()` — `{mime, bytes, audio, clipAudio, cues}` of the last `exportVideo`, or `null`.
@@ -185,7 +185,7 @@ All 82 methods on `window.CGI` (this is the same list `CGI.describe().methods` r
 - `CGI.blenderScript()` — the bpy script text for the current scene.
 - `CGI.blenderDownload()` — download it as `.py`.
 
-## Effects: the 182 `setFx` keys
+## Effects: the 186 `setFx` keys
 
 `CGI.setFx(key, value)` accepts every key in this list, and nothing else — an unknown key
 returns `false`. `CGI.getFx()` returns them all; `CGI.describe().fx` returns the schema at
@@ -398,7 +398,7 @@ list it in `errors`).
 | --- | --- | --- | --- | --- |
 | `layerOrder` | Bottom → top | select | 0 = 2 › 3 › 4, 1 = 2 › 4 › 3, 2 = 3 › 2 › 4, 3 = 3 › 4 › 2, 4 = 4 › 2 › 3, 5 = 4 › 3 › 2 | 0 |
 
-### 3D Scene (three.js) (27 keys)
+### 3D Scene (three.js) (31 keys)
 
 | Key | Control | Type | Range / options | Default |
 | --- | --- | --- | --- | --- |
@@ -429,6 +429,10 @@ list it in `errors`).
 | `t3dReflRes` | Reflection resolution (render-target size; 256 is the software-GL-safe default) | select | 256 / 512 / 1024 | 256 |
 | `t3dEnv` | Environment reflections — scales `envMapIntensity` on stone, bronze, ground, gold, suit and every human material | range | 0 – 3 (step 0.01) | 0.9 |
 | `t3dWet` | Wet floor gloss — lowers the dais stone roughness (0.80 → 0.25) | range | 0 – 1 (step 0.01) | 0.45 |
+| `t3dShadows` | Shadows — shadow maps on/off (warm key light 2048 + two brazier point lights 1024) | check | 0 / 1 | 1 |
+| `t3dFog` | Fog density — `FogExp2` density (0 = clear air, 0.03 = thick haze) | range | 0 – 0.06 (step 0.002) | 0.016 |
+| `t3dVol` | Light shafts — additive cones above the braziers | range | 0 – 1 (step 0.01) | 0.5 |
+| `t3dMoon` | Moon light — cool directional fill from the moon | range | 0 – 2 (step 0.01) | 1 |
 
 ### Physics (cannon-es) (4 keys)
 
@@ -506,6 +510,10 @@ any fx key; the ones below are also listed in `describe().keyable`.
 | `t3dRefl` | Floor reflection | 0 – 1 |
 | `t3dEnv` | Environment reflections | 0 – 3 |
 | `t3dWet` | Wet floor gloss | 0 – 1 |
+| `t3dShadows` | Shadows | 0 – 1 |
+| `t3dFog` | Fog density | 0 – 0.06 |
+| `t3dVol` | Light shafts | 0 – 1 |
+| `t3dMoon` | Moon light | 0 – 2 |
 | `chRagdoll` | Ragdoll physics | 0 – 1 |
 
 **v31.1:** `renderThree()` now reads the effective (keyframed) fx, so the three.js camera
@@ -746,6 +754,18 @@ Other calls: `CGI.loadLut(cubeText)`, `CGI.loadModel(objText)`, `CGI.undo()`, `C
   `coreLight` moved out of the hidden robot group and dimmed to a rim when the human is shown; the physics collider
   follows the visible character; the GLB is prefetched so the robot never flashes; presets/Reset keep `chReal` and
   `chRagdoll`; `chReal` is no longer keyable. 182 fx keys, 31 keyable.
+- **v34.0** — the world, light and physics pass. (1) **World** (all procedural, see `docs/WORLD.md`): stone-paved
+  ground (canvas paving map + bump), two-step dais with a rune ring and bronze studs, 8 fluted pillars with
+  bands and banner crests, 4 tripod lathe braziers with coals, flame planes, a shadow-casting point light and
+  an additive light shaft each, 4 rune obelisks, an arch gate with a glowing portal, 14 displaced boulders,
+  a 1024×512 sky canvas with 900 stars and a moon, a cool moon light, dust motes and rising embers.
+  (2) **Shadows/light**: new keys `t3dShadows`, `t3dFog`, `t3dVol`, `t3dMoon`; key light 2048, two brazier
+  point lights 1024 with `normalBias`, shadow toggle, fog density control. (3) **Physics**: static cannon-es
+  colliders for the dais, pillars, braziers, obelisks, arch and boulders; `physRestitution` wired to
+  `world.defaultContactMaterial`; solver 14 iterations, `allowSleep`; crates spawn on the dais top with
+  seeded RNG, damping and sleep; `world.step(1/120, dt, 8)`; the kinematic character collider now carries a
+  real velocity. (4) **Docs**: new `docs/AI_PLAYBOOK.md`, `docs/COOKBOOK.md`, `docs/WORLD.md`, `examples/shot.js`,
+  new AI-first `README.md`. 186 fx keys, 35 keyable.
 - **v31.2**: `physicsClear()` removes all cannon-es bodies and their meshes (clean arena for renders);
   with `physicsSet({physOn: 0})` nothing falls afterwards.
 - **v31.1**: `renderThree()` uses the effective fx (keyframed 3D camera orbit, light, height,

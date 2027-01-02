@@ -1,102 +1,159 @@
-# CGI Studio
+# CGI Studio — an AI-first VFX / CGI editor in one HTML file
 
-A single-file, browser-based CGI / VFX editor. No build step, no server, no GPU
-required — one HTML file that opens from disk or from GitHub Pages.
+**Version v34.0 · 2027-01-02** — `index.html` is the whole editor: a browser VFX compositor
+plus a three.js scene with a real rigged human, a wet-stone reflective arena, cannon-es
+physics and a ragdoll, a procedural sound-effect engine, and a scripting surface on
+`window.CGI` that any agent can drive. No build step, no install, no server needed. This
+repo is written to be **cloned by an AI agent and turned into a finished video** — the docs
+below are the teaching material, and the API is the hands. **Open it:** `index.html` (or
+<https://kokome-artist.github.io/cgi-studio/>).
 
-**Open it:** `index.html` (or https://kokome-artist.github.io/cgi-studio/)
+## Start here (for AI agents)
 
-## What it does
+Five steps. Commands are examples — adapt paths to your checkout.
 
-Import a video (auto-trimmed to 30 s) or an image, then stack effects live on the canvas:
+1. **Clone it and serve it.**
+   ```bash
+   git clone https://github.com/kokome-artist/cgi-studio && cd cgi-studio
+   python3 -m http.server 8000        # then open http://localhost:8000/index.html
+   ```
+   A local server is the safe choice: `file://` blocks `models/*.glb` fetches in most browsers.
+   In a headless browser, `page.goto('http://localhost:8000/index.html')` and allow downloads
+   so exports land in the download folder.
+2. **Read `AGENTS.md`.** That is the contract: the 82 methods, the **186** `setFx` keys with
+   their ranges and defaults, the **31** keyable parameters, the 21 SFX generators, the async
+   semantics (`renderAt`, `loadMedia`, `exportVideo` are Promises) and the limits worth knowing.
+   `CGI.describe()` returns the same schema at runtime — trust it over any doc on disagreement.
+3. **Read `docs/AI_PLAYBOOK.md`.** The end-to-end recipe book: how to choose a shot, block a
+   camera, time a beat, score it with SFX, and ship a file that passes the quality bar at the
+   bottom of this page. `docs/COOKBOOK.md` has finished shot recipes you can copy; `docs/WORLD.md`
+   documents the arena scene — every object in it and the keys that move it.
+4. **Run the example shot.** `examples/shot.js` is a small scripted scene — load the page, pose
+   it, add sound, export — and the fastest way to see the API working. `node examples/shot.js`
+   (needs `puppeteer-core` + a local Chromium). Run it unchanged, read the console, edit one value,
+   run it again. That edit-run loop is the workflow.
+5. **Make your video.** Build your own scene from the recipes:
+   ```js
+   const d = await page.evaluate(() => CGI.describe());          // 186 fx keys, 82 methods
+   await page.evaluate(() => CGI.setFx({ t3dOn: 1, t3dRefl: 0.6, t3dWet: 0.7, bloom: 0.4 }));
+   await page.evaluate(() => { CGI.setKey('t3dYaw', 0, 0.4); CGI.setKey('t3dYaw', 6, 1.9, 'ease'); });
+   await page.evaluate(() => CGI.sfxAdd('metalClash', 1.5, { gain: -3, pan: 0.2 }));
+   const blob = await page.evaluate(async () => await CGI.exportVideo({ scale: 0.5 }));
+   ```
+   For frame-accurate output render offline instead: loop `await CGI.renderAt(i / fps)`, grab
+   `toDataURL('image/jpeg', 0.95)` per frame, then mux the frames with the audio from
+   `await CGI.sfxRenderWav()` or `await CGI.exportFrames()`. Call `CGI.freeze(false)` when done.
 
-| Group | Controls |
-| --- | --- |
-| Transform | zoom, rotate, flip H/V, **3D tilt X / Y** (perspective warp) |
-| Colour | exposure, contrast, saturation, temperature, tint, gamma, posterize, invert |
-| VFX | chroma key (colour + tolerance + softness), blur, bloom, **halation** (warm film glow), **anamorphic streak**, **light rays** (light shafts), **sharpen**, **motion trail** (feedback accumulation), outline, pixelate, glitch, scanlines, film grain, vignette, chromatic aberration, barrel distortion, camera shake |
-| Overlays | particles (sparks, dust, rain, snow), lens flare, cinematic bars, title text (4 fonts, letter spacing, outline) |
-| **3D Character** | jointed rig (neck, shoulders, elbows, hips, knees, feet) with a face, verlet-physics tail and cape, specular + rim shading, ground shadow, props (boulder, pillar), mace / staff, colour, aura |
-| Presets | Cinematic, Inferno, Cyberpunk, Matrix, Hologram, VHS, Noir — a preset restores the full default set first, so keys it does not mention go back to their defaults instead of to zero |
-| Keyframes | per-parameter keyframe curves — click the graph to add keys, linear / ease / hold easing |
-| Mask | ellipse or rectangle mask with feather and invert, gating every effect |
-| Grade | lift / gain, and `.cube` 3D LUT import |
-| Physics | cannon-es rigid-body world — gravity, bounciness, a kinematic character collider that follows the hero, drop-crate and reset controls, crates that fall and settle in the arena; the simulation steps every frame whenever **Simulate** is on, with or without a clip loaded, and `CGI.physicsSet({physOn, physGravity, physChar})` drives it from a script |
-| Character builder | presets (Hero, Spider-Man, Venom, Iron Armour — `charPreset` indices 1–4, 0 = Custom), suit / accent / lens colours, head size, torso width, arm & leg thickness, height, procedural web-pattern texture, chest emblem, **Export character .glb**; the physics collider follows the character's proportions |
-| 3D | OBJ model import, ground shadow, glow blend, the built-in box rig, and a **three.js scene** — a real human character (`models/human.glb`, `chReal` = 1 by default) with a planar `Reflector` floor mirror (`t3dRefl`/`t3dReflRes`/`t3dEnv`/`t3dWet`) and the fallback PBR-lit armoured humanoid (jointed arms/legs, shoulder pads, faceplate, arc reactor) with idle / walk / run / fly cycles and a height control, plus .glb/.gltf model import with clip playback (AnimationMixer, clip picker, clip speed) — `models/RobotExpressive.glb` ships with the repo, ground, grid, shadows and an orbit camera — plus an arena: dais, eight pillared columns with banners, four lit braziers, crates, rocks and a stone arch. The renderer is filmic: **ACES tone mapping**, a **PMREM environment map** (RoomEnvironment), shadow-casting lights, exponential **fog**, a gradient **sky dome**, rising **embers** and procedural **bump / roughness maps** on stone, bronze and the suit. It renders even with no clip loaded |
-| Project | undo / redo, save / load `.json` project files (v2 snapshot: effects, keyframes, cue list, captions, range), **JPEG or PNG** frame-sequence export (zip, JPEG by default) |
-| Blender | "Export Blender script (.py)" — a bpy/Cycles script of the current scene (ground, dais, pillars, character, lights, camera orbit baked from keyframes); "Load Blender render" imports a Blender-rendered clip |
-| Paint layer | draw on the frame with the mouse (brush size, colour, eraser, opacity, undo, clear) — or from an agent: stroke, line, rect, circle, text |
-| Model maker | build a model from primitives (box, sphere, cylinder, cone, capsule, torus — position, size, colour), use it in the scene, and export it as a `.glb` |
-| Audio | waveform display, onset-based beat detection, beat-synced flash / zoom punch / glitch (read from the keyframed, effective values) |
-| **Sound FX Studio** | a pure-JS procedural SFX engine (`CGISfx`) — 21 generators (metal clash / hit / ring, thud, explosion, sub boom, whoosh, weapon swing, war drum, sub drop, riser, shimmer, energy zap, power up, temple bell, thunder, rain, wind, footsteps, heartbeat, glass break), each with its own parameters; a **cue list** (start time, gain dB, pan, pitch in semitones, length, seed, generator params); preview, per-cue delete, auto-score from the detected beats and keyframes, WAV export, and SFX level controls (`sfxOn`, `sfxMaster`, `sfxClip`) |
-| Scopes | live RGB histogram (97th-percentile clipped) and a luma waveform |
-| Timeline | several clips end-to-end with per-clip trim in/out points, cross-dissolve at every cut, playhead across the whole timeline |
-| Extras | camera shake, speed 0.25×–4×, chromatic aberration, barrel distortion, saved looks (named grades in localStorage), autosave to localStorage, share-by-link (project encoded in the URL hash) |
-| Speed | preview at 1:1 / 1/2 / 1/4 resolution while editing, JPEG or PNG frame-sequence export via toBlob, Ctrl+Z / Ctrl+Shift+Z undo-redo, one-click Reset effects |
-| Range export | tick Range in the Project panel and set from / to (seconds) — both the frame sequence, the realtime export and the WAV bounce render only that span |
-| Captions | SRT / VTT import, word-wrapped caption overlay with size, height, colour and backing controls |
-| Layers 2–4 | three extra video/image layers composited bottom-to-top — normal, screen, add, multiply, overlay, difference, each with opacity, scale, offset, a feathered ellipse/rect mask and a fade-in / fade-out cross-dissolve; plus a layer order selector |
+## What you can make
 
-Transport: scrub, play/pause (Space), loop, 480p / 720p / 1080p output, 24/30/60 fps.
-Export writes a WebM (VP9) through `MediaRecorder` with an Opus audio track carrying the
-SFX mix and the source clip's audio. The frame-sequence zip ships `audio.wav` and
-`cues.json` alongside the frames when Sound FX are on.
+- **The 3D arena.** `t3dOn: 1` renders a three.js scene that runs with or without a clip
+  loaded: a stone dais, eight pillared columns with banners, four lit braziers, crates, rocks
+  and a stone arch — ACES filmic tone mapping, a PMREM environment map, shadow-casting
+  lights, exponential fog, a gradient sky dome, rising embers and procedural bump/roughness
+  maps on stone, bronze and the suit.
+- **A real human, not a robot.** `models/human.glb` — a MakeHuman CC0 mesh with skin,
+  eyes, brows, lashes, teeth, hair, shirt, jeans and shoes, a 53-bone rig, four clips
+  (`idle`, `walk`, `run`, `fly`, driven by `t3dAnim` 0–3) and skin/cloth normal and roughness
+  maps. `chReal: 1` is the default; `chReal: 0` brings back the primitive armoured robot.
+- **Wet-stone reflections.** A planar three.js `Reflector` 1 mm above the dais top,
+  alpha-blended over the stone: `t3dRefl` (strength), `t3dReflRes` (256/512/1024 — 256 is the
+  software-GL-safe default), `t3dWet` (lowers stone roughness 0.80 → 0.25) and `t3dEnv`
+  (`envMapIntensity` on every material). Bronze and gold got clearcoat so braziers reflect.
+- **Ragdoll physics.** `CGI.ragdoll(1)` swaps the human's clip pose for a cannon-es ragdoll
+  — 15 bodies, 14 cone-twist joints, a static plane at the dais top (y = 0.22),
+  pelvis-driven. `CGI.ragdollBlast(x, y, z, power)` impulses every body within 3 m and returns
+  how many it hit; `CGI.ragdollInfo()` reports the rig. Crates fall and settle under the same
+  world (`physOn`, `physGravity`, `physChar`).
+- **A keyframed camera.** `t3dYaw`, `t3dPitch`, `t3dDist`, `t3dSpin`, `t3dLight`, `t3dHeight`,
+  `t3dAnim` and `t3dOpacity` are all keyable — `CGI.setKey(key, t, value, 'ease')` gives an
+  orbiting, easing camera move.
+- **The 2D VFX pipeline.** Import a clip or image and stack it live: transform and 3D tilt,
+  colour and grade (`.cube` LUT import), chroma key, blur, bloom, halation, anamorphic streak,
+  light rays, sharpen, motion trail, glitch, scanlines, grain, vignette, particles, lens
+  flare, cinematic bars, title text, captions, masks, layers 2–4 with blend modes and
+  cross-dissolves, a paint layer, and presets (Cinematic, Inferno, Cyberpunk, Matrix, VHS, Noir).
+- **Sound, synthesised not sampled.** A pure-JS SFX engine with 21 generators — metal clash /
+  hit / ring, thud, explosion, sub boom, whoosh, weapon swing, war drum, sub drop, riser,
+  shimmer, energy zap, power up, temple bell, thunder, rain, wind, footsteps, heartbeat, glass
+  break. Cue list per shot (start time, gain dB, pan, pitch, length, seed, generator params);
+  `CGI.sfxAuto()` scores a clip from the detected beats and your keyframes. Noise is seeded
+  per cue, so a re-render is deterministic.
+- **Export.** `CGI.exportVideo()` → a WebM (VP9) with an Opus track carrying the SFX mix
+  plus the clip's own audio; `CGI.exportFrames()` → a zip of JPEG frames (PNG optional) with
+  `audio.wav` and `cues.json`; `CGI.saveProject()` → a `{v:2, fx, keys, audioCues, captions,
+  range}` JSON you can reload. `CGI.setRange(on, from, to)` limits all of it to a span.
 
-Effects run on a WebGL2 shader path (one fragment shader for grade, chroma key, edge,
-grain, scanlines, vignette and mask; separable blur; bright-pass bloom that also feeds
-halation, streak and light rays; 3D LUT) with the original Canvas 2D + `ImageData` path
-kept as an automatic fallback — switch with the engine selector in the header or with
-`CGI.setEngine('gl' | 'cpu')`. The 3D character is a software-rendered low-poly
-rig (projection, backface culling, Lambert + specular + rim, painter's sort).
+## The API in 10 lines
 
-## Agent API
-
-The page exposes `window.CGI` so an automated browser agent can drive it:
+Everything lives on `window.CGI`. These ten calls cover a whole video; `AGENTS.md` has the other 72.
 
 ```js
-CGI.describe();                   // {version, methods, fx (182 keys), keyable (31), presets, sfx (21), counts, hint}
-CGI.setFx('bloom', 0.6);          // any key from CGI.getFx(); values are coerced and clamped
-CGI.setFx({ bloom: 0.6, tiltY: 25, sharpen: 0.3 });   // → {ok, applied, errors}
-CGI.applyPreset('Cinematic');     // CGI.presets() lists them
-CGI.setKey('zoom', 0, 1);         // keyframes: value at time t
-CGI.setKey('zoom', 6, 2.2, 'ease');
-CGI.clearKeys('zoom');
-CGI.loadLut(cubeText);            // .cube 3D LUT
-CGI.loadModel(objText);           // .obj model
-CGI.undo(); CGI.redo();
-CGI.saveProject(); CGI.loadProject(json);   // {v:2, fx, keys, audioCues, captions, range}
-await CGI.loadMedia('/clip.mp4'); // URL or a File object — resolves {ok, name, duration, index}
-await CGI.seek(3.5);              // jump the video to 3.5 s
-await CGI.renderAt(3.5);          // async: freezes the loop, seeks, draws — CGI.freeze(false) to resume
-CGI.snapshot();                   // data URL of the current canvas
-CGI.sfxAdd('metalClash', 1.5, { gain: -3, pan: 0.2, p: { size: 0.7 } });   // procedural SFX cue
-CGI.sfxAdd('explosion', 2.8, { gain: -2 });
-await CGI.sfxRenderWav();         // ArrayBuffer of the 16-bit WAV mix
-await CGI.exportVideo({ scale: 0.5 });   // WebM Blob (half-size capture is faster)
-await CGI.exportFrames();         // {ok, frames, bytes, audio} — JPEG by default, zip download
-CGI.state();                      // {version, time, frozen, outW, outH, fps, engine, sfx, captions, clips, layers, …}
+CGI.describe();                     // {version, methods, fx (186), keyable (35), presets, sfx, counts, hint}
+CGI.state();                        // {time, duration, fps, outW, outH, engine, sfx, clips, layers, human:{on,want,ready,ragdoll,clips}, …}
+CGI.setFx('bloom', 0.6);            // one key → true/false;  CGI.setFx({…}) → {ok, applied, errors}
+CGI.setKey('t3dYaw', 3, 1.2, 'ease');   // keyframe: value at t, ease = linear | ease | hold
+await CGI.loadMedia('/clip.mp4');   // URL or File → {ok, name, duration, index}
+await CGI.renderAt(3.5);            // async: seeks, draws, freezes the loop — CGI.freeze(false) to resume
+CGI.snapshot();                     // PNG data URL of the output canvas
+await CGI.exportVideo({ scale: 0.5 });  // WebM Blob (real-time capture; scale 0.5 is faster)
+CGI.sfxAdd('explosion', 2.8, { gain: -2, pan: 0.1, p: { size: 0.7 } });   // procedural SFX cue
+CGI.ragdoll(1);                     // ragdoll the human — CGI.ragdollBlast(0, 1, 0, 6) to hit it
 ```
 
-See `AGENTS.md` for the full method list, the 182 fx keys, the SFX generators and a ready-made agent recipe.
+Values passed to `setFx` are coerced and clamped to the control schema — an out-of-range number
+is corrected rather than rejected, so read the `errors` array.
 
-## Notes
+## Repo map
 
-- three.js (0.160.0) and cannon-es (0.20.0) are imported from jsDelivr on load (optional — if the network is blocked the rest of the editor still works; the 3D scene, physics and `.glb` import/export do not).
+| Path | What it is |
+| --- | --- |
+| `index.html` | The entire editor and the `window.CGI` API. Read it when a doc is silent — it is the source of truth. |
+| `models/human.glb` | MakeHuman CC0 human, 53-bone rig, idle/walk/run/fly clips, skin and cloth detail maps. |
+| `models/RobotExpressive.glb` | CC0 demo robot from the three.js examples; the default glTF clip demo. |
+| `AGENTS.md` | The API contract: 82 methods, 186 fx keys with ranges and defaults, 35 keyable params, 21 SFX generators, async semantics, limits. |
+| `SKILL.md` | The task-level skill: how to go from a request to a finished video, in the order a shot is built. |
+| `docs/AI_PLAYBOOK.md` | The agent playbook — shot planning, camera blocking, beat timing, scoring, delivery. |
+| `docs/COOKBOOK.md` | Finished, copyable shot recipes with the exact `setFx` / `setKey` / `sfxAdd` calls. |
+| `docs/WORLD.md` | The arena scene: what is in it, where it sits, which keys move it. |
+| `examples/` | Scripted example shots (e.g. `examples/shot.js`) — run one, then edit it. |
 
-- Videos longer than 30 s are trimmed to the first 30 s.
-- Pixel effects are CPU work: at 1080p with blur + bloom + pixelate the preview will
-  drop frames. 720p is the comfortable default.
-- Export is real-time capture, so a 10 s clip takes about 10 s to render. If the machine
-  is too slow to capture any frames, `exportVideo()` rejects with a message telling you to
-  retry with `{scale: 0.5}` or use `exportFrames()`.
-- Sound effects are synthesised, not sampled: nothing is downloaded, and rendering is
-  deterministic (each cue's noise is seeded from its `seed`, type and list position).
+Everything listed above ships in the repo. If you ever find a path missing, `ls` it first and fall
+back to `AGENTS.md` — never guess at an API name.
 
-## Version
+## Quality bar
 
-v33.0 — 2027-01-02
+A video is not finished until it passes every one of these. Check them with code, not by eye:
 
+- **Exact frame count** — `round(duration × fps)` frames, no gaps, no duplicates. Print the
+  count you got and the count you expected.
+- **Exact duration and fps** — the file's duration matches the range you asked for
+  (`CGI.getRange()`) to within one frame; the fps is the one you set (24 / 30 / 60).
+- **No black or near-black frames** — sample the luma of every frame (or a stride of them);
+  a frame whose mean luma is near zero, or that is byte-identical to its predecessor, is a bug.
+  Offline rendering makes this checkable before you export.
+- **Audio present and levelled** — the mix carries both the SFX and the clip audio. Measure
+  the integrated loudness and true peak of the exported file and hold it to a target you set
+  (a common web target is about −14 LUFS integrated, peaks under −1 dBFS); the repo fixes no
+  loudness target, so state yours. Watch `sfxMaster` (dB) and confirm `CGI.lastExport()`
+  reports the audio you expect.
+- **No console errors** — zero page errors and zero failed requests across the whole
+  render. A missing `models/*.glb` fetch or a blocked CDN is a failure, not a warning.
+- **Deterministic re-render** — render the same shot twice and diff it. The human's clip
+  pose is a pure function of `t` and SFX noise is seeded per cue, so identical input must give
+  identical output. If it does not, you are reading live playback instead of `renderAt`, or
+  you left the loop unfrozen.
+- **Reproducible from a script** — the shot lives in a file you can re-run, not in manual clicks.
+  If you cannot re-render it tomorrow, it is not done.
 
-## Bundled model
+## License & credits
 
-`models/RobotExpressive.glb` — CC0 robot character from the three.js examples (Tomás Laulhé / Quaternius), used as the demo character. Load it with **Load 3D model (.glb)**.
+- `models/human.glb` — MakeHuman base mesh and textures, **CC0** (public domain). Rig and
+  clips authored for this project.
+- `models/RobotExpressive.glb` — CC0 robot character from the three.js examples
+  (Tomás Laulhé / Quaternius).
+- three.js 0.160.0 — MIT.
+- cannon-es 0.20.0 — MIT.
+
+Both libraries are imported from jsDelivr on load. With the network blocked the 2D editor still
+works, but the 3D scene, physics, `.glb` import/export and character export do not — serve it
+locally with the models vendored before you render a 3D shot.
