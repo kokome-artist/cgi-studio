@@ -5041,12 +5041,14 @@ async function initThree(){
       world.defaultContactMaterial.restitution = Math.max(0, Math.min(1, fx.physRestitution));
       const groundBody = new CANNON.Body({mass: 0, shape: new CANNON.Plane()});
       groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+      groundBody.collisionFilterGroup = 1; groundBody.collisionFilterMask = -1;   // statics: group 1, meet every group (incl. ragdoll 2)
       world.addBody(groundBody);
       // static arena colliders: dais steps, pillars, braziers, obelisks, arch legs, boulders
       for (const c of worldColliders){
         const shape = c.shape === 'box' ? new CANNON.Box(new CANNON.Vec3(c.hx, c.hy, c.hz)) : new CANNON.Cylinder(c.r, c.r, c.h, 12);
         const sb = new CANNON.Body({mass: 0, shape: shape});
         sb.position.set(c.x, c.y, c.z);
+        sb.collisionFilterGroup = 1; sb.collisionFilterMask = -1;
         world.addBody(sb);
       }
 
@@ -5057,6 +5059,7 @@ async function initThree(){
         shape: new CANNON.Box(new CANNON.Vec3(0.42, 0.95, 0.42)),
         position: new CANNON.Vec3(0, 1.05, 0)
       });
+      charBody.collisionFilterGroup = 1; charBody.collisionFilterMask = -1;
       world.addBody(charBody);
       physCharBody = charBody;
       physWorld = world;
@@ -5211,6 +5214,7 @@ function physSpawn(initial){
     shape: new C.Box(new C.Vec3(size / 2, size / 2, size / 2)),
     position: new C.Vec3(Math.cos(ang) * rr, initial ? 0.22 + size / 2 + 0.02 + physRnd() * 1.4 : 6 + physRnd() * 3, Math.sin(ang) * rr)
   });
+  body.collisionFilterGroup = 1; body.collisionFilterMask = 1;   // crates: group 1, mask 1 — hit statics and each other, never the ragdoll (group 2)
   body.linearDamping = 0.02; body.angularDamping = 0.12;
   body.allowSleep = true; body.sleepSpeedLimit = 0.12; body.sleepTimeLimit = 0.6;
   body.angularVelocity.set(physRnd() * 3, physRnd() * 3, physRnd() * 3);
@@ -5227,7 +5231,7 @@ function physSpawn(initial){
    blast(x,y,z,power) / info()                                                   */
 var CGIRagdoll = (function () {
   'use strict';
-  var GROUND_Y = 0.22, PUSH = 0.6, MAX_FORCE = 1e6;   // dais top, spawn nudge (m/s), joint stiffness
+  var GROUND_Y = 0.22, PUSH = 0.3, MAX_FORCE = 2e4;   // dais top, spawn nudge (m/s), joint stiffness
 
   /* body spec: b=bone, p=parent body (null = ragdoll root), shape size at scale 1,
      m=mass kg, joint={angle,twist} cone/twist limits (rad), dir=bone giving the limb
@@ -5237,16 +5241,16 @@ var CGIRagdoll = (function () {
     {b:'spine_02',   p:'pelvis',     shape:'box',    h:[0.20,0.14,0.12], m:14,  joint:{angle:0.45, twist:0.55}, dir:'head'},
     {b:'head',       p:'spine_02',   shape:'sphere', r:0.10,            m:5,   joint:{angle:0.60, twist:0.90}, dir:null},
     {b:'upperarm_l', p:'spine_02',   shape:'sphere', r:0.050,           m:2.2, joint:{angle:1.15, twist:1.30}, dir:'lowerarm_l'},
-    {b:'lowerarm_l', p:'upperarm_l', shape:'sphere', r:0.045,           m:1.6, joint:{angle:0.55, twist:0.12}, dir:'hand_l'},
+    {b:'lowerarm_l', p:'upperarm_l', shape:'sphere', r:0.045,           m:1.6, joint:{angle:0.55, twist:0.35}, dir:'hand_l'},
     {b:'hand_l',     p:'lowerarm_l', shape:'sphere', r:0.040,           m:0.6, joint:{angle:0.50, twist:0.60}, dir:null},
     {b:'upperarm_r', p:'spine_02',   shape:'sphere', r:0.050,           m:2.2, joint:{angle:1.15, twist:1.30}, dir:'lowerarm_r'},
-    {b:'lowerarm_r', p:'upperarm_r', shape:'sphere', r:0.045,           m:1.6, joint:{angle:0.55, twist:0.12}, dir:'hand_r'},
+    {b:'lowerarm_r', p:'upperarm_r', shape:'sphere', r:0.045,           m:1.6, joint:{angle:0.55, twist:0.35}, dir:'hand_r'},
     {b:'hand_r',     p:'lowerarm_r', shape:'sphere', r:0.040,           m:0.6, joint:{angle:0.50, twist:0.60}, dir:null},
-    {b:'thigh_l',    p:'pelvis',     shape:'sphere', r:0.075,           m:8,   joint:{angle:0.75, twist:0.40}, dir:'calf_l'},
-    {b:'calf_l',     p:'thigh_l',    shape:'sphere', r:0.060,           m:3.5, joint:{angle:0.55, twist:0.10}, dir:'foot_l'},
+    {b:'thigh_l',    p:'pelvis',     shape:'sphere', r:0.075,           m:8,   joint:{angle:1.05, twist:0.40}, dir:'calf_l'},
+    {b:'calf_l',     p:'thigh_l',    shape:'sphere', r:0.060,           m:3.5, joint:{angle:1.40, twist:0.20}, dir:'foot_l'},
     {b:'foot_l',     p:'calf_l',     shape:'box',    h:[0.05,0.045,0.11], m:1.3, joint:{angle:0.50, twist:0.25}, dir:'ball_l'},
-    {b:'thigh_r',    p:'pelvis',     shape:'sphere', r:0.075,           m:8,   joint:{angle:0.75, twist:0.40}, dir:'calf_r'},
-    {b:'calf_r',     p:'thigh_r',    shape:'sphere', r:0.060,           m:3.5, joint:{angle:0.55, twist:0.10}, dir:'foot_r'},
+    {b:'thigh_r',    p:'pelvis',     shape:'sphere', r:0.075,           m:8,   joint:{angle:1.05, twist:0.40}, dir:'calf_r'},
+    {b:'calf_r',     p:'thigh_r',    shape:'sphere', r:0.060,           m:3.5, joint:{angle:1.40, twist:0.20}, dir:'foot_r'},
     {b:'foot_r',     p:'calf_r',     shape:'box',    h:[0.05,0.045,0.11], m:1.3, joint:{angle:0.50, twist:0.25}, dir:'ball_r'}
   ];
   /* body-less spine / neck bones: blended between the two bodies around them */
@@ -5293,11 +5297,12 @@ var CGIRagdoll = (function () {
       for (var j = 0; j < b.shapes.length; j++) {
         if (!(b.shapes[j] instanceof C.Plane)) continue;
         var n = b.quaternion.vmult(new C.Vec3(0, 0, 1));         // cannon plane normal = local +z
-        if (n.y > 0.99 && Math.abs(b.position.y - GROUND_Y) < 0.02) return { body:b, added:false };
+        if (n.y > 0.99 && Math.abs(b.position.y) < 0.02) return { body:b, added:false };   // the arena floor at y = 0 (the dais is a static cylinder)
       }
     }
     var g = new C.Body({ mass:0, shape:new C.Plane() });
-    g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); g.position.set(0, GROUND_Y, 0);
+    g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); g.position.set(0, 0, 0);
+    g.collisionFilterGroup = 1; g.collisionFilterMask = -1;
     W.addBody(g);
     return { body:g, added:true };
   }
@@ -5342,10 +5347,11 @@ var CGIRagdoll = (function () {
       /* the copy-back reads bodyQuat as "bone world rotation minus rest rotation" */
       var bq = wq.clone().multiply(restQ.clone().invert());
       body.quaternion.set(bq.x, bq.y, bq.z, bq.w);
-      body.linearDamping = 0.06; body.angularDamping = 0.25;       // calm the joints a little
-      body.allowSleep = true; body.sleepSpeedLimit = 0.15; body.sleepTimeLimit = 0.8;
-      body.velocity.set(px + (rnd() - 0.5) * 0.25, 0.10 + rnd() * 0.15, pz + (rnd() - 0.5) * 0.25);
-      body.angularVelocity.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5);
+      body.collisionFilterGroup = 2; body.collisionFilterMask = 1;   // ragdoll = group 2, only meets statics (group 1, mask -1)
+      body.linearDamping = 0.15; body.angularDamping = 0.5;        // calm the joints a little
+      body.allowSleep = true; body.sleepSpeedLimit = 0.3; body.sleepTimeLimit = 0.8;
+      body.velocity.set(px + (rnd() - 0.5) * 0.12, 0.02 + rnd() * 0.06, pz + (rnd() - 0.5) * 0.12);
+      body.angularVelocity.set((rnd() - 0.5) * 0.25, (rnd() - 0.5) * 0.25, (rnd() - 0.5) * 0.25);
       W.addBody(body);
       /* k = restLocalQuat * inverse(spawn world quat); world rotation change = bodyQuat * k */
       var e = { name:sp.b, bone:bone, body:body, restQ:restQ, drivePos:!!sp.pos, k:restQ.clone().multiply(wq.clone().invert()) };
