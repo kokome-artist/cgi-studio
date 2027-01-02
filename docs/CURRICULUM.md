@@ -41,6 +41,8 @@ clones (`ch2*` Superman, `ch3*` Hulk, built with SkeletonUtils from `models/huma
 power VFX (`fxHeat`, `fxShock`, `fxFlash`, `fxTrail`). They **do exist** in `index.html` (v36.0) —
 confirm any key at runtime with `CGI.describe().fx` or `CGI.getFx()`.
 
+See also `docs/FILM_SCHOOL.md` — 10 chapters on the craft itself (cinematography, lighting, colour, editing, storytelling, VFX pipeline, CGI rendering theory, animation, sound, the short-film handbook).
+
 ## What this curriculum is not
 
 It is not a blender / Nuke manual. It teaches the concepts that transfer, and then the exact way

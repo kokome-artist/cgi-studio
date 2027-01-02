@@ -117,6 +117,7 @@ is corrected rather than rejected, so read the `errors` array.
 | `docs/WORLD.md` | The arena scene: what is in it, where it sits, which keys move it. |
 | `docs/REALISM.md` | The client brief "make it look real": the 30 realism techniques, where each lives in the editor, the quality gates, and what is still a gap. |
 | `docs/CURRICULUM.md` | 11 lessons that teach video editing, VFX and CGI from this repo (pipeline, colour, comp, camera, lighting, PBR, rendering, animation/physics, VFX, editing, sound/delivery). |
+| `docs/FILM_SCHOOL.md` | 10 chapters of film school (cinematography, lighting, colour, editing, storytelling, VFX pipeline, CGI rendering, animation, sound, short-film handbook) distilled from free sources, each with a source list and ten rules. |
 | `CHANGELOG.md` | What changed in each version (v31 → v34), newest first. |
 | `AGENTS_GUIDE.md` | How an AI agent should improve this repo: the rules, the checklists for adding a key / method / prop, the test recipe. |
 | `examples/` | Scripted example shots (e.g. `examples/shot.js`) — run one, then edit it. |
