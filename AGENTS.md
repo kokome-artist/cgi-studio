@@ -427,7 +427,7 @@ list it in `errors`).
 | `chReal` | Real human (`models/human.glb`: MakeHuman CC0 mesh, skin normal/roughness maps, cloth roughness map, eye clearcoat, 53-bone rig, idle/walk/run/fly clips) — 1 = human (default), 0 = primitive robot | check | 0 / 1 | 1 |
 | `t3dRefl` | Floor reflection — planar three.js Reflector (r 1.98 disc at y 0.221, white tint) alpha-blended over the stone (wet-stone mirror) | range | 0 – 1 (step 0.01) | 0.45 |
 | `t3dReflRes` | Reflection resolution (render-target size; 256 is the software-GL-safe default) | select | 256 / 512 / 1024 | 256 |
-| `t3dEnv` | Environment reflections — scales `envMapIntensity` on stone, bronze, ground, gold, suit and every human material | range | 0 – 3 (step 0.01) | 1 |
+| `t3dEnv` | Environment reflections — scales `envMapIntensity` on stone, bronze, ground, gold, suit and every human material | range | 0 – 3 (step 0.01) | 0.9 |
 | `t3dWet` | Wet floor gloss — lowers the dais stone roughness (0.80 → 0.25) | range | 0 – 1 (step 0.01) | 0.45 |
 
 ### Physics (cannon-es) (4 keys)
