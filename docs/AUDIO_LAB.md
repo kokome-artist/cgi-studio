@@ -189,3 +189,5 @@ ffmpeg -i dialogue.wav -i sfx.wav -stream_loop -1 -i music.wav -filter_complex \
 - The `sarvam-speech` skill — the TTS script (`scripts/tts.py`) and its options.
 
 See also: `docs/COMEDY_PATHOS.md` — the anatomy of a 15-second joke and a 15-second sad monologue, with four worked scripts.
+
+See also: `docs/EMOTION_ENGINE.md` — the DSP acting layer (`tools/emotion_engine.py`): scream, angry, sad, cry, sob, whisper, laugh, scared, dramatic, tired.
