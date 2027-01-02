@@ -109,3 +109,25 @@ through the engine: scream, angry, cry (from a sad line), sob, whisper. 29.8 s.
 
 Demo: `audio_lab_samples/17_emotion_engine_v2.mp3` (39.7 s) — flat → v2 for scream, roar, cry,
 despair, hysterical, whisper.
+
+## Taking the grit out — `--smooth`
+
+The v2 presets were too rough by ear: drive, air and cracks all at once. `--smooth` (0..1) scales the
+three rough stages down together (saturation drive, aspiration, crack depth × `1 − 0.65·smooth`) and
+rolls the top off (a 9 kHz → 5.5 kHz shelf plus a −22 % dip around 3.5 kHz, where a shout's grit sits).
+
+```bash
+python3 tools/emotion_engine.py in.wav --emotion scream --smooth 0.7 --out out.wav
+```
+
+Measured (high-frequency share of the spectrum / spectral centroid):
+
+| take | rough | `--smooth 0.7` |
+| --- | --- | --- |
+| scream | 37.3 % / 2930 Hz | 27.0 % / 2151 Hz |
+| cry | 28.4 % / 2149 Hz | 24.5 % / 1964 Hz |
+| roar | 20.0 % / 1550 Hz | 13.7 % / 1200 Hz |
+
+Rule of thumb: `--smooth 0.5` for a shout you still want to bite, `0.7–0.8` for a natural voice, `0`
+for the raw rough take. Demo: `audio_lab_samples/18_emotion_engine_smooth.mp3` (rough → smooth,
+scream / cry / roar).

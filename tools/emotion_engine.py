@@ -318,20 +318,37 @@ def stretch(x, factor):
     return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
 
 
+def soften(x, amount=0.0):
+    """Take the grit out: roll the top off and ease the 2-6 kHz band that reads as roughness."""
+    a = float(amount)
+    if a <= 0:
+        return x
+    hi = 9000.0 - 3500.0 * a
+    y = fft_filter(x, None, hi, soft=0.25)
+    # gentle presence cut around 3.5 kHz, where a shout's grit sits
+    n = len(y)
+    X = np.fft.rfft(y)
+    f = np.fft.rfftfreq(n, 1.0 / SR)
+    band = np.exp(-((f - 3500.0) / 1400.0) ** 2)
+    X *= (1.0 - 0.22 * a * band)
+    return np.fft.irfft(X, n).astype(np.float32)
+
+
 def _pad(x, ms=60):
     k = int(SR * ms / 1000)
     return np.concatenate([np.zeros(k, np.float32), x, np.zeros(k, np.float32)])
 
 
 # ---------------------------------------------------------------- presets
-def preset(name, x, intensity=1.0):
+def preset(name, x, intensity=1.0, smooth=0.0):
     i = float(intensity)
+    k = 1.0 - 0.65 * float(smooth)      # the rough stages (drive, air, cracks) scale with --smooth
     if name == "scream":
         y = scoop(x, 2.2 * i, 4.2 * i, jit=0.25 * i)
         y = formant_restore(y, x, 0.9)                 # keep his throat, not a chipmunk
-        y = cracks(y, 0.62, 6.0 * i, 80)               # the shout breaks
-        y = saturate(y, 0.78 * i)
-        y = aspiration(y, 0.35 * i)
+        y = cracks(y, 0.62, 6.0 * i * k, 80)               # the shout breaks
+        y = saturate(y, 0.78 * i * k)
+        y = aspiration(y, 0.35 * i * k)
         y = fft_filter(y, 350, 9000)
         y = compressor(y, -22, 8.0)
         y = tremolo(y, 9.0, 0.12 * i)
@@ -340,8 +357,8 @@ def preset(name, x, intensity=1.0):
         y = scoop(x, 1.0 * i, 2.0 * i, jit=0.3 * i)
         y = formant_restore(y, x, 0.9)
         y = _rb(y, 0.86, 1.0)                          # a lower, bigger chest
-        y = saturate(y, 0.6 * i)
-        y = aspiration(y, 0.3 * i)
+        y = saturate(y, 0.6 * i * k)
+        y = aspiration(y, 0.3 * i * k)
         y = fft_filter(y, 70, 7000)
         y = compressor(y, -20, 7.0)
         y = tremolo(y, 6.0, 0.1 * i)
@@ -349,7 +366,7 @@ def preset(name, x, intensity=1.0):
     if name == "angry":
         y = scoop(x, 1.2 * i, 0.4 * i, jit=0.2 * i)
         y = formant_restore(y, x, 0.8)
-        y = saturate(y, 0.42 * i)
+        y = saturate(y, 0.42 * i * k)
         y = fft_filter(y, 120, 9000)
         y = compressor(y, -18, 5.0)
         y = tremolo(y, 7.0, 0.08 * i)
@@ -357,16 +374,16 @@ def preset(name, x, intensity=1.0):
     if name == "furious":
         y = scoop(x, 1.8 * i, 2.6 * i, jit=0.35 * i)
         y = formant_restore(y, x, 0.9)
-        y = cracks(y, 0.4, 5.0 * i, 60)
-        y = saturate(y, 0.66 * i)
-        y = aspiration(y, 0.4 * i)
+        y = cracks(y, 0.4, 5.0 * i * k, 60)
+        y = saturate(y, 0.66 * i * k)
+        y = aspiration(y, 0.4 * i * k)
         y = fft_filter(y, 200, 9500)
         y = compressor(y, -20, 7.0)
         return reverb(y, 1.2, 0.15)
     if name == "shout":
         y = scoop(x, 1.6 * i, 1.0 * i)
         y = formant_restore(y, x, 0.8)
-        y = saturate(y, 0.5 * i)
+        y = saturate(y, 0.5 * i * k)
         y = accent(y, 3, 0.2 * i)
         y = fft_filter(y, 150, 9000)
         y = compressor(y, -18, 5.0)
@@ -383,7 +400,7 @@ def preset(name, x, intensity=1.0):
         y = scoop(x, 2.6 * i, -2.6 * i, jit=0.35 * i)
         y = vibrato(y, 5.2, 0.55 * i, ramp=0.25, jit=0.4)
         y = formant_restore(y, x, 0.85)
-        y = cracks(y, 0.35, 5.0 * i, 70)
+        y = cracks(y, 0.35, 5.0 * i * k, 70)
         y = sobs(y, 3.1, 0.55 * i, irregular=0.4)
         y = fft_filter(y, 110, 6500)
         y = breath(y, 0.22 * i)
@@ -419,15 +436,15 @@ def preset(name, x, intensity=1.0):
         y = scoop(x, 1.2 * i, 0.2 * i, jit=0.3)
         y = formant_restore(y, x, 0.8)
         y = bursts(y, 7.0, 0.95 * i)
-        y = saturate(y, 0.35 * i)
+        y = saturate(y, 0.35 * i * k)
         y = fft_filter(y, 200, 9000)
         return reverb(y, 1.4, 0.2)
     if name == "hysterical":
         y = scoop(x, 2.0 * i, 3.0 * i, jit=0.5 * i)
         y = vibrato(y, 7.0, 0.8 * i, ramp=0.1, jit=0.5)
-        y = cracks(y, 0.5, 8.0 * i, 70)
+        y = cracks(y, 0.5, 8.0 * i * k, 70)
         y = sobs(y, 4.5, 0.5 * i, irregular=0.5)
-        y = saturate(y, 0.3 * i)
+        y = saturate(y, 0.3 * i * k)
         y = breath(y, 0.3 * i)
         return reverb(y, 1.2, 0.16)
     if name == "scared":
@@ -474,6 +491,8 @@ def main(argv=None):
     ap.add_argument("--emotion", "-e", default="dramatic",
                     help="a preset, or a comma list: scream,reverb")
     ap.add_argument("--intensity", "-i", type=float, default=1.0)
+    ap.add_argument("--smooth", "-s", type=float, default=0.0,
+                    help="0..1: take the grit out (less drive, less air, softer top)")
     ap.add_argument("--out", "-o")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
@@ -483,12 +502,13 @@ def main(argv=None):
     x = load(a.input)
     y = x
     for name in [s.strip() for s in a.emotion.split(",") if s.strip()]:
-        y = preset(name, y, a.intensity)
+        y = preset(name, y, a.intensity, a.smooth)
+    y = soften(y, a.smooth)
     y = _pad(y)
     out = a.out or (os.path.splitext(a.input)[0] + "." + a.emotion.replace(",", "+") + ".wav")
     save(y, out)
     print(json.dumps({"out": out, "emotion": a.emotion, "intensity": a.intensity,
-                      "seconds": round(len(y) / SR, 2)}))
+                      "smooth": a.smooth, "seconds": round(len(y) / SR, 2)}))
     return 0
 
 
