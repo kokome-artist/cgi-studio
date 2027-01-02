@@ -4842,8 +4842,8 @@ async function initThree(){
     egr.addColorStop(0, 'rgba(255,255,255,1)'); egr.addColorStop(0.35, 'rgba(255,210,140,0.85)'); egr.addColorStop(1, 'rgba(255,140,40,0)');
     eg.fillStyle = egr; eg.fillRect(0, 0, 32, 32);
     const emberTex = new THREE.CanvasTexture(emberC);
-    const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({color: 0xffb060, size: 0.13, map: emberTex, transparent: true,
-      opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true}));
+    const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({color: 0xffb060, size: 0.05, map: emberTex, transparent: true,
+      opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true}));
     embers.frustumCulled = false;
     scene.add(embers);
 
@@ -4854,7 +4854,7 @@ async function initThree(){
       dustPos[i * 3] = Math.cos(a) * r; dustPos[i * 3 + 1] = 0.3 + wrnd() * 3.4; dustPos[i * 3 + 2] = Math.sin(a) * r;
     }
     const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({color: 0xffd9a0, size: 0.014, map: emberTex, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending}));
+    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({color: 0xffd9a0, size: 0.022, map: emberTex, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending}));
     dust.frustumCulled = false; scene.add(dust);
 
     const ground = groundDisc;
