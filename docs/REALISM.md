@@ -2,7 +2,8 @@
 
 A client asking for a *realistic* video is asking for the same 30 things every time. This page is the
 map: what each one means, where it lives in CGI Studio, and what to reach for when you need it.
-Read it together with `docs/AI_PLAYBOOK.md` (the working loop) and `AGENTS.md` (the exact keys).
+Read it together with `docs/AI_PLAYBOOK.md` (the working loop) and `AGENTS.md` (the exact keys). For the
+concepts behind the list, `docs/CURRICULUM.md` has 11 lessons.
 
 ---
 
