@@ -6503,7 +6503,7 @@ window.CGI = {
     return ok;
   },
   getKeys(){ return JSON.parse(JSON.stringify(keys)); },
-  physicsInfo(){ return T && T.bodies ? {n: T.bodies.length, y: T.bodies.map(b => +b.body.position.y.toFixed(2)), char: T.charBody ? +T.charBody.position.y.toFixed(2) : null} : null; },
+  physicsInfo(){ if (!T || !T.bodies) return null; const rg = (typeof CGIRagdoll !== 'undefined' && CGIRagdoll.active()) ? CGIRagdoll.info() : null; return {n: T.bodies.length + (rg ? rg.bodies : 0), crates: T.bodies.length, ragdoll: rg ? rg.bodies : 0, y: T.bodies.map(b => +b.body.position.y.toFixed(2)), char: T.charBody ? +T.charBody.position.y.toFixed(2) : null}; },
   blenderScript(){ return blenderScript(); },
   blenderDownload(){ return downloadBlenderScript(); },
   paintOn(v){ fx.paintOn = v === undefined ? 1 : (v ? 1 : 0); buildPanel(); return true; },

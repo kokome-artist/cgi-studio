@@ -160,7 +160,7 @@ All 82 methods on `window.CGI` (this is the same list `CGI.describe().methods` r
 - `CGI.physicsClear()` — remove every rigid body and its mesh (a clean dais for renders); returns `true`/`false`.
 - `CGI.physicsReset()` — respawn the arena crates.
 - `CGI.physicsSet({physOn, physGravity, physChar})` — set any subset of the physics keys; returns `true`/`false`.
-- `CGI.physicsInfo()` — `{n, y: [...], char}` body count, body heights and character-collider height, or `null`.
+- `CGI.physicsInfo()` — `{n, crates, ragdoll, y: [...], char}` total bodies in the world (crates + ragdoll bodies while the ragdoll is active), crate heights and character-collider height, or `null`.
 - `CGI.ragdoll(on)` — toggle the human ragdoll (`fx.chRagdoll`); returns true when active.
 - `CGI.ragdollBlast(x, y, z, power)` — impulse the ragdoll bodies within 3 m; returns how many were hit (0 when inactive).
 - `CGI.ragdollInfo()` — `{on, bodies, constraints, groundAdded, y:[...]}` or null.
