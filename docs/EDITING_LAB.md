@@ -142,3 +142,19 @@ month and add the new ones; a stale meme reads as an old video.
 | `tools/lab/script_templates.json` | 10 categories (geopolitics, defence, bollywood_entertainment, viral_india, world_weird, tech_ai_space, sports, business_economy, crime_court, science_health): 5 hook patterns, a 7-beat skeleton and a sample script that passes the lint |
 | `tools/emotion_engine.py` | the acting layer the `voice` step calls |
 | `tools/emotion_presets.json` | the recipe presets (hype, newsread, deadpan, mock, panic, bhai, conspiracy, meme) |
+
+## The host band without a camera — `tools/avatar.py`
+
+When there is no host footage, `avatar.py` draws the AV character into the 1080×1020 top
+band: glasses, beard, black tee, mic, a rec dot, and a mouth that opens on the loudness of
+the acted voice (fast attack, slow release), a blink every 3.7 s and a slow head bob. The
+900 px band under it is the story card — category tag, wrapped headline, source line, a
+beat counter and a thin progress bar. Captions are drawn as the white sticker on the seam
+(PIL, not libass: the `ass` filter on a rawvideo pipe runs the encoder out of memory).
+
+```bash
+python3 tools/avatar.py plan.json --audio narration.wav --out short.mp4
+```
+
+Frames are piped to ffmpeg as raw rgb24 — no frame files hit the disk; a 37 s Short renders
+in about 30 s.
