@@ -54,7 +54,7 @@ rig (projection, backface culling, Lambert + specular + rim, painter's sort).
 The page exposes `window.CGI` so an automated browser agent can drive it:
 
 ```js
-CGI.describe();                   // {version, methods, fx (177 keys), keyable (28), presets, sfx (21), counts, hint}
+CGI.describe();                   // {version, methods, fx (182 keys), keyable (31), presets, sfx (21), counts, hint}
 CGI.setFx('bloom', 0.6);          // any key from CGI.getFx(); values are coerced and clamped
 CGI.setFx({ bloom: 0.6, tiltY: 25, sharpen: 0.3 });   // → {ok, applied, errors}
 CGI.applyPreset('Cinematic');     // CGI.presets() lists them
@@ -77,7 +77,7 @@ await CGI.exportFrames();         // {ok, frames, bytes, audio} — JPEG by defa
 CGI.state();                      // {version, time, frozen, outW, outH, fps, engine, sfx, captions, clips, layers, …}
 ```
 
-See `AGENTS.md` for the full method list, the 176 fx keys, the SFX generators and a ready-made agent recipe.
+See `AGENTS.md` for the full method list, the 182 fx keys, the SFX generators and a ready-made agent recipe.
 
 ## Notes
 
@@ -94,7 +94,7 @@ See `AGENTS.md` for the full method list, the 176 fx keys, the SFX generators an
 
 ## Version
 
-v32.0 — 2027-01-01
+v33.0 — 2027-01-02
 
 
 ## Bundled model

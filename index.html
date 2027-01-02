@@ -79,7 +79,7 @@
     <span id="time">0.00 / 0.00</span>
   </footer>
 </div>
-<div id="stamp">v32.0 · 2027-01-01</div>
+<div id="stamp">v33.0 · 2027-01-02</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <!-- ==== CGISfx: procedural sound-effects engine (v1.0.0), pure JS, no DOM ==== -->
@@ -1439,7 +1439,7 @@
 (() => {
 "use strict";
 
-const VERSION = '32.0';
+const VERSION = '33.0';
 const MAX_SECONDS = 30;
 
 const out = document.getElementById('out');
@@ -1497,8 +1497,8 @@ const fx = {
   sharpen:0, halation:0, streak:0, rays:0, trail:0,
   sfxOn:1, sfxMaster:0, sfxClip:0.8,
   mkShape:0, mkX:0, mkY:0.5, mkZ:0, mkSize:0.6, mkColor:'#c8402f',
-  t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5,
-  chReal:1, t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
+  t3dOn:0, t3dOpacity:1, t3dYaw:0.6, t3dPitch:0.28, t3dDist:7.5, t3dSpin:0.5, t3dRefl:0.55, t3dReflRes:256, t3dEnv:1, t3dWet:0.45,
+  chReal:1, chRagdoll:0, t3dColor:'#c8402f', chAccent:'#d6a03a', chLens:'#d8f2ff', chHead:1, chTorso:1, chArm:1, chLeg:1, chHeight:1, chWeb:0, chEmblem:0, chPreset:0, t3dGround:1, t3dGrid:1, t3dLight:1.2, t3dAnim:0, t3dHeight:0, t3dClip:0, t3dClipSpeed:1,
   physOn:1, physGravity:9.82, physRestitution:0.35, physChar:1,
   paintOn:0, paintOpacity:1, paintBrush:22, paintColor:'#ffffff', paintErase:0,
   capOn:0, capSize:40, capY:0.86, capColor:'#ffffff', capBg:0.45
@@ -1534,7 +1534,10 @@ const KF_DEFS = [
   {k:'t3dLight', label:'3D key light', min:0, max:4},
   {k:'t3dAnim', label:'3D animation', min:0, max:3},
   {k:'t3dOpacity', label:'3D opacity', min:0, max:1},
-  {k:'chReal', label:'Real human', min:0, max:1},
+  {k:'t3dRefl', label:'Floor reflection', min:0, max:1},
+  {k:'t3dEnv', label:'Environment reflections', min:0, max:3},
+  {k:'t3dWet', label:'Wet floor gloss', min:0, max:1},
+  {k:'chRagdoll', label:'Ragdoll physics', min:0, max:1},
 ];
 const KF_BY_KEY = {};
 KF_DEFS.forEach(d => { KF_BY_KEY[d.k] = d; });
@@ -1736,11 +1739,16 @@ CONTROLS.push({title:'3D Scene (three.js)', items:[
   {k:'chEmblem', label:'Emblem', type:'check'},
   {k:'t3dClipSpeed', label:'Clip speed', type:'range', min:0, max:3, step:0.05},
   {k:'chReal', label:'Real human (models/human.glb)', type:'check'},
+  {k:'t3dRefl', label:'Floor reflection (wet dais)', type:'range', min:0, max:1, step:0.01},
+  {k:'t3dReflRes', label:'Reflection resolution', type:'select', options:[['256','256 px'],['512','512 px'],['1024','1024 px']]},
+  {k:'t3dEnv', label:'Environment reflections', type:'range', min:0, max:3, step:0.01},
+  {k:'t3dWet', label:'Wet floor gloss', type:'range', min:0, max:1, step:0.01},
 ]});
 CONTROLS.push({title:'Physics (cannon-es)', items:[
   {k:'physOn', label:'Simulate', type:'check'},
   {k:'physGravity', label:'Gravity m/s²', type:'range', min:0, max:30, step:0.1},
   {k:'physChar', label:'Character collider', type:'check'},
+  {k:'chRagdoll', label:'Ragdoll physics (human)', type:'check'},
 ]});
 CONTROLS.push({title:'Paint brush', items:[
   {k:'paintOn', label:'Paint layer', type:'check'},
@@ -2780,7 +2788,7 @@ function buildProjectUI(panel){
 
   sec.appendChild(mk('Reset effects', () => {
     pushHistory();
-    Object.assign(fx, DEFAULT_FX);
+    const keepReal = fx.chReal, keepRag = fx.chRagdoll; Object.assign(fx, DEFAULT_FX); fx.chReal = keepReal; fx.chRagdoll = keepRag || 0;
     Object.keys(keys).forEach(k => delete keys[k]);
     buildPanel();
   }));
@@ -2928,7 +2936,7 @@ function applyPreset(name){
   const p = PRESETS[name];
   if (!p) return false;
   pushHistory();
-  Object.assign(fx, DEFAULT_FX, p);     // was zeroing ~69 numeric keys (speed, chHeight, lutOn, physOn, ...)
+  const keepReal = fx.chReal, keepRag = fx.chRagdoll; Object.assign(fx, DEFAULT_FX, p); fx.chReal = keepReal; fx.chRagdoll = keepRag || 0;     // was zeroing ~69 numeric keys (speed, chHeight, lutOn, physOn, ...)
   Object.keys(keys).forEach(k => delete keys[k]);   // keyframes would otherwise override the preset
   presetSel.value = name;
   buildPanel();
@@ -4453,6 +4461,11 @@ async function initThree(){
       const mod3 = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js');
       RoomEnvironment = mod3.RoomEnvironment;
     } catch (e) { /* environment map stays unavailable */ }
+    let Reflector = null;
+    try {
+      const modR = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Reflector.js');
+      Reflector = modR.Reflector;
+    } catch (e) { /* planar reflections stay unavailable */ }
     let CANNON = null, physWorld = null, physCharBody = null;
     try {
       CANNON = await import('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js');
@@ -4500,7 +4513,7 @@ async function initThree(){
 
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(16, 96),
-      new THREE.MeshStandardMaterial({color: 0x141a28, roughness: 0.95, metalness: 0.05,
+      new THREE.MeshStandardMaterial({color: 0x141a28, roughness: 0.55, metalness: 0.25,
         bumpMap: makeNoiseTexture(THREE, {seed: 5, repeat: 10}), bumpScale: 0.06})
     );
     ground.rotation.x = -Math.PI / 2;
@@ -4514,9 +4527,10 @@ async function initThree(){
     // ---- arena props ----
     const stoneTex = makeNoiseTexture(THREE, {seed: 2, repeat: 3});
     const bronzeTex = makeNoiseTexture(THREE, {seed: 7, repeat: 2});
-    const stone = new THREE.MeshStandardMaterial({color: 0x2a3350, roughness: 0.85, metalness: 0.15, bumpMap: stoneTex, bumpScale: 0.07, roughnessMap: stoneTex});
-    const stoneDark = new THREE.MeshStandardMaterial({color: 0x1b2236, roughness: 0.9, metalness: 0.1, bumpMap: stoneTex, bumpScale: 0.05});
-    const bronze = new THREE.MeshStandardMaterial({color: 0x8a6a3a, roughness: 0.42, metalness: 0.9, bumpMap: bronzeTex, bumpScale: 0.03});
+    const stone = new THREE.MeshStandardMaterial({color: 0x2a3350, roughness: 0.62, metalness: 0.08, bumpMap: stoneTex, bumpScale: 0.07, roughnessMap: stoneTex});
+    stone.name = 'stone';
+    const stoneDark = new THREE.MeshStandardMaterial({color: 0x1b2236, roughness: 0.75, metalness: 0.1, bumpMap: stoneTex, bumpScale: 0.05, roughnessMap: stoneTex});
+    const bronze = new THREE.MeshPhysicalMaterial({color: 0x8a6a3a, roughness: 0.38, metalness: 0.9, bumpMap: bronzeTex, bumpScale: 0.03, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 1.3});
     const flameMat = new THREE.MeshStandardMaterial({color: 0xff8a2a, emissive: 0xff5a10, emissiveIntensity: 2.4, roughness: 0.5});
     const bannerMat = new THREE.MeshStandardMaterial({color: 0x8a1f1f, roughness: 0.9, metalness: 0.05, side: THREE.DoubleSide, bumpMap: bronzeTex, bumpScale: 0.04});
 
@@ -4529,6 +4543,22 @@ async function initThree(){
     const daisRim = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.07, 12, 56), bronze);
     daisRim.rotation.x = Math.PI / 2; daisRim.position.y = 0.23;
     props.add(daisRim);
+    // wet-stone mirror: three.js Reflector plane 1 mm above the dais top, alpha-blended over the stone by t3dRefl
+    let refl = null;
+    if (Reflector){
+      try {
+        const rs = Reflector.ReflectorShader;
+        refl = new Reflector(new THREE.CircleGeometry(2.17, 64), {
+          textureWidth: 256, textureHeight: 256, color: 0x9fb0c8, clipBias: 0.003,
+          shader: { uniforms: Object.assign({}, rs.uniforms, { uStrength: { value: 0.55 } }), vertexShader: rs.vertexShader,
+                    fragmentShader: rs.fragmentShader.replace('uniform vec3 color;', 'uniform vec3 color;\nuniform float uStrength;').replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
+                                                               'gl_FragColor = vec4( blendOverlay( base.rgb, color ), uStrength );') } });
+        refl.rotation.x = -Math.PI / 2; refl.position.y = 0.221;
+        refl.material.transparent = true; refl.material.depthWrite = false;
+        refl.renderOrder = 2; refl.receiveShadow = false;
+        props.add(refl);
+      } catch (e) { refl = null; console.warn('Reflector unavailable', e); }
+    }
 
     // pillars with capitals
     const pillars = new THREE.Group();
@@ -4670,6 +4700,9 @@ async function initThree(){
     const gold = new THREE.MeshPhysicalMaterial({color: 0xd6a03a, roughness: 0.26, metalness: 0.96, clearcoat: 0.5, clearcoatRoughness: 0.2});
     const dark = new THREE.MeshStandardMaterial({color: 0x15171d, roughness: 0.5, metalness: 0.7});
     const glow = new THREE.MeshStandardMaterial({color: 0xd8f2ff, emissive: 0x66ccff, emissiveIntensity: 3.0, roughness: 0.25});
+    suit.clearcoat = 0.85; suit.clearcoatRoughness = 0.12; gold.roughness = 0.22; gold.clearcoat = 0.6; gold.clearcoatRoughness = 0.15; dark.roughness = 0.42;
+    const envMats = [[stone, 0.5], [stoneDark, 0.45], [bronze, 1.3], [ground, 0.8], [suit, 1.2], [gold, 1.4], [dark, 0.8]];   // [material, base envMapIntensity] scaled by fx.t3dEnv
+    const fillLight = new THREE.DirectionalLight(0x4a7cff, 0.35); fillLight.position.set(4, 2, -6); scene.add(fillLight);
 
     const char = new THREE.Group();
 
@@ -4691,7 +4724,7 @@ async function initThree(){
     const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 10, 28), dark);
     coreRing.position.set(0, 1.78, 0.26); char.add(coreRing);
     const coreLight = new THREE.PointLight(0x77ccff, 2.4, 5);
-    coreLight.position.set(0, 1.78, 0.45); char.add(coreLight);
+    coreLight.position.set(0, 1.78, 0.45); scene.add(coreLight);   // scene-level: stays lit when the robot is hidden for the human
 
     // head + faceplate + eyes
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, 0.14, 16), dark);
@@ -4759,14 +4792,15 @@ async function initThree(){
 
     // real human character: MakeHuman CC0 mesh + 53-bone skeleton + idle/walk/run/fly clips (models/human.glb)
     const humanRoot = new THREE.Group(); humanRoot.visible = false; scene.add(humanRoot);
-    const human = {root: humanRoot, mixer: null, actions: {}, clips: {}, cur: null, curName: '', ready: false, loading: false, failed: false, lastT: 0};
+    const human = {root: humanRoot, mixer: null, actions: {}, clips: {}, cur: null, prev: null, curName: '', fadeStart: -1, ready: false, loading: false, failed: false, lastT: 0};
 
     T = {THREE: THREE, CANNON: CANNON, ch: chRefs, human: human, GLTF: GLTFLoader, loader: GLTFLoader ? new GLTFLoader() : null, exporter: GLTFExporter ? new GLTFExporter() : null, renderer: renderer, scene: scene, camera: camera, canvas: canvas,
          char: char, key: key, ground: ground, grid: grid, pillars: pillars, braziers: braziers,
          suit: suit, glow: glow, coreLight: coreLight, limbs: limbs, w: 1280, h: 720,
-         embers: embers, emberBase: emberBase, sky: skyDome};
+         embers: embers, emberBase: emberBase, sky: skyDome, refl: refl, Reflector: Reflector, envMats: envMats, stone: stone, fillLight: fillLight};
     if (physWorld){ T.world = physWorld; T.bodies = []; T.lastPhysT = 0; T.charBody = physCharBody; }
     if (T.world) physReset();
+    try { if (fx.chReal) loadHumanGLB(); } catch (e) {}
     threeReady = true;
     if (makerParts.length) rebuildMaker();   // parts added before three.js finished loading
     console.log('three.js scene ready (r' + THREE.REVISION + ')');
@@ -4776,6 +4810,7 @@ async function initThree(){
 }
 
 function physReset(){
+  if (typeof CGIRagdoll !== 'undefined' && CGIRagdoll.active()) CGIRagdoll.disable();
   if (!T || !T.world) return;
   for (const p of T.bodies){
     T.world.removeBody(p.body);
@@ -4807,6 +4842,255 @@ function physSpawn(initial){
   return T.bodies.length;
 }
 
+/* CGI Studio v32 — CGIRagdoll : cannon-es ragdoll for models/human.glb
+   Plain snippet, NO import/export. Paste INSIDE the editor IIFE right above
+   `function stepCannon(t){` (index.html line 4810); uses the THREE, CANNON, T,
+   fx, F globals in scope.  enable() / disable() / active() / update(dt) /
+   blast(x,y,z,power) / info()                                                   */
+var CGIRagdoll = (function () {
+  'use strict';
+  var GROUND_Y = 0.22, PUSH = 0.6, MAX_FORCE = 1e6;   // dais top, spawn nudge (m/s), joint stiffness
+
+  /* body spec: b=bone, p=parent body (null = ragdoll root), shape size at scale 1,
+     m=mass kg, joint={angle,twist} cone/twist limits (rad), dir=bone giving the limb
+     direction (null = parent direction), pos=drive this bone's position from the body */
+  var SPEC = [
+    {b:'pelvis',     p:null,         shape:'box',    h:[0.16,0.12,0.10], m:13,  pos:true},
+    {b:'spine_02',   p:'pelvis',     shape:'box',    h:[0.20,0.14,0.12], m:14,  joint:{angle:0.45, twist:0.55}, dir:'head'},
+    {b:'head',       p:'spine_02',   shape:'sphere', r:0.10,            m:5,   joint:{angle:0.60, twist:0.90}, dir:null},
+    {b:'upperarm_l', p:'spine_02',   shape:'sphere', r:0.050,           m:2.2, joint:{angle:1.15, twist:1.30}, dir:'lowerarm_l'},
+    {b:'lowerarm_l', p:'upperarm_l', shape:'sphere', r:0.045,           m:1.6, joint:{angle:0.55, twist:0.12}, dir:'hand_l'},
+    {b:'hand_l',     p:'lowerarm_l', shape:'sphere', r:0.040,           m:0.6, joint:{angle:0.50, twist:0.60}, dir:null},
+    {b:'upperarm_r', p:'spine_02',   shape:'sphere', r:0.050,           m:2.2, joint:{angle:1.15, twist:1.30}, dir:'lowerarm_r'},
+    {b:'lowerarm_r', p:'upperarm_r', shape:'sphere', r:0.045,           m:1.6, joint:{angle:0.55, twist:0.12}, dir:'hand_r'},
+    {b:'hand_r',     p:'lowerarm_r', shape:'sphere', r:0.040,           m:0.6, joint:{angle:0.50, twist:0.60}, dir:null},
+    {b:'thigh_l',    p:'pelvis',     shape:'sphere', r:0.075,           m:8,   joint:{angle:0.75, twist:0.40}, dir:'calf_l'},
+    {b:'calf_l',     p:'thigh_l',    shape:'sphere', r:0.060,           m:3.5, joint:{angle:0.55, twist:0.10}, dir:'foot_l'},
+    {b:'foot_l',     p:'calf_l',     shape:'box',    h:[0.05,0.045,0.11], m:1.3, joint:{angle:0.50, twist:0.25}, dir:'ball_l'},
+    {b:'thigh_r',    p:'pelvis',     shape:'sphere', r:0.075,           m:8,   joint:{angle:0.75, twist:0.40}, dir:'calf_r'},
+    {b:'calf_r',     p:'thigh_r',    shape:'sphere', r:0.060,           m:3.5, joint:{angle:0.55, twist:0.10}, dir:'foot_r'},
+    {b:'foot_r',     p:'calf_r',     shape:'box',    h:[0.05,0.045,0.11], m:1.3, joint:{angle:0.50, twist:0.25}, dir:'ball_r'}
+  ];
+  /* body-less spine / neck bones: blended between the two bodies around them */
+  var DERIVED = [{bone:'spine_01', from:'pelvis',   to:'spine_02', t:0.40},
+                 {bone:'spine_03', from:'spine_02', to:'head',     t:0.18},
+                 {bone:'neck_01',  from:'spine_02', to:'head',     t:0.79}];
+  var S = { on:false, list:[], byBone:{}, bones:{}, cons:[], ground:null, groundAdded:false, charResp:null,
+            rootPos:null, rootRotY:0, rootScale:null, restPos:new Map(), restQ:new Map(), restReady:false, tmp:{} };
+
+  function gC(){ return (typeof CANNON !== 'undefined') ? CANNON : (T && T.CANNON); }
+  function gT(){ return (typeof THREE  !== 'undefined') ? THREE  : (T && T.THREE); }
+  function tmp(){                                    // reusable scratch objects (THREE is loaded lazily)
+    if (!S.tmp.q) { var TH = gT(); S.tmp.q = new TH.Quaternion(); S.tmp.q2 = new TH.Quaternion(); S.tmp.q3 = new TH.Quaternion();
+                    S.tmp.v = new TH.Vector3(); S.tmp.v2 = new TH.Vector3(); }
+    return S.tmp;
+  }
+  function boneMap(root){ var m = {}; root.traverse(function (o) { if (o.isBone && o.name && !m[o.name]) m[o.name] = o; }); return m; }
+
+  /* Rest (bind) local TRS per bone from the skinned mesh: boneInverses[i] is the
+     inverse bind-world matrix, so restLocal[i] = inv(bindWorld[parent]) * bindWorld[i] */
+  function captureRest(root){
+    if (S.restReady) return;
+    var TH = gT(), sk = null, i, bind = [], idx = new Map(), loc = new TH.Matrix4(), inv = new TH.Matrix4();
+    var p = new TH.Vector3(), q = new TH.Quaternion(), sc = new TH.Vector3();
+    root.traverse(function (o) { if (!sk && o.isSkinnedMesh && o.skeleton && o.skeleton.bones) sk = o.skeleton; });
+    if (!sk || !sk.boneInverses || sk.bones.length !== sk.boneInverses.length) return;
+    for (i = 0; i < sk.bones.length; i++) { bind[i] = new TH.Matrix4().copy(sk.boneInverses[i]).invert(); idx.set(sk.bones[i], i); }
+    for (i = 0; i < sk.bones.length; i++) {
+      var pi = idx.get(sk.bones[i].parent);
+      loc.copy(pi === undefined ? bind[i] : inv.copy(bind[pi]).invert().multiply(bind[i])).decompose(p, q, sc);
+      S.restPos.set(sk.bones[i], p.clone()); S.restQ.set(sk.bones[i], q.clone());
+    }
+    S.restReady = true;
+  }
+
+  /* a static plane whose surface is at GROUND_Y: reuse one if the world already has
+     it, otherwise add one and remember to remove it again on disable */
+  function ensureGround(W, C){
+    for (var i = 0; i < W.bodies.length; i++) {
+      var b = W.bodies[i];
+      if (b.mass !== 0 || !b.shapes) continue;                         // only static bodies
+      for (var j = 0; j < b.shapes.length; j++) {
+        if (!(b.shapes[j] instanceof C.Plane)) continue;
+        var n = b.quaternion.vmult(new C.Vec3(0, 0, 1));         // cannon plane normal = local +z
+        if (n.y > 0.99 && Math.abs(b.position.y - GROUND_Y) < 0.02) return { body:b, added:false };
+      }
+    }
+    var g = new C.Body({ mass:0, shape:new C.Plane() });
+    g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); g.position.set(0, GROUND_Y, 0);
+    W.addBody(g);
+    return { body:g, added:true };
+  }
+
+  function teardown(){
+    var W = T && T.world, i;
+    if (W) {
+      for (i = 0; i < S.cons.length; i++) W.removeConstraint(S.cons[i]);
+      for (i = 0; i < S.list.length; i++) W.removeBody(S.list[i].body);
+      if (S.ground && S.groundAdded) W.removeBody(S.ground);
+    }
+    if (S.charResp) { S.charResp.collisionResponse = true; S.charResp = null; }
+    S.cons.length = 0; S.list.length = 0; S.byBone = {}; S.ground = null; S.groundAdded = false;
+  }
+
+  /* ------------------------------------------------------------------ enable */
+  function enable(){
+    if (S.on) return true;
+    if (typeof T === 'undefined' || !T || !T.world || !T.human || !T.human.ready || !T.human.root) return false;
+    var C = gC(), TH = gT();
+    if (!C || !TH) return false;
+    var hu = T.human, root = hu.root, W = T.world, t = tmp(), i, sp, ws = new TH.Vector3();
+    teardown();
+    S.bones = boneMap(root); captureRest(root); root.updateMatrixWorld(true);
+    root.getWorldScale(ws);
+    var s = ws.x || 1;                                  // 1.16 * chHeight: bones live in world space
+    var ry = root.rotation.y || 0, px = Math.sin(ry) * PUSH, pz = Math.cos(ry) * PUSH;
+    var wp = t.v2, wq = t.q3;
+
+    /* one body + one ConeTwist joint per SPEC entry (parents come first), spawned on the
+       current animated pose; the small push goes in here too */
+    for (i = 0; i < SPEC.length; i++) {
+      sp = SPEC[i];
+      var bone = S.bones[sp.b];
+      if (!bone) continue;                                          // bone not in this rig
+      bone.getWorldPosition(wp); bone.getWorldQuaternion(wq);
+      var restQ = S.restQ.get(bone);
+      if (!restQ) { restQ = bone.quaternion.clone(); S.restQ.set(bone, restQ); S.restPos.set(bone, bone.position.clone()); }
+      var shape = (sp.shape === 'box') ? new C.Box(new C.Vec3(sp.h[0] * s, sp.h[1] * s, sp.h[2] * s)) : new C.Sphere(sp.r * s);
+      var body = new C.Body({ mass:sp.m, shape:shape, position:new C.Vec3(wp.x, wp.y, wp.z) });
+      /* the copy-back reads bodyQuat as "bone world rotation minus rest rotation" */
+      var bq = wq.clone().multiply(restQ.clone().invert());
+      body.quaternion.set(bq.x, bq.y, bq.z, bq.w);
+      body.linearDamping = 0.06; body.angularDamping = 0.25;       // calm the joints a little
+      body.allowSleep = true; body.sleepSpeedLimit = 0.15; body.sleepTimeLimit = 0.8;
+      body.velocity.set(px + (Math.random() - 0.5) * 0.25, 0.10 + Math.random() * 0.15, pz + (Math.random() - 0.5) * 0.25);
+      body.angularVelocity.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+      W.addBody(body);
+      /* k = restLocalQuat * inverse(spawn world quat); world rotation change = bodyQuat * k */
+      var e = { name:sp.b, bone:bone, body:body, restQ:restQ, drivePos:!!sp.pos, k:restQ.clone().multiply(wq.clone().invert()) };
+      S.list.push(e); S.byBone[sp.b] = e;
+
+      var pe = sp.p ? S.byBone[sp.p] : null;
+      if (!pe) continue;
+      /* joint pivot = the child bone origin; both cone axes point along the limb */
+      var jw = new C.Vec3(wp.x, wp.y, wp.z), dir = new TH.Vector3(), o = S.bones[sp.dir] || S.bones[sp.p];
+      if (o) o.getWorldPosition(dir).sub(wp); else dir.set(0, 1, 0);
+      if (dir.lengthSq() < 1e-8) dir.set(0, 1, 0); else dir.normalize();
+      var con = new C.ConeTwistConstraint(pe.body, body, {
+        pivotA: pe.body.pointToLocalFrame(jw, new C.Vec3()), pivotB: body.pointToLocalFrame(jw, new C.Vec3()),
+        axisA: pe.body.vectorToLocalFrame(new C.Vec3(dir.x, dir.y, dir.z), new C.Vec3()),
+        axisB: body.vectorToLocalFrame(new C.Vec3(dir.x, dir.y, dir.z), new C.Vec3()),
+        angle: sp.joint.angle, twistAngle: sp.joint.twist, maxForce: MAX_FORCE,
+        collideConnected: false                                       // neighbours never collide
+      });
+      W.addConstraint(con); S.cons.push(con);
+    }
+    /* spawn orientation of the body-less spine / neck bones (see update) */
+    for (i = 0; i < DERIVED.length; i++) {
+      var d2 = DERIVED[i]; d2.w0 = null;
+      if (S.bones[d2.bone]) { d2.w0 = new TH.Quaternion(); S.bones[d2.bone].getWorldQuaternion(d2.w0); }
+    }
+    /* dais ground, and get the invisible primitive collider out of the way */
+    var g = ensureGround(W, C);
+    S.ground = g.body; S.groundAdded = g.added;
+    if (T.charBody && T.charBody.collisionResponse !== false) { T.charBody.collisionResponse = false; S.charResp = T.charBody; }
+    /* the bodies live in world space, so the root transform is frozen while active */
+    S.rootPos = root.position.clone(); S.rootRotY = root.rotation.y; S.rootScale = root.scale.clone();
+    if (typeof fx !== 'undefined' && fx && !fx.physOn) fx.physOn = 1;   // stepCannon only steps while Simulate is on
+    S.on = true;
+    return true;
+  }
+
+  /* ----------------------------------------------------------------- disable */
+  function disable(){
+    if (!S.on) return false;
+    var hu = T && T.human;
+    teardown(); S.on = false;
+    if (hu && hu.root) {
+      var root = hu.root, map, n, bn;
+      if (S.rootPos) { root.position.copy(S.rootPos); root.rotation.y = S.rootRotY; root.scale.copy(S.rootScale); }
+      root.updateMatrixWorld(true);
+      map = boneMap(root);
+      for (n in map) {                                  // back to the bind / rest pose
+        bn = map[n];
+        if (S.restQ.get(bn)) bn.quaternion.copy(S.restQ.get(bn));
+        if (S.restPos.get(bn)) bn.position.copy(S.restPos.get(bn));
+      }
+      root.updateMatrixWorld(true);
+      if (hu.mixer) hu.mixer.setTime(0);                // clip restarts at frame 0, no pop
+      hu.lastT = 0;
+    }
+    S.rootPos = null;
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ update */
+  function update(dt){
+    if (!S.on) return false;
+    var hu = T && T.human;
+    if (!hu || !hu.ready || !T.world) { disable(); return false; }
+    var root = hu.root, t = tmp(), i, e, bone, b, q = t.q, pq = t.q2, v = t.v;
+    if (S.rootPos) { root.position.copy(S.rootPos); root.rotation.y = S.rootRotY; root.scale.copy(S.rootScale); }
+    root.updateMatrixWorld(true);                       // parent world quats must be current
+
+    /* bodies -> bones, parents first (SPEC is ordered root to leaf) */
+    for (i = 0; i < S.list.length; i++) {
+      e = S.list[i]; bone = e.bone; b = e.body;
+      q.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+      bone.parent.getWorldQuaternion(pq).invert();
+      /* bone.quaternion = inverse(parentWorldQuat) * bodyQuat * restLocalQuat */
+      bone.quaternion.copy(pq).multiply(q).multiply(e.restQ);
+      if (e.drivePos) {                                 // pelvis position comes from its body
+        v.set(b.position.x, b.position.y, b.position.z); bone.parent.worldToLocal(v); bone.position.copy(v);
+      }
+      bone.updateMatrixWorld(true);
+    }
+    /* derived spine / neck bones: delta = bodyQuat * k is that body's world rotation
+       change since spawn, so worldQuat = slerp(deltaA, deltaB, t) * spawnWorldQuat */
+    for (i = 0; i < DERIVED.length; i++) {
+      var d = DERIVED[i], ea = S.byBone[d.from], eb = S.byBone[d.to];
+      bone = S.bones[d.bone];
+      if (!ea || !eb || !bone || !d.w0) continue;
+      var ba = ea.body, bb = eb.body;
+      q.set(ba.quaternion.x, ba.quaternion.y, ba.quaternion.z, ba.quaternion.w).multiply(ea.k);
+      t.q3.set(bb.quaternion.x, bb.quaternion.y, bb.quaternion.z, bb.quaternion.w).multiply(eb.k);
+      q.slerp(t.q3, d.t).multiply(d.w0);
+      bone.parent.getWorldQuaternion(pq).invert();
+      bone.quaternion.copy(pq).multiply(q);
+      v.set(ba.position.x + (bb.position.x - ba.position.x) * d.t, ba.position.y + (bb.position.y - ba.position.y) * d.t,
+            ba.position.z + (bb.position.z - ba.position.z) * d.t);
+      bone.parent.worldToLocal(v); bone.position.copy(v);
+      bone.updateMatrixWorld(true);
+    }
+    return true;
+  }
+
+  /* ------------------------------------------------------------------- blast */
+  function blast(x, y, z, power){
+    if (!S.on) return 0;
+    var C = gC(), p = (power === undefined) ? 6 : +power, R = 3.0, n = 0;
+    if (!isFinite(p) || p <= 0) return 0;
+    var imp = new C.Vec3(), zero = new C.Vec3();
+    for (var i = 0; i < S.list.length; i++) {
+      var b = S.list[i].body;
+      var dx = b.position.x - x, dy = b.position.y - y, dz = b.position.z - z;
+      var dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-3;
+      if (dist > R) continue;
+      var f = p * (1 - dist / R) / dist;                 // linear falloff inside 3 m
+      imp.set(dx * f, dy * f + p * 0.3 * (1 - dist / R), dz * f);
+      b.wakeUp(); b.applyImpulse(imp, zero);             // at the centre of mass: pure push
+      b.angularVelocity.x += (Math.random() - 0.5) * p * 0.08;
+      b.angularVelocity.z += (Math.random() - 0.5) * p * 0.08;
+      n++;
+    }
+    return n;
+  }
+  function info(){ return { on:S.on, bodies:S.list.length, constraints:S.cons.length, groundAdded:S.groundAdded,
+                            y:S.list.map(function (e) { return +e.body.position.y.toFixed(3); }) }; }
+  return { enable:enable, disable:disable, active:function () { return S.on; }, update:update, blast:blast, info:info };
+})();
+if (typeof window !== 'undefined') window.CGIRagdoll = CGIRagdoll;
+
 function stepCannon(t){
   if (!T || !T.world) return;
   if (T.world){
@@ -4821,7 +5105,9 @@ function stepCannon(t){
         T.charBody.updateBoundingRadius();
       }
       if (fx.physChar){
-        T.charBody.position.set(T.char.position.x, T.char.position.y + 1.05 * (fx.chHeight || 1), T.char.position.z);
+        const huVis = !!(T.human && T.human.root && T.human.root.visible);
+        if (huVis) T.charBody.position.set(0, T.human.root.position.y + 0.95 * (fx.chHeight || 1), 0);
+        else T.charBody.position.set(T.char.position.x, T.char.position.y + 1.05 * (fx.chHeight || 1), T.char.position.z);
       } else {
         T.charBody.position.set(0, -200, 0);   // park it out of the way
       }
@@ -4833,6 +5119,7 @@ function stepCannon(t){
       p.mesh.position.copy(p.body.position);
       p.mesh.quaternion.copy(p.body.quaternion);
     }
+    if (CGIRagdoll.active()) CGIRagdoll.update(dt);
   }
 }
 
@@ -4857,7 +5144,7 @@ function renderThree(t, W, H){
 
   // (cannon-es stepping now lives in stepCannon(), called from render() even when the 3D scene is off)
 
-  if (T.ch){
+  if (T.ch && !(T.human && Math.round(E.chReal) && !T.modelRoot)){
     const ch = T.ch;
     ch.suit.color.set(E.t3dColor);
     ch.gold.color.set(E.chAccent);
@@ -4879,6 +5166,15 @@ function renderThree(t, W, H){
   }
 
   T.key.intensity = E.t3dLight;
+  if (T.envMats){ const ek = Math.max(0, E.t3dEnv); for (let i = 0; i < T.envMats.length; i++) T.envMats[i][0].envMapIntensity = T.envMats[i][1] * ek; }
+  if (T.stone) T.stone.roughness = 0.80 - 0.55 * Math.max(0, Math.min(1, E.t3dWet));
+  if (T.refl){
+    const rs = Math.max(0, Math.min(1, E.t3dRefl));
+    T.refl.visible = rs > 0.002;
+    T.refl.material.uniforms.uStrength.value = rs;
+    const rr = Math.round(E.t3dReflRes) || 256;
+    if (T.reflRes !== rr){ T.reflRes = rr; try { T.refl.getRenderTarget().setSize(rr, rr); } catch (e) {} }
+  }
   T.suit.color.set(E.t3dColor);
   T.ground.visible = !!E.t3dGround;
   T.grid.visible = !!E.t3dGrid;
@@ -4894,31 +5190,41 @@ function renderThree(t, W, H){
   }
   // real human character (models/human.glb) replaces the primitive figure when E.chReal is on
   const hu = T.human;
-  const useHuman = !!(hu && Math.round(E.chReal));
-  if (useHuman && !hu.ready && !hu.loading && !hu.failed) loadHumanGLB();
+  const useHuman = !!(hu && Math.round(E.chReal) && !T.modelRoot);
+  if (hu && useHuman && !hu.ready && !hu.loading && !hu.failed) loadHumanGLB();
   if (hu){
     hu.root.visible = useHuman && hu.ready;
-    if (hu.ready){
+    if (hu.ready && useHuman){
       const hs = 1.16 * E.chHeight;                       // 1.69 m mesh -> ~1.96 m on the dais
       hu.root.scale.set(hs, hs, hs);
       hu.root.position.set(0, 0.22 + E.t3dHeight + 0.825 * hs, 0);   // human.glb origin is at the hips: feet are 0.825 below it
       hu.root.rotation.y = t * E.t3dSpin;
-      const hmode = Math.max(0, Math.min(3, Math.round(E.t3dAnim)));
-      const want = ['idle', 'walk', 'run', 'fly'][hmode];
+      const hspeed = Math.max(0.05, +E.t3dClipSpeed || 1);
+      const want = ['idle', 'walk', 'run', 'fly'][Math.max(0, Math.min(3, Math.round(E.t3dAnim)))];
       const act = hu.actions[want];
       if (act && hu.curName !== want){
-        const prev = hu.cur;
-        act.reset(); act.setEffectiveTimeScale(1); act.setEffectiveWeight(1); act.play();
-        if (prev && prev !== act) prev.crossFadeTo(act, 0.28, true);
+        if (hu.cur && hu.cur !== act){ hu.prev = hu.cur; hu.fadeStart = t; }
+        act.reset(); act.play(); act.setEffectiveWeight(1);
         hu.cur = act; hu.curName = want;
       }
-      let hdt = t - hu.lastT; if (hdt < 0 || hdt > 0.5) hdt = 0.04;
-      hu.lastT = t;
-      hu.mixer.update(hdt);
+      const ragOn = (typeof CGIRagdoll !== 'undefined') && CGIRagdoll.active();
+      if (Math.round(E.chRagdoll) && !ragOn) CGIRagdoll.enable();
+      else if (!Math.round(E.chRagdoll) && ragOn) CGIRagdoll.disable();
+      if (hu.cur && !(typeof CGIRagdoll !== 'undefined' && CGIRagdoll.active())){   // pose = pure function of t (deterministic for scrubbing and offline frames)
+        const dur = hu.cur.getClip().duration || 1;
+        hu.cur.time = (((t * hspeed) % dur) + dur) % dur;
+        hu.cur.setEffectiveWeight(1);
+        const fw = Math.min(1, Math.max(0, (t - hu.fadeStart) / 0.28));
+        if (hu.prev && hu.prev !== hu.cur && fw < 1){
+          const pd = hu.prev.getClip().duration || 1;
+          hu.prev.enabled = true; hu.prev.setEffectiveWeight(1 - fw); hu.prev.time = (((t * hspeed) % pd) + pd) % pd;
+        } else if (hu.prev){ hu.prev.stop(); hu.prev = null; }
+        hu.mixer.update(0);
+      }
     }
   }
   if (T.modelRoot){ T.modelRoot.visible = true; T.char.visible = false; T.modelRoot.rotation.y = t * E.t3dSpin; }
-  else { T.char.visible = !(hu && hu.root.visible); }
+  else { T.char.visible = !(hu && hu.root.visible) && !(useHuman && hu && !hu.failed); }
   T.char.rotation.y = t * E.t3dSpin;
 
   // limbs order: [armL, legL, armR, legR]
@@ -4958,6 +5264,8 @@ function renderThree(t, W, H){
   T.char.rotation.x = lean;
   T.char.position.y = 0.22 + E.t3dHeight + bob;   // dais top is at y = 0.22
   T.coreLight.intensity = 2.2 + Math.sin(t * 6) * 0.6;
+  if (useHuman){ T.coreLight.position.set(0, 0.22 + E.t3dHeight + 2.35 * E.chHeight, -1.0 * E.chHeight); T.coreLight.intensity *= 0.4; }   // cool rim behind the human instead of a chest orb
+  else T.coreLight.position.set(0, 0.22 + E.t3dHeight + 1.52 * E.chHeight, 0.37 * E.chHeight);
 
   if (T.braziers){
     for (const b of T.braziers){
@@ -5116,7 +5424,15 @@ function loadHumanGLB(){
   new T.GLTF().load('models/human.glb', gltf => {
     const h = T.human, root = gltf.scene;
     root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
-    root.traverse(o => { if (o.isMesh && o.material){ const m = o.material; m.envMapIntensity = 0.7; if (m.name === 'skin'){ m.color.setRGB(0.90, 0.84, 0.78); m.roughness = 0.55; } else if (m.name === 'clothes'){ m.roughness = 0.85; } } });   // tame the washed-out skin under the arena key light
+    root.traverse(o => { if (o.isMesh && o.material){ const m = o.material; m.envMapIntensity = 0.7;
+      if (m.name === 'skin'){ m.color.setRGB(0.85, 0.77, 0.70); m.roughness = 1.0; m.envMapIntensity = 0.9; if (m.normalMap) m.normalScale.set(0.6, 0.6); }   // roughness map drives gloss
+      else if (m.name === 'clothes'){ m.roughness = 1.0; m.envMapIntensity = 0.6; }
+      else if (m.name === 'eyes'){ m.envMapIntensity = 1.3; if (m.roughness !== undefined && m.clearcoat === undefined) m.roughness = 0.06; }   // wet cornea (clearcoat from the GLB)
+      else if (m.name === 'hair'){ m.roughness = 0.75; m.envMapIntensity = 0.5; }
+      else if (m.name === 'shoes'){ m.envMapIntensity = 0.9; }
+      else if (m.name === 'teeth'){ m.roughness = 0.3; m.envMapIntensity = 0.8; }
+      if (T.envMats && !m.userData.envReg){ m.userData.envReg = 1; T.envMats.push([m, m.envMapIntensity]); }
+    } });
     h.root.add(root);
     h.mixer = new T.THREE.AnimationMixer(root);
     for (const c of gltf.animations) h.clips[c.name.toLowerCase()] = c;
@@ -5977,7 +6293,10 @@ window.CGI = {
   paintCircle(cx, cy, r, opts){ paintCircle(cx, cy, r, opts); return true; },
   paintText(text, x, y, opts){ paintText(text, x, y, opts); return true; },
   physicsDrop(){ if (!T || !T.world) return false; return physSpawn(false); },
-  physicsClear(){ if (!T || !T.world) return false; for (const p of T.bodies){ T.world.removeBody(p.body); T.scene.remove(p.mesh); if (p.mesh.geometry) p.mesh.geometry.dispose(); if (p.mesh.material) p.mesh.material.dispose(); } T.bodies.length = 0; T.lastPhysT = 0; buildPanel(); return true; },
+  ragdoll(on){ if (typeof CGIRagdoll === 'undefined' || !T || !T.world) return false; fx.chRagdoll = on === undefined ? (fx.chRagdoll ? 0 : 1) : (on ? 1 : 0); if (fx.chRagdoll) { fx.physOn = 1; if (!CGIRagdoll.active()) CGIRagdoll.enable(); } else if (CGIRagdoll.active()) CGIRagdoll.disable(); buildPanel(); return CGIRagdoll.active(); },
+  ragdollBlast(x, y, z, power){ if (typeof CGIRagdoll === 'undefined' || !CGIRagdoll.active()) return 0; return CGIRagdoll.blast(+x || 0, +y || 0.9, +z || 0, power === undefined ? 6 : +power); },
+  ragdollInfo(){ return typeof CGIRagdoll === 'undefined' ? null : CGIRagdoll.info(); },
+  physicsClear(){ if (!T || !T.world) return false; if (typeof CGIRagdoll !== 'undefined' && CGIRagdoll.active()) CGIRagdoll.disable(); for (const p of T.bodies){ T.world.removeBody(p.body); T.scene.remove(p.mesh); if (p.mesh.geometry) p.mesh.geometry.dispose(); if (p.mesh.material) p.mesh.material.dispose(); } T.bodies.length = 0; T.lastPhysT = 0; buildPanel(); return true; },
   physicsReset(){ if (!T || !T.world) return false; physReset(); return true; },
   physicsSet(o){ if (!o || typeof o !== 'object') return false; ['physOn','physGravity','physChar'].forEach(k => { if (k in o) fx[k] = k === 'physOn' || k === 'physChar' ? (o[k] ? 1 : 0) : +o[k]; }); buildPanel(); return true; },
   charPreset(i){ if (!CH_PRESETS[i] || !CH_PRESETS[i].suit) return false; return applyCharacterPreset(i) !== false; },
@@ -6066,7 +6385,7 @@ window.CGI = {
                    rate: fx.speed, time: playhead, frozen, width: out.width, height: out.height, outW: outW, outH: outH, previewScale: previewScale, fps: parseInt((document.getElementById('fps') || {}).value, 10) || 30,
                    engine: (GL && USE_GL) ? 'gl' : 'cpu', seqFmt: (document.getElementById('seqFmt') || {}).value || 'jpeg', beatsReady, beats: beats.length, audioError: lastAudioError,
                    sfx: {cues: audioCues.length, engine: window.CGISfx ? window.CGISfx.version : null, on: !!fx.sfxOn}, captions: captions.length, clips: clips.length, layers: [2, 3, 4].map(n => layers[n] ? layers[n].name : null),
-                   human: {on: !!fx.chReal, ready: !!(T && T.human && T.human.ready), clips: (T && T.human && T.human.ready) ? Object.keys(T.human.actions) : []}}; },
+                   human: {on: !!(T && T.human && T.human.root.visible), want: !!fx.chReal, ready: !!(T && T.human && T.human.ready), ragdoll: !!(typeof CGIRagdoll !== 'undefined' && CGIRagdoll.active()), clips: (T && T.human && T.human.ready) ? Object.keys(T.human.actions) : []}}; },
   setOutput(w, h){ outW = Math.max(64, Math.round(+w || outW)); outH = Math.max(64, Math.round(+h || outH)); setOutSize(); return {outW, outH}; },
   setPreviewScale(s){ previewScale = Math.max(0.25, Math.min(1, +s || 1)); setOutSize(); return previewScale; },
   setEngine(e){ USE_GL = (e === 'gl') && !!GL; const sel = document.getElementById('engine'); if (sel) sel.value = USE_GL ? 'gl' : 'cpu'; return USE_GL ? 'gl' : 'cpu'; },
